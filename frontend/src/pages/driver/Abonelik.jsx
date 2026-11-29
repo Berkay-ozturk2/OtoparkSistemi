@@ -11,6 +11,7 @@ import Loading from '../../components/Loading';
 import { useToast } from '../../components/Toast';
 import { addDays, daysUntil, formatCurrency, formatDate, planLabel, subscriptionStatus, toDateInput } from '../../utils/format';
 import { formatPlate } from '../../utils/plate';
+import PlanCard from '../../components/PlanCard';
 
 const MAX_START_DAYS = 60;
 
@@ -200,37 +201,48 @@ export default function Abonelik() {
               {/* Paket */}
               <fieldset className="mb-4">
                 <legend className="form-label fw-semibold fs-6">Paket</legend>
-                <div className="plan-picker" role="radiogroup" aria-describedby={desc('plan')}>
-                  {plans.map((p, i) => {
-                    const checked = form.plan === p.plan;
-                    return (
-                      <label key={p.plan} className={`plan-option ${checked ? 'is-checked' : ''} ${show('plan') ? 'is-invalid' : ''}`}>
-                        <input
-                          id={i === 0 ? `${uid}-plan` : undefined}
-                          type="radio"
-                          name="plan"
-                          value={p.plan}
-                          checked={checked}
-                          onChange={set('plan')}
-                          onBlur={blur('plan')}
-                          className="visually-hidden"
-                        />
-                        <span className="plan-option-check" aria-hidden="true">
-                          <i aria-hidden="true" className="bi bi-check-lg" />
-                        </span>
-                        <span className="plan-option-name">{p.name}</span>
-                        <span className="plan-option-price">{formatCurrency(p.price)}</span>
-                        <span className="plan-option-per">{p.months === 1 ? 'her ay' : `${p.months} ay için tek ödeme`}</span>
-                        {p.savingPercent > 0 ? (
-                          <span className="plan-option-note">
-                            Ayda {formatCurrency(p.monthlyEquivalent)}, aylığa göre %{p.savingPercent} daha az
-                          </span>
+                <div className="d-flex flex-wrap gap-3" role="radiogroup" aria-describedby={desc('plan')}>
+                  {plans.map((p, i) => (
+                    <PlanCard
+                      key={p.plan}
+                      price={formatCurrency(p.price)}
+                      per={p.months === 1 ? 'ay' : p.months === 12 ? 'yıl' : `${p.months} ay`}
+                      title={p.name}
+                      info={p.months === 1 ? 'Ay ay devam etmek isteyenler için.' : 'Yıl boyu aynı otoparkı kullananlar için.'}
+                      features={[
+                        <>
+                          Başlangıç gününden itibaren <strong>{p.months} ay</strong> geçerli
+                        </>,
+                        p.months === 1 ? (
+                          <>
+                            <strong>Her ay</strong> ödeme
+                          </>
                         ) : (
-                          <span className="plan-option-note">Başlangıç gününden itibaren 1 ay geçerli</span>
-                        )}
-                      </label>
-                    );
-                  })}
+                          <>
+                            <strong>Tek ödeme</strong>
+                          </>
+                        ),
+                        p.savingPercent > 0 ? (
+                          <>
+                            Ayda <strong>{formatCurrency(p.monthlyEquivalent)}</strong>, aylığa göre <strong>%{p.savingPercent}</strong> daha az
+                          </>
+                        ) : (
+                          <>
+                            Seçtiğiniz <strong>otoparkta</strong> geçerli
+                          </>
+                        ),
+                      ]}
+                      checked={form.plan === p.plan}
+                      invalid={show('plan')}
+                      inputProps={{
+                        id: i === 0 ? `${uid}-plan` : undefined,
+                        name: 'plan',
+                        value: p.plan,
+                        onChange: set('plan'),
+                        onBlur: blur('plan'),
+                      }}
+                    />
+                  ))}
                 </div>
                 <Err k="plan" />
               </fieldset>

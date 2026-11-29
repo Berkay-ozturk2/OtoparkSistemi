@@ -136,7 +136,7 @@ export default function KvkkAydinlatma() {
           <div className="card">
             <div className="card-body p-4 legal-text">
               <p>
-                AkıllıPark Görüntü İşleme Destekli Akıllı Otopark Sistemi (&quot;Sistem&quot;) olarak, 6698 sayılı Kişisel
+                SharkPark Görüntü İşleme Destekli Akıllı Otopark Sistemi (&quot;Sistem&quot;) olarak, 6698 sayılı Kişisel
                 Verilerin Korunması Kanunu (&quot;KVKK&quot;) md. 10 uyarınca, kişisel verilerinizin işlenmesine ilişkin
                 sizi bilgilendirmek isteriz.
               </p>

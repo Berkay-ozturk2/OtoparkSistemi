@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-REM AkilliPark - Backend (xUnit) ve goruntu servisi (pytest) testlerini calistirir
+REM SharkPark - Backend (xUnit) ve goruntu servisi (pytest) testlerini calistirir
 set ROOT=%~dp0..
 echo.
 echo ===== Backend testleri (dotnet test) =====

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
@@ -16,6 +16,7 @@ import CountBadge from './nav/CountBadge';
 import MobileDrawer from './nav/MobileDrawer';
 import { buildMenu, groupBadgeTotal, userInitials } from './nav/menuConfig';
 import styles from './nav/Navbar.module.css';
+import BrandLogo from './BrandLogo';
 
 /** Abonelik onay/ret sonrası rozetin hemen tazelenmesi için yayınlanan olay. */
 const SUBSCRIPTIONS_CHANGED = 'akillipark:subscriptions-changed';
@@ -103,9 +104,15 @@ function useOpsBadges(role) {
   return { violations, permits: isAdmin ? permits : 0, subscriptions: isAdmin ? subs : 0 };
 }
 
-/** Etkin menü öğesinin altında kayan çizgi (öğeler arasında layoutId ile süzülür) */
+/** Etkin menü öğesinin arkasındaki kapsül (öğeler arasında layoutId ile süzülür) */
 function ActiveIndicator() {
   return <motion.span layoutId="topnav-indicator" className={styles.indicator} transition={SPRING.snappy} aria-hidden="true" />;
+}
+
+/** Kullanıcı düğmesi için kısa ad: ilk ad (yoksa e-postanın @ öncesi) */
+function shortName(user) {
+  const first = (user?.fullName || '').trim().split(/\s+/)[0];
+  return first || (user?.email || '').split('@')[0] || 'Hesap';
 }
 
 /** Dışarı tıklayınca / Escape ile kapanan açılır menü durumu */
@@ -137,25 +144,28 @@ function NavDropdown({ item, pathname, badges = {} }) {
     setOpen(false);
   }, [pathname]);
 
-  const active = item.base ? pathname.startsWith(item.base) : false;
+  // Grup, içindeki sayfalardan biri açıkken etkin sayılır
+  const active = item.items.some((l) => l.to && matchPath({ path: l.to, end: !!l.end }, pathname));
   const total = groupBadgeTotal(item.items, badges);
 
   return (
     <li className="nav-item dropdown" ref={ref}>
       <button
         type="button"
-        className={`nav-link dropdown-toggle btn btn-link ${active ? 'active' : ''}`}
+        className={`nav-link btn btn-link ${styles.link} ${active ? styles.groupActive : ''}`}
         aria-expanded={open}
+        aria-haspopup="true"
         onClick={() => setOpen((o) => !o)}
       >
-        <i aria-hidden="true" className={`bi ${item.icon} me-1`} />
-        {item.label}
-        <CountBadge count={total} className="ms-1" />
         {active && <ActiveIndicator />}
+        <i aria-hidden="true" className={`bi ${item.icon} ${styles.icon}`} />
+        {item.label}
+        <CountBadge count={total} />
+        <i aria-hidden="true" className={`bi bi-chevron-down ${styles.chevron} ${open ? styles.chevronOpen : ''}`} />
       </button>
       <AnimatePresence>
         {open && (
-          <motion.ul className={`dropdown-menu dropdown-menu-end d-block ${styles.menu}`} {...dropdownPop}>
+          <motion.ul className={`dropdown-menu d-block ${styles.menu} ${styles.menuStart}`} {...dropdownPop}>
             {item.items.map((l, i) =>
               l.divider ? (
                 <li key={`d-${i}`}>
@@ -204,13 +214,8 @@ export default function Navbar() {
   return (
     <nav className={`navbar navbar-expand-xl navbar-dark app-navbar sticky-top ${styles.glass}`}>
       <div className="container-fluid px-3 px-lg-4">
-        <Link className="navbar-brand d-flex align-items-center gap-2" to={homePath}>
-          <span className="brand-logo">
-            <i aria-hidden="true" className="bi bi-p-square-fill" />
-          </span>
-          <span className="brand-text">
-            Akıllı<span className="brand-accent">Park</span>
-          </span>
+        <Link className="navbar-brand d-flex align-items-center" to={homePath}>
+          <BrandLogo />
         </Link>
 
         {/* Dar ekran: menü sağdan kayan çekmecede açılır */}
@@ -229,19 +234,19 @@ export default function Navbar() {
         {/* Geniş ekran: satır içi menü (dar ekranda Bootstrap collapse kapalı kalır) */}
         <div className="collapse navbar-collapse" id="mainNav">
           <LayoutGroup id="topnav">
-            <ul className="navbar-nav me-auto mb-2 mb-xl-0">
+            <ul className={`navbar-nav me-auto mb-2 mb-xl-0 ${styles.nav}`}>
               {menu.map((item) =>
                 item.dropdown ? (
                   <NavDropdown key={item.label} item={item} pathname={location.pathname} badges={badges} />
                 ) : (
                   <li className="nav-item" key={item.to}>
-                    <NavLink to={item.to} end={item.end} className="nav-link">
+                    <NavLink to={item.to} end={item.end} className={`nav-link ${styles.link}`}>
                       {({ isActive }) => (
                         <>
-                          <i aria-hidden="true" className={`bi ${item.icon} me-1`} />
-                          {item.label}
-                          {item.badgeKey && <CountBadge count={badges[item.badgeKey]} variant={item.badgeVariant || 'danger'} className="ms-1" />}
                           {isActive && <ActiveIndicator />}
+                          <i aria-hidden="true" className={`bi ${item.icon} ${styles.icon}`} />
+                          {item.label}
+                          {item.badgeKey && <CountBadge count={badges[item.badgeKey]} variant={item.badgeVariant || 'danger'} />}
                         </>
                       )}
                     </NavLink>
@@ -251,65 +256,75 @@ export default function Navbar() {
             </ul>
           </LayoutGroup>
 
-          <LotSelector variant="navbar" className="me-xl-3 mb-2 mb-xl-0" />
-          <ThemeToggle className="me-xl-3 mb-2 mb-xl-0" />
+          <div className={styles.right}>
+            <LotSelector variant="navbar" compact />
+            <ThemeToggle />
 
-          {isAuthenticated ? (
-            <div className="dropdown user-menu" ref={userRef}>
-              <button
-                type="button"
-                className="btn btn-link nav-link d-flex align-items-center gap-2 text-white text-decoration-none px-0"
-                onClick={() => setUserOpen((o) => !o)}
-                aria-expanded={userOpen}
-              >
-                <span className="avatar-circle">{userInitials(user)}</span>
-                <span className="d-flex flex-column text-start lh-sm">
-                  <span className="fw-semibold small">{user?.fullName || user?.email}</span>
-                  <span className="user-role">{roleLabel(user?.role)}</span>
-                </span>
-                <i aria-hidden="true" className="bi bi-chevron-down small" />
-              </button>
-              <AnimatePresence>
-                {userOpen && (
-                  <motion.ul className={`dropdown-menu dropdown-menu-end d-block ${styles.menu}`} {...dropdownPop}>
-                    <li className="px-3 py-2 small text-secondary">{user?.email}</li>
-                    <li>
-                      <Link className="dropdown-item" to={homePathForRole(user?.role)}>
-                        <i aria-hidden="true" className="bi bi-speedometer2 me-2" />
-                        Panelim
-                      </Link>
-                    </li>
-                    <li>
-                      <Link className="dropdown-item" to="/kvkk">
-                        <i aria-hidden="true" className="bi bi-shield-check me-2" />
-                        KVKK Aydınlatma Metni
-                      </Link>
-                    </li>
-                    <li>
-                      <hr className="dropdown-divider" />
-                    </li>
-                    <li>
-                      <button type="button" className="dropdown-item text-danger" onClick={doLogout}>
-                        <i aria-hidden="true" className="bi bi-box-arrow-right me-2" />
-                        Çıkış Yap
-                      </button>
-                    </li>
-                  </motion.ul>
-                )}
-              </AnimatePresence>
-            </div>
-          ) : (
-            <div className="d-flex gap-2">
-              <NavLink to="/giris" className="btn btn-outline-light btn-sm">
-                <i aria-hidden="true" className="bi bi-box-arrow-in-right me-1" />
-                Giriş Yap
-              </NavLink>
-              <NavLink to="/kayit" className="btn btn-accent btn-sm">
-                <i aria-hidden="true" className="bi bi-person-plus me-1" />
-                Kayıt Ol
-              </NavLink>
-            </div>
-          )}
+            {isAuthenticated ? (
+              <div className="dropdown user-menu" ref={userRef}>
+                <button
+                  type="button"
+                  className={`btn btn-link nav-link ${styles.userBtn}`}
+                  onClick={() => setUserOpen((o) => !o)}
+                  aria-expanded={userOpen}
+                  aria-haspopup="true"
+                  aria-label={`Hesap menüsü: ${user?.fullName || user?.email}`}
+                >
+                  <span className="avatar-circle" aria-hidden="true">
+                    {userInitials(user)}
+                  </span>
+                  <span className={styles.userName}>{shortName(user)}</span>
+                  <i aria-hidden="true" className={`bi bi-chevron-down ${styles.chevron} ${userOpen ? styles.chevronOpen : ''}`} />
+                </button>
+                <AnimatePresence>
+                  {userOpen && (
+                    <motion.ul className={`dropdown-menu dropdown-menu-end d-block ${styles.menu}`} {...dropdownPop}>
+                      <li className={styles.userHead}>
+                        <span className={styles.roleBadge}>{roleLabel(user?.role)}</span>
+                        <span className={styles.userHeadName}>{user?.fullName || user?.email}</span>
+                        {user?.fullName && user?.email && <span className={styles.userHeadMail}>{user.email}</span>}
+                      </li>
+                      <li>
+                        <hr className="dropdown-divider" />
+                      </li>
+                      <li>
+                        <Link className="dropdown-item" to={homePathForRole(user?.role)}>
+                          <i aria-hidden="true" className="bi bi-speedometer2 me-2" />
+                          Panelim
+                        </Link>
+                      </li>
+                      <li>
+                        <Link className="dropdown-item" to="/kvkk">
+                          <i aria-hidden="true" className="bi bi-shield-check me-2" />
+                          KVKK Aydınlatma Metni
+                        </Link>
+                      </li>
+                      <li>
+                        <hr className="dropdown-divider" />
+                      </li>
+                      <li>
+                        <button type="button" className="dropdown-item text-danger" onClick={doLogout}>
+                          <i aria-hidden="true" className="bi bi-box-arrow-right me-2" />
+                          Çıkış Yap
+                        </button>
+                      </li>
+                    </motion.ul>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <div className="d-flex gap-2">
+                <NavLink to="/giris" className="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1 text-nowrap">
+                  <i aria-hidden="true" className="bi bi-box-arrow-in-right" />
+                  Giriş Yap
+                </NavLink>
+                <NavLink to="/kayit" className="btn btn-accent btn-sm d-inline-flex align-items-center gap-1 text-nowrap">
+                  <i aria-hidden="true" className="bi bi-person-plus" />
+                  Kayıt Ol
+                </NavLink>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

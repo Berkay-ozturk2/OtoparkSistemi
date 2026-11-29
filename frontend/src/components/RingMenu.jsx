@@ -1,17 +1,23 @@
+/*
+  From Uiverse.io by ilkhoeri - https://uiverse.io/ilkhoeri/swift-panda-38
+  MIT License, Copyright (c) ilkhoeri (ilkhoeri)
+*/
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { prefersReducedMotion } from '../utils/motion';
+import styles from './RingMenu.module.css';
 
 /**
- * 3D dönen menü halkası.
+ * 3D dönen menü halkası (kart görünümü Uiverse ilkhoeri/swift-panda-38).
  *
  * Paneller bir halka üzerine dizilir: i. panel rotateY(i × adım) translateZ(r).
- * Boşluksuz halka yarıçapı: r = (panel eni / 2) / tan(adım / 2).
+ * Uiverse'teki gibi yarıçap = kart eni + kart boyu (kartlar arasında boşluk kalır),
+ * halka -15° eğik görünür. Kart rengi sırayla tokens.css --ap-ring-1..10-rgb.
  * Sürükleyerek, yatay kaydırarak, ok tuşları/düğmeleriyle döner ve en yakın panele oturur.
  * Öndeki panele tıklamak onu açar; yandaki panele tıklamak onu öne getirir.
  * Arkadaki paneller soluk: opaklık = 0.35 + 0.65 × (cos(açı) + 1) / 2.
  *
- * items: [{ key, title, text, icon, to?, onSelect?, badge?, tone }]
+ * items: [{ key, title, text, icon, to?, onSelect?, badge? }]
  */
 export default function RingMenu({ items, label = 'Menü', initialKey }) {
   const navigate = useNavigate();
@@ -31,7 +37,7 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, []);
-  const radius = Math.round(panelW / 2 / Math.tan(((step / 2) * Math.PI) / 180)) + 18;
+  const radius = Math.round(panelW + panelW * 1.5); // Uiverse: translateZ = w + h
 
   const indexOf = (rot) => (((Math.round(-rot / step) % n) + n) % n);
 
@@ -61,7 +67,7 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
         s.rot += (s.target - s.rot) * (1 - Math.exp(-dt * 9));
       }
       // Halka biraz geride ve hafif yukarıdan görünür: arkadaki paneller de seçilsin
-      if (ringRef.current) ringRef.current.style.transform = `translateZ(${-radius * 1.25}px) rotateX(-9deg) rotateY(${s.rot}deg)`;
+      if (ringRef.current) ringRef.current.style.transform = `translateZ(${-radius * 1.25}px) rotateX(-15deg) rotateY(${s.rot}deg)`;
       panelRefs.current.forEach((el, i) => {
         if (!el) return;
         const a = ((i * step + s.rot) * Math.PI) / 180;
@@ -157,9 +163,9 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
   // Hareket azaltılmışsa: düz kart ızgarası
   if (reduced) {
     return (
-      <nav className="ring-grid" aria-label={label}>
-        {items.map((it) => (
-          <button key={it.key} type="button" className={`ring-panel ring-tone-${it.tone || 'accent'}`} onClick={() => open(it)}>
+      <nav className={styles.grid} aria-label={label}>
+        {items.map((it, i) => (
+          <button key={it.key} type="button" className={styles.card} style={cardColor(i)} onClick={() => open(it)}>
             <PanelBody it={it} />
           </button>
         ))}
@@ -168,9 +174,9 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
   }
 
   return (
-    <section className="ring-menu" aria-label={label}>
+    <section className={styles.menu} aria-label={label}>
       <div
-        className="ring-stage"
+        className={styles.stage}
         role="group"
         aria-roledescription="döner menü"
         aria-label={`${label}: ${cur?.title}. Sağ ve sol ok tuşlarıyla dönün, Enter ile açın.`}
@@ -183,7 +189,7 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
         onWheel={onWheel}
         style={{ '--ring-w': `${panelW}px` }}
       >
-        <div className="ring" ref={ringRef}>
+        <div className={styles.ring} ref={ringRef}>
           {items.map((it, i) => (
             <button
               key={it.key}
@@ -191,8 +197,8 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
               type="button"
               tabIndex={-1}
               aria-hidden={i !== front}
-              className={`ring-panel ring-tone-${it.tone || 'accent'} ${i === front ? 'is-front' : ''}`}
-              style={{ transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}
+              className={`${styles.card} ${i === front ? styles.isFront : ''}`}
+              style={{ ...cardColor(i), transform: `rotateY(${i * step}deg) translateZ(${radius}px)` }}
               onClick={() => onPanelClick(i)}
             >
               <PanelBody it={it} />
@@ -201,18 +207,18 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
         </div>
       </div>
 
-      <div className="ring-footer">
-        <button type="button" className="btn btn-outline-secondary btn-sm ring-arrow" onClick={() => rotateTo((front - 1 + n) % n)} aria-label="Önceki">
+      <div className={styles.footer}>
+        <button type="button" className={`btn btn-outline-secondary btn-sm ${styles.arrow}`} onClick={() => rotateTo((front - 1 + n) % n)} aria-label="Önceki">
           <i aria-hidden="true" className="bi bi-chevron-left" />
         </button>
-        <div className="ring-now" aria-live="polite">
-          <span className="ring-now-kicker">Şu an seçili</span>
-          <span className="ring-now-title">{cur?.title}</span>
+        <div className={styles.now} aria-live="polite">
+          <span className={styles.nowKicker}>Şu an seçili</span>
+          <span className={styles.nowTitle}>{cur?.title}</span>
         </div>
         <button type="button" className="btn btn-accent btn-sm" onClick={() => open(cur)}>
           Aç <i aria-hidden="true" className="bi bi-arrow-right ms-1" />
         </button>
-        <button type="button" className="btn btn-outline-secondary btn-sm ring-arrow" onClick={() => rotateTo((front + 1) % n)} aria-label="Sonraki">
+        <button type="button" className={`btn btn-outline-secondary btn-sm ${styles.arrow}`} onClick={() => rotateTo((front + 1) % n)} aria-label="Sonraki">
           <i aria-hidden="true" className="bi bi-chevron-right" />
         </button>
       </div>
@@ -231,16 +237,21 @@ export default function RingMenu({ items, label = 'Menü', initialKey }) {
   );
 }
 
+/** Uiverse kart rengi: sırayla 10 renk (--color-card = "R, G, B"). */
+function cardColor(i) {
+  return { '--color-card': `var(--ap-ring-${(i % 10) + 1}-rgb)` };
+}
+
 function PanelBody({ it }) {
   return (
     <>
-      <span className="ring-panel-glow" aria-hidden="true" />
-      <span className="ring-panel-icon" aria-hidden="true">
+      <span className={styles.fill} aria-hidden="true" />
+      <span className={styles.icon} aria-hidden="true">
         <i className={`bi ${it.icon}`} />
       </span>
-      {it.badge != null && it.badge !== '' && <span className="ring-panel-badge">{it.badge}</span>}
-      <span className="ring-panel-title">{it.title}</span>
-      <span className="ring-panel-text">{it.text}</span>
+      {it.badge != null && it.badge !== '' && <span className={styles.badge}>{it.badge}</span>}
+      <span className={styles.title}>{it.title}</span>
+      <span className={styles.text}>{it.text}</span>
     </>
   );
 }

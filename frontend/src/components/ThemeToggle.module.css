@@ -1,0 +1,215 @@
+/*
+  From Uiverse.io by Galahhad - https://uiverse.io/Galahhad/strong-squid-82
+  MIT License, Copyright (c) https://youtu.be/S6T6hrc8cQo, Galahhad (Galahad)
+
+  Gündüz/gece tema anahtarı. Görünüm ve hareket Uiverse'teki gibi; uyarlamalar:
+  - Boyut --toggle-size ile küçültüldü (navbar'a sığsın), oranlar aynı.
+  - left/top/bottom geçişleri aynı yolu izleyen transform'a çevrildi (CLAUDE.md: yalnızca transform/opacity).
+  - Onay kutusu display:none yerine görünmez ama odaklanabilir (klavye + ekran okuyucu).
+  - Renkler tokens.css --ap-switch-* (iki modda aynı).
+*/
+.switch {
+  --toggle-size: 12px;
+
+  --container-width: 5.625em;
+  --container-height: 2.5em;
+  --container-radius: 6.25em;
+
+  --container-light-bg: var(--ap-switch-day);
+  --container-night-bg: var(--ap-switch-night);
+  --circle-container-diameter: 3.375em;
+  --sun-moon-diameter: 2.125em;
+  --sun-bg: var(--ap-switch-sun);
+  --moon-bg: var(--ap-switch-moon);
+  --spot-color: var(--ap-switch-spot);
+  --circle-container-offset: calc((var(--circle-container-diameter) - var(--container-height)) / 2 * -1);
+  /* gece konumuna kayma: (100% - offset - çap) - offset */
+  --circle-travel: calc(var(--container-width) - var(--circle-container-diameter) - 2 * var(--circle-container-offset));
+  --stars-color: var(--ap-white);
+  --clouds-color: var(--ap-switch-cloud);
+  --back-clouds-color: var(--ap-switch-cloud-back);
+  --transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
+  --circle-transition: 0.3s cubic-bezier(0, -0.02, 0.35, 1.17);
+
+  position: relative;
+  flex: none;
+  display: inline-block;
+  line-height: 0;
+}
+
+.switch,
+.switch *,
+.switch *::before,
+.switch *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-size: var(--toggle-size);
+}
+
+.container {
+  display: block;
+  width: var(--container-width);
+  height: var(--container-height);
+  background-color: var(--container-light-bg);
+  border-radius: var(--container-radius);
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0em -0.062em 0.062em rgba(0, 0, 0, 0.25), 0em 0.062em 0.125em rgba(255, 255, 255, 0.94);
+  transition: var(--transition);
+  position: relative;
+}
+
+.container::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  box-shadow: 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset, 0em 0.05em 0.187em rgba(0, 0, 0, 0.25) inset;
+  border-radius: var(--container-radius);
+}
+
+/* Uiverse'te display:none; burada odaklanabilir kalsın diye yalnızca görünmez */
+.checkbox {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 3;
+}
+.checkbox:focus-visible + .container {
+  outline: 2px solid var(--ap-accent-on-dark);
+  outline-offset: 3px;
+}
+
+.circleContainer {
+  width: var(--circle-container-diameter);
+  height: var(--circle-container-diameter);
+  background-color: rgba(255, 255, 255, 0.1);
+  position: absolute;
+  left: var(--circle-container-offset);
+  top: var(--circle-container-offset);
+  border-radius: var(--container-radius);
+  box-shadow: inset 0 0 0 3.375em rgba(255, 255, 255, 0.1), inset 0 0 0 3.375em rgba(255, 255, 255, 0.1),
+    0 0 0 0.625em rgba(255, 255, 255, 0.1), 0 0 0 1.25em rgba(255, 255, 255, 0.1);
+  display: flex;
+  transition: var(--circle-transition);
+  pointer-events: none;
+}
+
+.sunMoonContainer {
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+  width: var(--sun-moon-diameter);
+  height: var(--sun-moon-diameter);
+  margin: auto;
+  border-radius: var(--container-radius);
+  background-color: var(--sun-bg);
+  box-shadow: 0.062em 0.062em 0.062em 0em rgba(254, 255, 239, 0.61) inset, 0em -0.062em 0.062em 0em var(--ap-switch-sun-edge) inset;
+  filter: drop-shadow(0.062em 0.125em 0.125em rgba(0, 0, 0, 0.25)) drop-shadow(0em 0.062em 0.125em rgba(0, 0, 0, 0.25));
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.moon {
+  display: block; /* div yerine span kullanıldı */
+  transform: translateX(100%);
+  width: 100%;
+  height: 100%;
+  background-color: var(--moon-bg);
+  border-radius: inherit;
+  box-shadow: 0.062em 0.062em 0.062em 0em rgba(254, 255, 239, 0.61) inset, 0em -0.062em 0.062em 0em var(--ap-switch-moon-edge) inset;
+  transition: var(--transition);
+  position: relative;
+}
+
+.spot {
+  position: absolute;
+  top: 0.75em;
+  left: 0.312em;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: var(--container-radius);
+  background-color: var(--spot-color);
+  box-shadow: 0em 0.0312em 0.062em rgba(0, 0, 0, 0.25) inset;
+}
+.spot:nth-of-type(2) {
+  width: 0.375em;
+  height: 0.375em;
+  top: 0.937em;
+  left: 1.375em;
+}
+.spot:nth-last-of-type(3) {
+  width: 0.25em;
+  height: 0.25em;
+  top: 0.312em;
+  left: 0.812em;
+}
+
+.clouds {
+  width: 1.25em;
+  height: 1.25em;
+  background-color: var(--clouds-color);
+  border-radius: var(--container-radius);
+  position: absolute;
+  bottom: -0.625em;
+  left: 0.312em;
+  box-shadow: 0.937em 0.312em var(--clouds-color), -0.312em -0.312em var(--back-clouds-color), 1.437em 0.375em var(--clouds-color),
+    0.5em -0.125em var(--back-clouds-color), 2.187em 0 var(--clouds-color), 1.25em -0.062em var(--back-clouds-color),
+    2.937em 0.312em var(--clouds-color), 2em -0.312em var(--back-clouds-color), 3.625em -0.062em var(--clouds-color),
+    2.625em 0em var(--back-clouds-color), 4.5em -0.312em var(--clouds-color), 3.375em -0.437em var(--back-clouds-color),
+    4.625em -1.75em 0 0.437em var(--clouds-color), 4em -0.625em var(--back-clouds-color), 4.125em -2.125em 0 0.437em var(--back-clouds-color);
+  transition: 0.5s cubic-bezier(0, -0.02, 0.4, 1.25);
+}
+
+/* Yıldızlar: Uiverse'teki top:-100% → top:50% + translateY(-50%) yolu, top:50% sabit tutularak transform ile */
+.starsContainer {
+  position: absolute;
+  color: var(--stars-color);
+  top: 50%;
+  left: 0.312em;
+  width: 2.75em;
+  height: auto;
+  transform: translateY(calc(-1.5 * var(--container-height)));
+  transition: var(--transition);
+}
+.starsContainer svg { display: block; width: 100%; height: auto; }
+
+/* Gece (koyu mod) */
+.checkbox:checked + .container {
+  background-color: var(--container-night-bg);
+}
+.checkbox:checked + .container .circleContainer {
+  transform: translateX(var(--circle-travel));
+}
+.checkbox:checked + .container .moon {
+  transform: translate(0);
+}
+.checkbox:checked + .container .clouds {
+  transform: translateY(3.437em); /* bottom -0.625em → -4.062em */
+}
+.checkbox:checked + .container .starsContainer {
+  transform: translateY(-50%);
+}
+
+/* Üzerine gelince güneş/ay hafifçe içeri kayar (Uiverse'teki left ±0.187em) */
+.switch:hover .circleContainer {
+  transform: translateX(0.187em);
+}
+.switch:hover .checkbox:checked + .container .circleContainer {
+  transform: translateX(calc(var(--circle-travel) - 0.187em));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container,
+  .circleContainer,
+  .sunMoonContainer,
+  .moon,
+  .clouds,
+  .starsContainer {
+    transition: none;
+  }
+}

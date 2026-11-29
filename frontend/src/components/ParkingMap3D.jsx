@@ -23,24 +23,24 @@ const easeIn = (p) => p * p;
 function readColors() {
   const t = (name, fb) => cssToken(name, fb);
   return {
-    ground: t('--ap-map-ground', '#e9edf3'),
-    road: t('--ap-map-road', '#4a5568'),
-    roadLine: t('--ap-map-road-line', '#f5f7fa'),
-    building: t('--ap-map-building', '#e3e7ee'),
+    ground: t('--ap-map-ground', '#0d0f12'),
+    road: t('--ap-map-road', '#1f2229'),
+    roadLine: t('--ap-map-road-line', '#6b7885'),
+    building: t('--ap-map-building', '#17191e'),
     buildingLine: t('--ap-map-building-line', '#9aa3b2'),
     elevator: t('--ap-map-elevator', '#3d4657'),
     green: t('--ap-map-green', '#c6efd6'),
-    free: t('--ap-slot-free', '#12866a'),
-    occupied: t('--ap-slot-occupied', '#a8401a'),
-    reserved: t('--ap-slot-reserved', '#e3a21a'),
-    disabled: t('--ap-slot-disabled', '#0b67a8'),
+    free: t('--ap-slot-free', '#10b981'),
+    occupied: t('--ap-slot-occupied', '#d6213a'),
+    reserved: t('--ap-slot-reserved', '#f59e0b'),
+    disabled: t('--ap-slot-disabled', '#b6dff5'),
     disabledFg: t('--ap-slot-disabled-fg', '#ffffff'),
     inactive: t('--ap-slot-inactive', '#c9ced8'),
-    violation: t('--ap-slot-violation', '#c42b3a'),
-    focus: t('--ap-slot-focus', '#172033'),
-    accent: t('--ap-accent', '#d63a3a'),
-    text: t('--ap-text', '#172033'),
-    surface: t('--ap-surface', '#ffffff'),
+    violation: t('--ap-slot-violation', '#ff3b4e'),
+    focus: t('--ap-slot-focus', '#f7fafc'),
+    accent: t('--ap-accent', '#b6dff5'),
+    text: t('--ap-text', '#f7fafc'),
+    surface: t('--ap-surface', '#111215'),
   };
 }
 

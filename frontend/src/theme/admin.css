@@ -218,33 +218,6 @@
 .form-summary ul { margin: var(--ap-space-2) 0 0; padding-left: 1.1rem; }
 .form-summary a { color: var(--ap-danger); font-weight: var(--ap-weight-semibold); }
 
-.plan-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--ap-space-3); }
-.plan-option {
-  position: relative; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
-  padding: var(--ap-space-4) var(--ap-space-5); border-radius: var(--ap-radius-md);
-  border: 1.5px solid var(--ap-border-strong); background: var(--ap-surface);
-  transition: border-color var(--ap-dur-2) var(--ap-ease), box-shadow var(--ap-dur-2) var(--ap-ease), background-color var(--ap-dur-2) var(--ap-ease);
-}
-.plan-option:hover { border-color: var(--ap-brand-muted); }
-.plan-option:has(input:focus-visible) { outline: 2px solid var(--ap-accent); outline-offset: 2px; }
-.plan-option.is-checked { border-color: var(--ap-brand); background: var(--ap-brand-soft); box-shadow: 0 0 0 1px var(--ap-brand); }
-.plan-option.is-invalid { border-color: var(--ap-danger); }
-.plan-option-check {
-  position: absolute; top: var(--ap-space-3); right: var(--ap-space-3);
-  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-  border: 1.5px solid var(--ap-border-strong); color: transparent; font-size: 0.8rem;
-  transition: background-color var(--ap-dur-2) var(--ap-ease), border-color var(--ap-dur-2) var(--ap-ease), color var(--ap-dur-2) var(--ap-ease);
-}
-.plan-option.is-checked .plan-option-check { background: var(--ap-brand); border-color: var(--ap-brand); color: var(--ap-on-brand); }
-.plan-option-name { font-weight: var(--ap-weight-semibold); color: var(--ap-text-secondary); }
-.plan-option-price {
-  font-size: var(--ap-text-3xl); font-weight: var(--ap-weight-bold); letter-spacing: -0.02em; line-height: 1.1;
-  color: var(--ap-text); font-variant-numeric: tabular-nums;
-}
-.plan-option-per { font-size: var(--ap-text-sm); color: var(--ap-text-muted); }
-.plan-option-note { margin-top: var(--ap-space-2); font-size: var(--ap-text-sm); color: var(--ap-text-secondary); }
-.plan-option.is-checked .plan-option-note { color: var(--ap-brand-strong); }
-
 .field-note { padding: var(--ap-space-2) var(--ap-space-3); border-radius: var(--ap-radius-sm); background: var(--ap-warning-soft); font-size: var(--ap-text-sm); }
 .sub-form .form-label { margin-bottom: 0.3rem; }
 .sub-form .invalid-feedback { font-size: var(--ap-text-sm); }

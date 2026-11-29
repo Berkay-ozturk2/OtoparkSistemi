@@ -1,4 +1,4 @@
-# AkıllıPark — Web Arayüzü
+# SharkPark — Web Arayüzü
 
 Görüntü İşleme Destekli Akıllı Otopark Sistemi (Gazi Üniversitesi BMT-315) için React tabanlı web arayüzü.
 Tüm uç noktalar `docs/API_SOZLESMESI.md` sözleşmesine (bölüm 11: çoklu otopark ve engelli park yerleri dâhil) göre yazılmıştır.

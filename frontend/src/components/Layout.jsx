@@ -53,7 +53,7 @@ export default function Layout() {
         <div className="container-xl d-flex flex-wrap justify-content-between align-items-center gap-2 small">
           <span>
             <i aria-hidden="true" className="bi bi-p-square-fill me-1 text-accent" />
-            AkıllıPark — Görüntü İşleme Destekli Akıllı Otopark Sistemi · Gazi Üniversitesi BMT-315
+            SharkPark — Görüntü İşleme Destekli Akıllı Otopark Sistemi · Gazi Üniversitesi BMT-315
           </span>
           <span className="d-flex gap-3">
             <Link to="/kvkk">KVKK Aydınlatma Metni</Link>

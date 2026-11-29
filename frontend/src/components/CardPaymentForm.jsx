@@ -89,7 +89,7 @@ export default function CardPaymentForm({ amount, onPay, busy = false, submitLab
       <div className="credit-card-preview mb-3" aria-hidden="true">
         <div className="d-flex justify-content-between align-items-start">
           <i aria-hidden="true" className="bi bi-cpu fs-3" />
-          <span className="fw-semibold small">AkıllıPark Sanal POS</span>
+          <span className="fw-semibold small">SharkPark Sanal POS</span>
         </div>
         <div className="cc-number">{number || '•••• •••• •••• ••••'}</div>
         <div className="d-flex justify-content-between small text-uppercase">

@@ -1,0 +1,152 @@
+/*
+  From Uiverse.io by ilkhoeri - https://uiverse.io/ilkhoeri/swift-panda-38
+  MIT License, Copyright (c) ilkhoeri (ilkhoeri)
+
+  Sürücü paneli — 3D dönen menü. Kart görünümü Uiverse'ten (ince renkli kenar,
+  ortası saydam kenarlara doğru koyulaşan dairesel dolgu, 2:3 kart, -15° eğim,
+  1000px perspektif); dönüş/sürükleme/öne oturma RingMenu.jsx'te.
+  Kart rengi --color-card (R, G, B) olarak tokens.css --ap-ring-N-rgb'den gelir.
+*/
+.menu {
+  position: relative;
+  margin-bottom: var(--ap-space-6);
+  border-radius: var(--ap-radius-xl);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(var(--ap-accent-rgb), 0.12), transparent 60%),
+    linear-gradient(180deg, var(--ap-surface), var(--ap-bg));
+  border: 1px solid var(--ap-hairline);
+  overflow: hidden;
+}
+
+/* Uiverse .wrapper */
+.stage {
+  --ring-w: 210px;
+  --ring-h: calc(var(--ring-w) * 1.5);
+  position: relative;
+  /* Eğik halkada öndeki kart aşağı, arkadakiler yukarı taşar; ikisine de yer bırak */
+  height: calc(var(--ring-w) * 1.8 + 3rem);
+  perspective: 1000px;
+  perspective-origin: 50% 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+}
+.stage:active { cursor: grabbing; }
+.stage:focus-visible { box-shadow: var(--ap-focus-ring); border-radius: var(--ap-radius-xl); }
+
+/* Uiverse .inner */
+.ring {
+  position: relative;
+  top: calc(var(--ring-w) * -0.43); /* öndeki kart alttaki yazıya binmesin diye halka yukarı */
+  width: var(--ring-w);
+  height: var(--ring-h);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Uiverse .card */
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--ap-space-1);
+  padding: var(--ap-space-4);
+  border: 2px solid rgba(var(--color-card));
+  border-radius: 12px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ap-hud-ink);
+  text-align: left;
+  backface-visibility: visible;
+  cursor: pointer;
+  transition: box-shadow var(--ap-dur-2) var(--ap-ease);
+}
+.card.isFront { box-shadow: 0 0 28px rgba(var(--color-card), 0.55); }
+.card:focus-visible { outline: none; box-shadow: var(--ap-focus-ring); }
+
+/* Uiverse .img — dairesel renk dolgusu */
+.fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(var(--color-card), 0.2) 0%,
+    rgba(var(--color-card), 0.6) 80%,
+    rgba(var(--color-card), 0.9) 100%
+  );
+}
+
+.icon {
+  position: absolute;
+  top: var(--ap-space-4);
+  left: var(--ap-space-4);
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--ap-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  background: rgba(var(--color-card), 0.9);
+  color: var(--ap-hud-ink);
+}
+.badge {
+  position: absolute;
+  top: var(--ap-space-4);
+  right: var(--ap-space-4);
+  min-width: 1.8rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-white);
+  color: var(--ap-hud-ink);
+  font-weight: var(--ap-weight-black);
+  font-size: var(--ap-text-sm);
+  text-align: center;
+}
+.title { position: relative; font-weight: var(--ap-weight-black); font-size: 1.15rem; line-height: var(--ap-leading-tight); }
+.text { position: relative; font-size: 0.82rem; color: var(--ap-hud-ink-2); line-height: 1.3; }
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ap-space-3);
+  position: relative;
+  z-index: 1;
+  padding: var(--ap-space-3) var(--ap-space-4) var(--ap-space-5);
+  border-top: 1px solid var(--ap-hairline);
+}
+.now { display: flex; flex-direction: column; align-items: center; min-width: 11rem; }
+.nowKicker { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: var(--ap-weight-bold); color: var(--ap-accent); }
+.nowTitle { font-size: 1.15rem; font-weight: var(--ap-weight-black); }
+.arrow { width: 2.25rem; height: 2.25rem; border-radius: 50%; padding: 0; }
+
+/* Hareket azaltılmışsa: düz kart ızgarası */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--ap-space-3);
+  margin-bottom: var(--ap-space-6);
+}
+.grid .card { position: relative; inset: auto; min-height: 200px; }
+
+@media (max-width: 575.98px) {
+  .card { padding: var(--ap-space-3); }
+  .icon { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; top: var(--ap-space-3); left: var(--ap-space-3); }
+  .badge { top: var(--ap-space-3); right: var(--ap-space-3); }
+  .title { font-size: 1rem; }
+  .text { font-size: 0.72rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}

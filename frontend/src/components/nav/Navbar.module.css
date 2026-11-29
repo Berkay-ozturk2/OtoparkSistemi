@@ -1,13 +1,19 @@
 /* Üst bar: yapışkan cam yüzey (iki modda da koyu "komuta" zemini; renkler tokens.css'ten) */
 .glass:global(.app-navbar) {
   background: var(--ap-glass-on-dark-bg);
-  -webkit-backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
-  backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
-  box-shadow:
-    inset 0 -1px 0 var(--ap-glass-on-dark-border),
-    inset 0 -2px 0 color-mix(in srgb, var(--ap-accent-on-dark) 45%, transparent),
-    0 6px 18px rgba(var(--ap-shadow-rgb), 0.18);
+  -webkit-backdrop-filter: blur(16px) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(16px) saturate(var(--ap-glass-saturate));
+  border-bottom: 1px solid var(--ap-glass-on-dark-border);
+  box-shadow: 0 6px 18px rgba(var(--ap-shadow-rgb), 0.18);
   z-index: var(--ap-z-sticky);
+}
+
+/* 3D tanıtım sayfasında altta sürekli çizilen WebGL tuvali var: bulanıklık her karede
+   yeniden hesaplanıp kaydırmayı takıltmasın diye düz koyu zemin (Tanitim3D html.i3d-page ekler) */
+:global(html.i3d-page) .glass:global(.app-navbar) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--ap-chrome-1);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -16,17 +22,51 @@
   }
 }
 
-/* Etkin öğe göstergesi: öğeler arasında layoutId ile kayar (yalnızca transform) */
+/* Satır içi menü: hiçbir zaman alt satıra kaymaz */
+.nav {
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Menü bağlantıları ve grup düğmeleri: ikon + metin tek satırda */
+:global(.app-navbar) .link {
+  position: relative;
+  isolation: isolate; /* kapsül (z-index:-1) bağlantının arkasında kalsın */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: var(--ap-radius-pill);
+  background: transparent;
+}
+:global(.app-navbar) .link:global(.active),
+:global(.app-navbar) .link.groupActive { color: var(--ap-white); background: transparent; }
+.icon { flex: none; line-height: 1; }
+
+/* Grup düğmesinin oku: açılınca döner (yalnızca transform) */
+.chevron {
+  flex: none;
+  font-size: 0.7em;
+  opacity: 0.75;
+  transition: transform var(--ap-dur-2) var(--ap-ease);
+}
+.chevronOpen { transform: rotate(180deg); }
+
+/* Etkin öğe göstergesi: Poppy Red kapsül (aktif sekme = odak), öğeler arasında layoutId ile kayar */
 .indicator {
   position: absolute;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: 3px;
-  height: 2px;
+  inset: 0;
+  z-index: -1;
   border-radius: var(--ap-radius-pill);
-  background: var(--ap-accent-on-dark);
-  box-shadow: 0 0 10px var(--ap-brand-glow);
+  background: rgba(var(--ap-cta-rgb), 0.2);
+  box-shadow: inset 0 0 0 1px rgba(var(--ap-cta-rgb), 0.55), 0 0 14px var(--ap-cta-glow);
   pointer-events: none;
+}
+
+/* 1200–1399px: menü sığsın diye üst düzey ikonlar gizlenir (açılır listelerde kalır) */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .nav > li > .link > .icon { display: none; }
 }
 
 /* Açılır menüler: cam panel (global .app-navbar .dropdown-menu kuralından sonra ve onunla aynı özgüllükte) */
@@ -37,6 +77,55 @@
   backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
   border: 1px solid var(--ap-glass-border);
   box-shadow: var(--ap-glass-shadow), var(--ap-glass-highlight);
+}
+:global(.app-navbar) .menuStart { left: 0; right: auto; transform-origin: top left; }
+.menu :global(.dropdown-item) { white-space: nowrap; }
+
+/* Sağ blok */
+.right {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  flex: none;
+}
+
+/* Kullanıcı düğmesi: avatar + kısa ad + ok */
+:global(.app-navbar) .userBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 2px 10px 2px 2px !important;
+  border-radius: var(--ap-radius-pill);
+  color: var(--ap-chrome-text);
+  text-decoration: none;
+}
+:global(.app-navbar) .userBtn:hover { color: var(--ap-white); background: var(--ap-hairline-inverse); }
+.userName {
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--ap-text-sm);
+  font-weight: var(--ap-weight-semibold);
+}
+.userHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--ap-space-2) var(--ap-space-3) var(--ap-space-2);
+  min-width: 0;
+}
+.userHeadName { font-weight: var(--ap-weight-semibold); color: var(--ap-text); }
+.userHeadMail { font-size: var(--ap-text-xs); color: var(--ap-text-muted); overflow: hidden; text-overflow: ellipsis; }
+.roleBadge {
+  align-self: flex-start;
+  margin-bottom: 2px;
+  padding: 1px 8px;
+  border-radius: var(--ap-radius-pill);
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-semibold);
+  background: var(--ap-accent-soft);
+  color: var(--ap-accent-strong);
 }
 
 /* Menü düğmesi (dar ekran) */
@@ -67,5 +156,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toggler { transition: none; }
+  .toggler, .chevron { transition: none; }
 }

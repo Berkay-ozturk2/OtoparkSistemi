@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import { DUR, EASE, dur, gsap } from '../utils/motion';
 import styles from './MeterBar.module.css';
 
-/** Doluluk oranına göre durum rengi (eşikler: %60 uyarı, %90 kritik). */
+/** Doluluk oranına göre çubuk rengi: Powder Blue → amber (%60) → kritik kırmızı (%90). */
 export function meterTone(v) {
   if (v >= 0.9) return 'bg-danger';
   if (v >= 0.6) return 'bg-warning';
-  return 'bg-success';
+  return 'bg-info'; // düşük doluluk: Powder Blue (aktif veri göstergesi)
 }
 
 /**

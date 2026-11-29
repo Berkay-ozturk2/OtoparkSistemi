@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
 REM ===================================================================
-REM  AkilliPark - NVIDIA ekran karti (GPU) destegini kurar
+REM  SharkPark - NVIDIA ekran karti (GPU) destegini kurar
 REM  Plaka tespiti ve OCR GPU'da 5-20 kat hizli calisir.
-REM  Once tum AkilliPark pencerelerini kapatin.
+REM  Once tum SharkPark pencerelerini kapatin.
 REM ===================================================================
 set ROOT=%~dp0..
 cd /d "%ROOT%\vision-service"

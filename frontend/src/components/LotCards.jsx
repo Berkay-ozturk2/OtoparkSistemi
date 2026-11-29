@@ -1,12 +1,18 @@
+/*
+  From Uiverse.io by alexruix - https://uiverse.io/alexruix/heavy-elephant-39
+  MIT License, Copyright (c) alexruix (Alex Ruiz)
+*/
 import { Link } from 'react-router-dom';
 import { useLot } from '../lot/LotContext';
 import { formatPercent } from '../utils/format';
 import { freeBadgeClass } from './LotSelector';
 import MeterBar from './MeterBar';
+import styles from './LotCards.module.css';
 
 /**
  * Otopark kartları ızgarası (ana sayfa): ad, adres, doluluk çubuğu, boş normal yer, boş engelli yer (♿), "Krokiyi gör".
  *  onShowMap(code) : "Krokiyi gör" tıklandığında (seçili otopark ayrıca LotContext'te değiştirilir)
+ * Kartın boş bir yerine tıklamak otoparkı seçer (fare kolaylığı; klavye yolu "Krokiyi gör" düğmesi).
  */
 export default function LotCards({ onShowMap }) {
   const { lots, lotCode, setLotCode, loading, error, reloadLots } = useLot();
@@ -50,14 +56,21 @@ export default function LotCards({ onShowMap }) {
         const floorCount = Array.isArray(l.floors) ? l.floors.length : 0;
         return (
           <div className="col-sm-6 col-xl-3" key={l.code}>
-            <div className={`card h-100 card-hover lot-card ${active ? 'lot-card-active' : ''}`}>
-              <div className="card-body d-flex flex-column">
+            <div
+              className={`${styles.card} ${active ? styles.active : ''}`}
+              onClick={(e) => {
+                // Kart içindeki düğme/bağlantı kendi işini yapsın
+                if (e.target.closest('a, button')) return;
+                setLotCode(l.code);
+              }}
+            >
+              <div className={styles.info}>
                 <div className="d-flex align-items-start gap-3 mb-2">
-                  <span className="lot-card-icon flex-shrink-0">
+                  <span className={`${styles.icon} flex-shrink-0`}>
                     <i aria-hidden="true" className={`bi ${floorCount > 1 ? 'bi-building' : 'bi-p-square'}`} />
                   </span>
                   <div className="min-w-0">
-                    <div className="fw-bold lh-sm">{l.name}</div>
+                    <div className={styles.title}>{l.name}</div>
                     <div className="small text-secondary text-truncate" title={l.address}>
                       <i aria-hidden="true" className="bi bi-geo-alt me-1" />
                       {l.address || '—'}
@@ -74,12 +87,12 @@ export default function LotCards({ onShowMap }) {
                   <span>Doluluk</span>
                   <span className="fw-semibold">{formatPercent(rate)}</span>
                 </div>
-                <MeterBar className="zone-progress mb-3" value={rate} label={`${l.name} doluluk`} barClassName={rate >= 0.9 ? 'bg-danger' : rate >= 0.6 ? 'bg-warning' : 'bg-success'} />
+                <MeterBar className="zone-progress mb-3" value={rate} label={`${l.name} doluluk`} barClassName={rate >= 0.9 ? 'bg-danger' : rate >= 0.6 ? 'bg-warning' : 'bg-info'} />
 
                 <div className="row g-2 text-center mb-3">
                   <div className="col-6">
                     <div className="border rounded-3 py-2">
-                      <div className="lot-stat">
+                      <div className={styles.stat}>
                         <span className={`badge ${freeBadgeClass(l.freeSlots, total)} fs-5`}>{l.freeSlots ?? '—'}</span>
                       </div>
                       <div className="small text-secondary mt-1">boş yer</div>
@@ -87,7 +100,7 @@ export default function LotCards({ onShowMap }) {
                   </div>
                   <div className="col-6">
                     <div className="border rounded-3 py-2">
-                      <div className="lot-stat lot-stat-disabled">
+                      <div className={`${styles.stat} ${styles.statDisabled}`}>
                         <span aria-hidden="true">♿</span> {l.disabledFree ?? 0}
                         <span className="small fw-normal text-secondary">/{l.disabledTotal ?? 0}</span>
                       </div>

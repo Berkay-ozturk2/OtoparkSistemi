@@ -1,0 +1,94 @@
+/*
+  From Uiverse.io by alexruix - https://uiverse.io/alexruix/heavy-elephant-39
+  MIT License, Copyright (c) alexruix (Alex Ruiz)
+
+  Otopark kartı: Powder Blue geçişli 5px çerçeve (seçili kartta tam, diğerlerinde
+  soluk), altında aynı geçişten bulanık parıltı (üzerine gelince söner), içte üstten
+  hafif Powder Blue ışık alan koyu panel; üzerine gelince ad vurgu rengine döner.
+  Uiverse'teki sabit 190×254 ölçü yerine kart ızgara sütununu doldurur.
+  İç panel --ap-surface: koyu modda Uiverse'teki gibi koyu, açık modda beyaz.
+*/
+.card {
+  --background: linear-gradient(180deg, rgba(var(--ap-powder-rgb), 0.42) 0%, rgba(var(--ap-powder-rgb), 0.08) 100%);
+  height: 100%;
+  padding: 5px;
+  border-radius: 1rem;
+  overflow: visible;
+  background: var(--background);
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+}
+.card::after {
+  position: absolute;
+  content: '';
+  top: 30px;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  height: 100%;
+  width: 100%;
+  transform: scale(0.8);
+  filter: blur(25px);
+  background: var(--background);
+  opacity: 0.6;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.card:hover::after { opacity: 0; }
+.card.active::after { opacity: 1; }
+/* Seçili otopark: tam Powder Blue çerçeve, parıltı hep yanık kalır */
+.card.active { --background: linear-gradient(to left, var(--ap-magic-from) 0%, var(--ap-magic-to) 100%); }
+.card.active:hover::after { opacity: 1; }
+
+/* Uiverse .card-info */
+.info {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--ap-space-4);
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(var(--ap-powder-rgb), 0.07), transparent 60%),
+    var(--ap-surface);
+  color: var(--ap-text);
+  border-radius: 0.7rem;
+  overflow: visible;
+}
+
+/* Uiverse .title */
+.title {
+  font-weight: var(--ap-weight-bold);
+  letter-spacing: 0.02em;
+  line-height: var(--ap-leading-tight);
+}
+.card:hover .title {
+  color: var(--ap-magic-title-hover);
+  transition: color 1s;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ap-accent-soft);
+  color: var(--ap-accent-strong);
+  font-size: 1.3rem;
+  transition: background-color var(--ap-dur-2) var(--ap-ease), color var(--ap-dur-2) var(--ap-ease);
+}
+.card:hover .icon,
+.card.active .icon {
+  background: var(--ap-accent);
+  color: var(--ap-on-accent);
+}
+
+.stat { font-size: 1.5rem; font-weight: var(--ap-weight-black); line-height: 1; }
+.statDisabled { color: var(--ap-slot-disabled); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card::after,
+  .card:hover .title,
+  .icon { transition: none; }
+}

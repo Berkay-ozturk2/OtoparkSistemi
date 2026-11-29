@@ -20,7 +20,7 @@ Gerçek kamera ve fiziksel otopark olmadan iki zinciri uçtan uca test etmek iç
 ## 1. Video ile doluluk ve plaka testi (demo kameraları)
 
 ### 1.1 Başlatma
-1. Açık AkıllıPark pencereleri varsa **görüntü işleme penceresini kapatın**. Backend ve arayüz açık kalabilir.
+1. Açık SharkPark pencereleri varsa **görüntü işleme penceresini kapatın**. Backend ve arayüz açık kalabilir.
 2. `scripts\6_demo_baslat.bat` dosyasını çalıştırın. Betik sırasıyla şunları yapar:
    - **Demo içeriğini üretir** (ilk seferde, ~20 sn). İçerik `vision-service\samples\demo\` klasörüne gider:
      - `doluluk.mp4`: üstten görünüşlü GAZI otoparkı. Cepler `config/slots.json` ile **birebir** aynı. Araçlar zamanla park edip ayrılır; engelli cep A02'ye izinsiz araç park eder.

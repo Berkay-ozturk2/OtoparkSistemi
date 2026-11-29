@@ -1,4 +1,4 @@
-# AkıllıPark — Docker Compose
+# SharkPark — Docker Compose
 #  Yalnızca veritabanı:   docker compose up -d db
 #  Tüm sistem (sunucu):   docker compose --profile tam up -d --build
 #

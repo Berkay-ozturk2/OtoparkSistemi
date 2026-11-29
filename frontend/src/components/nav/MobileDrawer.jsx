@@ -11,6 +11,7 @@ import { roleLabel } from '../../utils/format';
 import { SPRING, drawerSlide, fadeUpItem, modalSpring, staggerContainer } from '../../utils/motion';
 import useDialogFocus from '../../utils/useDialogFocus';
 import styles from './MobileDrawer.module.css';
+import BrandLogo from '../BrandLogo';
 
 const panel = drawerSlide('right');
 
@@ -55,13 +56,8 @@ export default function MobileDrawer({ open, onClose, menu, badges, user, isAuth
             {...panel}
           >
             <div className={styles.header}>
-              <Link className="navbar-brand d-flex align-items-center gap-2 text-white" to={homePath} onClick={onClose}>
-                <span className="brand-logo">
-                  <i aria-hidden="true" className="bi bi-p-square-fill" />
-                </span>
-                <span className="brand-text">
-                  Akıllı<span className="brand-accent">Park</span>
-                </span>
+              <Link className="navbar-brand d-flex align-items-center" to={homePath} onClick={onClose}>
+                <BrandLogo size="sm" />
               </Link>
               <button type="button" className={styles.close} onClick={onClose} aria-label="Menüyü kapat">
                 <X size={20} aria-hidden="true" />

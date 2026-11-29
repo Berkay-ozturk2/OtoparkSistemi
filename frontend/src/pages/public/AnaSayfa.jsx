@@ -219,7 +219,7 @@ export default function AnaSayfa() {
               {zones.length === 0 && <li className="list-group-item text-secondary">{loading ? 'Yükleniyor…' : 'Bölge bilgisi yok.'}</li>}
               {zones.map((z) => {
                 const occ = z.totalSlots ? (z.totalSlots - z.freeSlots) / z.totalSlots : 0;
-                const variant = occ >= 0.9 ? 'bg-danger' : occ >= 0.6 ? 'bg-warning' : 'bg-success';
+                const variant = occ >= 0.9 ? 'bg-danger' : occ >= 0.6 ? 'bg-warning' : 'bg-info';
                 return (
                   <li key={z.id ?? z.code} className="list-group-item py-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">

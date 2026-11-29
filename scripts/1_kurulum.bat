@@ -2,7 +2,7 @@
 chcp 65001 >nul
 setlocal
 REM ===================================================================
-REM  AkilliPark - Ilk kurulum (bir kez calistirin)
+REM  SharkPark - Ilk kurulum (bir kez calistirin)
 REM  Gerekenler: Python 3.10-3.12, Node.js 22 LTS, .NET 10 SDK
 REM ===================================================================
 set ROOT=%~dp0..
