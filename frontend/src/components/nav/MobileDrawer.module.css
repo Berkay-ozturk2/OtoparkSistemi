@@ -113,8 +113,8 @@
   bottom: 22%;
   width: 3px;
   border-radius: var(--ap-radius-pill);
-  background: var(--ap-accent-on-dark);
-  box-shadow: 0 0 10px var(--ap-brand-glow);
+  background: var(--ap-poppy);
+  box-shadow: 0 0 10px var(--ap-cta-glow);
 }
 
 .close {

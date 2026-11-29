@@ -63,7 +63,7 @@ function signTexture(accent) {
   c.width = 1024;
   c.height = 192;
   const g = c.getContext('2d');
-  g.fillStyle = '#0f1c2e';
+  g.fillStyle = '#080402';
   g.fillRect(0, 0, 1024, 192);
   g.fillStyle = accent;
   g.fillRect(0, 0, 192, 192);
@@ -74,9 +74,9 @@ function signTexture(accent) {
   g.fillText('P', 96, 104);
   g.textAlign = 'left';
   g.font = '800 92px "Inter Variable", system-ui, sans-serif';
-  g.fillText('AkıllıPark', 236, 84);
+  g.fillText('SharkPark', 236, 84);
   g.font = '600 44px "Inter Variable", system-ui, sans-serif';
-  g.fillStyle = '#9fb3c8';
+  g.fillStyle = '#b6dff5';
   g.fillText('GİRİŞ · Plaka tanıma ile geçiş', 238, 152);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -91,7 +91,7 @@ function signTexture(accent) {
  *  opts.onHud(state) : her karede HUD bilgisi (plaka ekran konumu, saat, boş yer…)
  * Dönüş: { ready: Promise, setProgress(p), resize(w,h), dispose() }
  */
-export function createIntroScene(canvas, { accent = '#e2620e', onHud } = {}) {
+export function createIntroScene(canvas, { accent = '#e0091f', onHud } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
@@ -100,7 +100,7 @@ export function createIntroScene(canvas, { accent = '#e2620e', onHud } = {}) {
   renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  const sky = new THREE.Color('#cfdbe6');
+  const sky = new THREE.Color('#dcebf4');
   scene.background = sky.clone();
   scene.fog = new THREE.Fog(sky.clone(), 60, 150);
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -400,7 +400,7 @@ export function createIntroScene(canvas, { accent = '#e2620e', onHud } = {}) {
   const tmp = new THREE.Vector3();
   const sunDay = new THREE.Color('#ffffff');
   const sunEve = new THREE.Color('#ffb36b');
-  const skyDay = new THREE.Color('#cfdbe6');
+  const skyDay = new THREE.Color('#dcebf4');
   const skyEve = new THREE.Color('#f0b98e');
   const skyNight = new THREE.Color('#2a3550');
 

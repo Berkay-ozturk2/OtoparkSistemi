@@ -1,0 +1,10 @@
+/* SharkPark yazı logosu: yükseklik verilir, genişlik orana göre (652×120) */
+.logo {
+  display: block;
+  width: auto;
+  height: 1.75rem;
+  user-select: none;
+}
+.sm { height: 1.5rem; }
+.md { height: 1.75rem; }
+.lg { height: 2.25rem; }

@@ -10,7 +10,7 @@
 // (--ap-dur-1..5 ↔ DUR.micro, ui, color, page, slow).
 import gsap from 'gsap';
 
-export const DUR = { micro: 0.15, ui: 0.25, count: 0.6, color: 0.45, page: 0.35, slow: 0.6 };
+export const DUR = { micro: 0.18, ui: 0.24, count: 0.6, color: 0.45, page: 0.35, slow: 0.6 };
 export const EASE = { out: 'power2.out', inOut: 'power2.inOut' };
 
 gsap.defaults({ duration: DUR.ui, ease: EASE.out });
@@ -32,8 +32,8 @@ export { gsap };
 
 /** Motion için kübik eğriler (tokens.css'teki --ap-ease-* ile aynı). */
 export const MOTION_EASE = {
-  out: [0.16, 1, 0.3, 1],
-  standard: [0.2, 0.7, 0.2, 1],
+  out: [0.22, 1, 0.36, 1],
+  standard: [0.22, 1, 0.36, 1],
   emphasized: [0.2, 0, 0, 1],
   exit: [0.3, 0, 0.8, 0.15],
 };

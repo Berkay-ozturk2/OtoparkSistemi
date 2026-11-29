@@ -83,15 +83,15 @@ export default function SurucuPanel() {
   // Dönen menü: sayfa içi bölümler + sürücünün diğer sayfaları
   const goSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const menu = [
-    { key: 'araclarim', title: 'Araçlarım', text: 'Plakalarınızı ekleyin, izin durumunu görün', icon: 'bi-car-front', tone: 'accent', badge: vehicles.length, onSelect: () => goSection('araclarim') },
-    { key: 'aktif', title: 'Aktif park', text: 'İçerideki aracınız, süresi ve ücreti', icon: 'bi-p-circle', tone: 'teal', badge: active.length || null, onSelect: () => goSection('aktif-park') },
-    { key: 'rezervasyon', title: 'Rezervasyon', text: 'Yerinizi önceden ayırın', icon: 'bi-calendar-check', tone: 'violet', badge: upcoming.length || null, to: '/surucu/rezervasyon' },
-    { key: 'abonelik', title: 'Abonelik', text: 'Aylık ve yıllık paketler', icon: 'bi-person-vcard', tone: 'blue', to: '/surucu/abonelik' },
-    { key: 'aracim', title: 'Aracım nerede?', text: 'Park yerinizi haritada bulun', icon: 'bi-geo-alt', tone: 'rose', to: '/aracim-nerede' },
-    { key: 'ode', title: 'Ücret öde', text: 'Çıkıştan önce ödemenizi yapın', icon: 'bi-credit-card', tone: 'amber', to: '/ucret-ode' },
-    { key: 'yol', title: 'Yol tarifi', text: 'Otoparka en kısa yol', icon: 'bi-signpost-split', tone: 'green', to: '/yol-tarifi' },
-    { key: 'engelli', title: 'Engelli izni', text: 'Engelli park izni başvurusu', icon: 'bi-person-wheelchair', tone: 'slate', onSelect: () => goSection('engelli-izni') },
-    { key: 'gecmis', title: 'Park geçmişi', text: 'Geçmiş girişleriniz ve ödemeleriniz', icon: 'bi-clock-history', tone: 'graphite', badge: history.length || null, onSelect: () => goSection('park-gecmisi') },
+    { key: 'araclarim', title: 'Araçlarım', text: 'Plakalarınızı ekleyin, izin durumunu görün', icon: 'bi-car-front', badge: vehicles.length, onSelect: () => goSection('araclarim') },
+    { key: 'aktif', title: 'Aktif park', text: 'İçerideki aracınız, süresi ve ücreti', icon: 'bi-p-circle', badge: active.length || null, onSelect: () => goSection('aktif-park') },
+    { key: 'rezervasyon', title: 'Rezervasyon', text: 'Yerinizi önceden ayırın', icon: 'bi-calendar-check', badge: upcoming.length || null, to: '/surucu/rezervasyon' },
+    { key: 'abonelik', title: 'Abonelik', text: 'Aylık ve yıllık paketler', icon: 'bi-person-vcard', to: '/surucu/abonelik' },
+    { key: 'aracim', title: 'Aracım nerede?', text: 'Park yerinizi haritada bulun', icon: 'bi-geo-alt', to: '/aracim-nerede' },
+    { key: 'ode', title: 'Ücret öde', text: 'Çıkıştan önce ödemenizi yapın', icon: 'bi-credit-card', to: '/ucret-ode' },
+    { key: 'yol', title: 'Yol tarifi', text: 'Otoparka en kısa yol', icon: 'bi-signpost-split', to: '/yol-tarifi' },
+    { key: 'engelli', title: 'Engelli izni', text: 'Engelli park izni başvurusu', icon: 'bi-person-wheelchair', onSelect: () => goSection('engelli-izni') },
+    { key: 'gecmis', title: 'Park geçmişi', text: 'Geçmiş girişleriniz ve ödemeleriniz', icon: 'bi-clock-history', badge: history.length || null, onSelect: () => goSection('park-gecmisi') },
   ];
 
   const onAdd = async (e) => {

@@ -1,10 +1,10 @@
 /* =====================================================================
-   AkıllıPark — tasarım token'ları (tek kaynak)
-   Temel palet (60-30-10): kırık beyaz / grafit-siyah zemin (%60),
-   grafit ve siyah "komuta" yüzeyleri (%30), turuncu vurgu (%10);
-   koyu kiremit (#6b2508) basılı/koyu ton. Açık ve koyu mod.
-   Turuncu (#e2620e) beyaz yazıyla 3.5:1 kaldığı için açık modda düğmede
-   #b84a08 (5.2:1), koyu modda turuncu üstüne koyu yazı (7:1) kullanılır.
+   SharkPark — tasarım token'ları (tek kaynak)
+   Palet: Raven Black (#080402), Powder Blue (#B6DFF5), Poppy Red (#E0091F).
+   Denge: ~%75 koyu zemin ve katmanlı kömür yüzeyler, ~%20 beyaz yazı ve
+   Powder Blue vurgu, en çok ~%5 Poppy Red (yalnızca ana CTA, aktif sekme/odak,
+   kritik uyarı → --ap-cta*). Koyu mod varsayılandır.
+   Açık modda Powder Blue yüzey vurgusu, metin/düğme için koyu mavi #0C4A6E.
 
    Katmanlar:
      1) Ölçekler   — yazı, boşluk, köşe, gölge, hareket (moddan bağımsız)
@@ -75,13 +75,13 @@
 
   /* Hareket — CSS geçişleri. JS (motion.js) aynı değerleri saniye olarak kullanır:
      dur-1 = DUR.micro, dur-2 = DUR.ui, dur-3 = DUR.color, dur-4 = DUR.page, dur-5 = DUR.slow */
-  --ap-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ap-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ap-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ap-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ap-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);       /* giriş: hızlı başla, yumuşak dur */
   --ap-ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);        /* çıkış: hızlanarak ayrıl */
-  --ap-dur-1: 0.15s;
-  --ap-dur-2: 0.25s;
+  --ap-dur-1: 0.18s;
+  --ap-dur-2: 0.24s;
   --ap-dur-3: 0.45s;
   --ap-dur-4: 0.35s;
   --ap-dur-5: 0.6s;
@@ -104,15 +104,57 @@
   --ap-white: #ffffff;
   --ap-black: #000000;
 
+  /* 3D tanıtım HUD'u: her iki modda da açık cam kart üzerinde koyu yazı */
+  --ap-hud-ink: #080402;
+  --ap-hud-ink-2: #1f2a36;
+  --ap-hud-ink-3: #475569;
+  --ap-hud-shadow-rgb: 8, 4, 2;
+  --ap-hud-sky: #dcebf4;           /* 3D sahne yüklenene kadar gökyüzü (introScene ile aynı) */
+
+  /* Sürücü dönen menüsü kart renkleri (Uiverse ilkhoeri/swift-panda-38; iki modda aynı) */
+  --ap-ring-1-rgb: 142, 249, 252;
+  --ap-ring-2-rgb: 142, 252, 204;
+  --ap-ring-3-rgb: 142, 252, 157;
+  --ap-ring-4-rgb: 215, 252, 142;
+  --ap-ring-5-rgb: 252, 252, 142;
+  --ap-ring-6-rgb: 252, 208, 142;
+  --ap-ring-7-rgb: 252, 142, 142;
+  --ap-ring-8-rgb: 252, 142, 239;
+  --ap-ring-9-rgb: 204, 142, 252;
+  --ap-ring-10-rgb: 142, 202, 252;
+
+  /* Otopark kartı çerçevesi (Uiverse alexruix/heavy-elephant-39; Powder Blue geçişi, iki modda aynı) */
+  --ap-magic-from: #b6dff5;
+  --ap-magic-to: #3d7fa8;
+
+  /* Tema anahtarı (Uiverse Galahhad/strong-squid-82): gündüz/gece sahnesi, iki modda aynı */
+  --ap-switch-day: #3d7eae;
+  --ap-switch-night: #1d1f2c;
+  --ap-switch-sun: #ecca2f;
+  --ap-switch-sun-edge: #a1872a;
+  --ap-switch-moon: #c4c9d1;
+  --ap-switch-moon-edge: #969696;
+  --ap-switch-spot: #959db1;
+  --ap-switch-cloud: #f3fdff;
+  --ap-switch-cloud-back: #aacadf;
+
   /* Türk plakası: gerçek nesnenin renkleri, iki modda da aynı kalır */
   --ap-plate-bg: #ffffff;
   --ap-plate-ink: #111827;
   --ap-plate-eu: #1d4ed8;
   --ap-plate-stars: #facc15;
 
-  /* Paletin saf turuncusu: yazı taşımayan süs/ışık/3D boyası için (kontrast gerekmez) */
-  --ap-brand-vivid: #e2620e;
-  --ap-brand-glow: rgba(226, 98, 14, 0.55);
+  /* Poppy Red: yazı taşımayan süs/ışık/3D boyası için (kontrast gerekmez) */
+  /* Palet çekirdeği (iki modda aynı): Raven Black, Powder Blue, Poppy Red.
+     Her iki modda koyu kalan yüzeyler (navbar, vitrin, giriş paneli) bunları kullanır. */
+  --ap-raven: #080402;
+  --ap-powder: #b6dff5;
+  --ap-powder-rgb: 182, 223, 245;
+  --ap-poppy: #e0091f;
+  --ap-cta-rgb: 224, 9, 31;
+
+  --ap-brand-vivid: #e0091f;
+  --ap-brand-glow: rgba(224, 9, 31, 0.22);
 }
 
 /* ---------- 2+3) Açık mod ---------- */
@@ -120,300 +162,330 @@
 [data-bs-theme='light'] {
   color-scheme: light;
 
-  /* Zemin ve yüzeyler — kırık beyaz, hafif sıcak gri */
-  --ap-bg: #f4f3f1;
+  /* Zemin ve yüzeyler — buz mavisi alt tonlu ferah zemin */
+  --ap-bg: #f4f8fb;
   --ap-surface: #ffffff;
-  --ap-surface-2: #f8f7f5;      /* kart içi bölmeler, tablo başlıkları */
-  --ap-surface-3: #eeece9;      /* boş durum zemini, pasif alanlar */
-  --ap-surface-inverse: #121110; /* kamera karesi, plaka kırpıntısı */
+  --ap-surface-2: #eaf3f9;      /* kart içi bölmeler, tablo başlıkları */
+  --ap-surface-3: #e1ecf4;      /* boş durum zemini, pasif alanlar */
+  --ap-surface-inverse: #080402; /* kamera karesi, plaka kırpıntısı */
 
   /* Yüzey katmanları (zemin → 1 → 2 → 3, her adım bir kademe yükselir).
      surface-1 = kart, surface-2 = kart içi bölme, surface-3 = pasif/boş alan,
      surface-raised = açılır menü/modal gibi zeminden ayrılan yüzey. */
   --ap-surface-1: var(--ap-surface);
   --ap-surface-raised: #ffffff;
-  --ap-surface-hover: #f1efec;    /* satır/öğe üzerine gelme */
-  --ap-surface-pressed: #e9e6e2;
+  --ap-surface-hover: #eef5fa;    /* satır/öğe üzerine gelme */
+  --ap-surface-pressed: #e1ecf4;
 
   /* İnce kenarlıklar (yarı saydam: her yüzey katmanında aynı ince çizgi) */
-  --ap-hairline: rgba(23, 22, 21, 0.08);
-  --ap-hairline-strong: rgba(23, 22, 21, 0.14);
-  --ap-hairline-inverse: rgba(255, 255, 255, 0.1);  /* koyu komuta yüzeyleri üzerinde */
-  --ap-focus-ring: 0 0 0 3px rgba(184, 74, 8, 0.35);
+  --ap-hairline: rgba(8, 4, 2, 0.08);
+  --ap-hairline-strong: rgba(8, 4, 2, 0.14);
+  --ap-hairline-inverse: rgba(182, 223, 245, 0.12);  /* koyu komuta yüzeyleri üzerinde */
+  --ap-focus-ring: 0 0 0 3px rgba(224, 9, 31, 0.35);
 
   /* Cam yüzeyler (backdrop-filter destekli; desteklenmezse --ap-glass-fallback) */
   --ap-glass-bg: rgba(255, 255, 255, 0.72);
-  --ap-glass-bg-strong: rgba(255, 255, 255, 0.86);
-  --ap-glass-border: rgba(255, 255, 255, 0.6);
+  --ap-glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --ap-glass-border: rgba(8, 4, 2, 0.08);
   --ap-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --ap-glass-shadow: 0 8px 32px -12px rgba(24, 18, 12, 0.22);
-  --ap-glass-fallback: #fbfaf8;
-  --ap-glass-on-dark-bg: rgba(14, 13, 12, 0.82);    /* navbar, vitrin üstü cam (beyaz metin açık zeminde de okunur) */
-  --ap-glass-on-dark-border: rgba(255, 255, 255, 0.12);
-  --ap-scrim: rgba(18, 17, 16, 0.42);               /* modal/çekmece arka perdesi */
+  --ap-glass-shadow: 0 8px 32px -12px rgba(8, 4, 2, 0.2);
+  --ap-glass-fallback: #fbfdfe;
+  --ap-glass-on-dark-bg: rgba(8, 4, 2, 0.8);    /* navbar, vitrin üstü cam (beyaz metin açık zeminde de okunur) */
+  --ap-glass-on-dark-border: rgba(182, 223, 245, 0.12);
+  --ap-scrim: rgba(8, 4, 2, 0.45);               /* modal/çekmece arka perdesi */
   --ap-shimmer: rgba(255, 255, 255, 0.75);          /* iskelet parıltısı */
 
-  /* Metin (beyaz yüzeyde kontrast: text 15.2, secondary 9.1, muted 5.6, subtle 3.2 — subtle yalnızca süs) */
-  --ap-text: #171615;
-  --ap-text-secondary: #3b3a38;
-  --ap-text-muted: #5f5c58;
-  --ap-text-subtle: #6e6a66;      /* AA: zemin üzerinde 4.5:1 */
+  /* Metin (beyaz yüzeyde kontrast: text 20.4, secondary 14.6, muted 7.6, subtle 4.8) */
+  --ap-text: #080402;
+  --ap-text-secondary: #1f2a36;
+  --ap-text-muted: #475569;
+  --ap-text-subtle: #64748b;      /* AA: zemin üzerinde 4.5:1 */
   --ap-text-inverse: #ffffff;
 
   /* Kenarlıklar */
-  --ap-border: #e5e2de;
-  --ap-border-subtle: #efedea;
-  --ap-border-strong: #cfcac4;
-  --ap-scrollbar: #cac5bf;
+  --ap-border: rgba(8, 4, 2, 0.1);
+  --ap-border-subtle: rgba(8, 4, 2, 0.06);
+  --ap-border-strong: rgba(8, 4, 2, 0.18);
+  --ap-scrollbar: #c3d3df;
 
-  /* Marka: koyu kiremit (birincil butonlar, bağlantılar, seçili sekmeler) */
-  --ap-brand: #8f3606;          /* beyaz metinle 6.1:1 */
-  --ap-brand-strong: #6b2508;   /* üzerine gelme / basılı */
-  --ap-brand-muted: #c08a6a;    /* devre dışı */
-  --ap-brand-soft: #f8ece4;     /* hafif zemin */
-  --ap-brand-rgb: 143, 54, 6;
+  /* Marka: koyu Powder Blue (birincil/ikincil butonlar, bağlantılar) — beyaz metinle 9.4:1 */
+  --ap-brand: #0c4a6e;
+  --ap-brand-strong: #083a57;   /* üzerine gelme / basılı */
+  --ap-brand-muted: #8db3cc;    /* devre dışı */
+  --ap-brand-soft: #e3f1fa;     /* hafif zemin */
+  --ap-brand-rgb: 12, 74, 110;
   --ap-on-brand: #ffffff;
 
-  /* Vurgu: turuncu (çağrı butonları, odak, aktif göstergeler) — paletin %10'u */
-  --ap-accent: #b84a08;         /* beyaz metinle 5.3:1, zeminde 4.9:1 */
-  --ap-accent-strong: #8f3606;
-  --ap-accent-soft: #fcefe5;
-  --ap-accent-soft-2: #f8d6bd;
-  --ap-accent-muted: #e3a77d;
-  --ap-accent-rgb: 226, 98, 14;
+  /* Vurgu: Powder Blue ailesi (seçili çerçeve, çubuk, aktif veri göstergesi) — paletin ~%20'si */
+  --ap-accent: #0b5e8c;         /* beyaz metinle 7.0:1 */
+  --ap-accent-strong: #0c4a6e;
+  --ap-accent-soft: #e3f1fa;
+  --ap-accent-soft-2: #b6dff5;
+  --ap-accent-muted: #8ec3e2;
+  --ap-accent-rgb: 11, 94, 140;
   --ap-on-accent: #ffffff;
-  --ap-accent-on-dark: #ff8a3d; /* her zaman koyu olan navbar/hero üzerinde */
+  --ap-accent-on-dark: #b6dff5; /* her zaman koyu olan navbar/hero üzerinde */
+  --ap-magic-title-hover: #0c4a6e; /* otopark kartı adı (üzerine gelince); açık zeminde AA */
+
+  /* Birincil aksiyon (Poppy Red): yalnızca ana CTA, aktif sekme/odak ve kritik uyarı — sayfanın en fazla ~%5'i */
+  --ap-cta: #e0091f;            /* beyaz metinle 4.97:1 */
+  --ap-cta-hover: #ff1e36;
+  --ap-cta-muted: #f08a95;      /* devre dışı */
+  --ap-cta-glow: rgba(224, 9, 31, 0.18);
+  --ap-on-cta: #ffffff;
 
   /* Anlamsal durumlar (bildirim, rozet, olay akışı) */
-  --ap-success: #13795b;
-  --ap-success-soft: #e2f4ec;
-  --ap-success-rgb: 19, 121, 91;
+  --ap-success: #047857;
+  --ap-success-soft: #dcf5ec;
+  --ap-success-rgb: 16, 185, 129;
   --ap-on-success: #ffffff;      /* başarı zemininde simge/metin (AA) */
-  --ap-danger: #c42b3a;
-  --ap-danger-soft: #fdecee;
-  --ap-danger-border: #f3c1c7;
-  --ap-danger-rgb: 196, 43, 58;
-  --ap-warning: #a15c00;        /* metin olarak okunur kehribar */
-  --ap-warning-fill: #e8a317;
-  --ap-warning-soft: #fdf3dc;
-  --ap-warning-rgb: 232, 163, 23;
-  --ap-info: #1f6fb8;
-  --ap-info-soft: #e5f0fa;
-  --ap-highlight: #fff6bf;      /* yeni gelen olay parlaması */
+  --ap-danger: #c8081c;
+  --ap-danger-soft: #fde8ea;
+  --ap-danger-border: #f6b3bb;
+  --ap-danger-rgb: 224, 9, 31;
+  --ap-warning: #b45309;        /* metin olarak okunur kehribar */
+  --ap-warning-fill: #f59e0b;
+  --ap-warning-soft: #fef3c7;
+  --ap-warning-rgb: 245, 158, 11;
+  --ap-info: #0c4a6e;
+  --ap-info-soft: #e3f1fa;
+  --ap-highlight: #e3f1fa;      /* yeni gelen olay parlaması */
 
-  /* Gölgeler (sıcak siyah tonlu, yumuşak) */
-  --ap-shadow-rgb: 24, 18, 12;
+  /* Gölgeler (Raven Black tonlu, yumuşak) */
+  --ap-shadow-rgb: 8, 4, 2;
   --ap-shadow-sm: 0 1px 2px rgba(var(--ap-shadow-rgb), 0.05);
   --ap-card-shadow: 0 1px 2px rgba(var(--ap-shadow-rgb), 0.04), 0 6px 20px rgba(var(--ap-shadow-rgb), 0.06);
   --ap-card-shadow-hover: 0 4px 10px rgba(var(--ap-shadow-rgb), 0.06), 0 14px 32px rgba(var(--ap-shadow-rgb), 0.1);
   --ap-shadow-lg: 0 18px 40px -18px rgba(var(--ap-shadow-rgb), 0.45);
 
   /* Her iki modda da koyu kalan "komuta" yüzeyleri (navbar, vitrin, giriş yan paneli) */
-  --ap-chrome-1: #0b0b0b;
-  --ap-chrome-2: #1c1b1a;
-  --ap-chrome-3: #3a3937;
-  --ap-chrome-text: rgba(255, 255, 255, 0.8);
+  --ap-chrome-1: #080402;
+  --ap-chrome-2: #111215;
+  --ap-chrome-3: #1f2229;
+  --ap-chrome-text: rgba(247, 250, 252, 0.82);
 
   /* ---------- 3) Park yeri durumları ----------
      Okabe–Ito tabanlı, renk körlüğüne dayanıklı palet. Renk TEK işaret değildir:
        boş      → yeşil-turkuaz, "P" harfi, düz dolgu
-       dolu     → kırmızı (marka turuncusundan ayrışsın diye), araç silueti, düz dolgu
+       dolu     → koyu kırmızı (CTA kırmızısından koyu), araç silueti, düz dolgu
        engelli  → mavi, ♿ simgesi, çift kenarlık
        rezerve  → kehribar, "R" harfi, çapraz çizgi deseni
        abone    → mor, ★ simgesi, nokta deseni (backend'de henüz yok; token hazır)
        kapalı   → gri, X işareti, tarama deseni
      -fg: dolgu üzerindeki yazı/simge rengi, -soft: açık zemin, -line: kenarlık */
-  --ap-slot-free: #12866a;          /* beyaz yazı 4.5:1 */
-  --ap-slot-free-text: #0c6650;     /* açık zemin üzerinde metin */
-  --ap-slot-free-fg: #ffffff;
-  --ap-slot-free-soft: #dff3ec;
-  --ap-slot-occupied: #b02a24;      /* boştan daha koyu: renk görmeyen için parlaklık farkı */
-  --ap-slot-occupied-text: #9a221d;
+  --ap-slot-free: #10b981;          /* koyu yazıyla (slot-free-fg) 6.9:1 */
+  --ap-slot-free-text: #047857;     /* açık zemin üzerinde metin */
+  --ap-slot-free-fg: #03271c;
+  --ap-slot-free-soft: #dcf5ec;
+  --ap-slot-occupied: #c8102e;      /* boştan daha koyu: renk görmeyen için parlaklık farkı */
+  --ap-slot-occupied-text: #a50d26;
   --ap-slot-occupied-fg: #ffffff;
-  --ap-slot-occupied-soft: #fbe3e1;
-  --ap-slot-disabled: #0b67a8;
+  --ap-slot-occupied-soft: #fde8ea;
+  --ap-slot-disabled: #1d6fa8;
   --ap-slot-disabled-fg: #ffffff;
-  --ap-slot-disabled-soft: #d6e8f7;
-  --ap-slot-disabled-line: #08528a;
-  --ap-slot-disabled-text: #08528a;
-  --ap-slot-reserved: #e3a21a;
+  --ap-slot-disabled-soft: #e3f1fa;
+  --ap-slot-disabled-line: #0c4a6e;
+  --ap-slot-disabled-text: #0c4a6e;
+  --ap-slot-reserved: #f59e0b;
   --ap-slot-reserved-fg: #3a2600;
   --ap-slot-reserved-stripe: rgba(58, 38, 0, 0.22);
-  --ap-slot-reserved-soft: #fcf0d4;
-  --ap-slot-reserved-text: #8a4f00;
+  --ap-slot-reserved-soft: #fef3c7;
+  --ap-slot-reserved-text: #92400e;
   --ap-slot-subscriber: #8a4fbf;
   --ap-slot-subscriber-fg: #ffffff;
   --ap-slot-subscriber-soft: #efe4f8;
   --ap-slot-subscriber-text: #6d3a9c;
-  --ap-slot-inactive: #c9ced8;
-  --ap-slot-inactive-line: #9aa3b2;
-  --ap-slot-inactive-fg: #3d4657;
+  --ap-slot-inactive: #cbd5e1;
+  --ap-slot-inactive-line: #94a3b8;
+  --ap-slot-inactive-fg: #334155;
   --ap-slot-outline: rgba(255, 255, 255, 0.9);
-  --ap-slot-focus: #171615;
-  --ap-slot-violation: #c42b3a;
+  --ap-slot-focus: #080402;
+  --ap-slot-violation: #e0091f;
 
   /* Kroki (SVG) yüzeyleri */
-  --ap-map-ground: #eceae7;
-  --ap-map-ground-dot: #e2dfdb;
-  --ap-map-road: #3f3d3a;
-  --ap-map-road-line: #f6f5f3;
-  --ap-map-road-text: #e9e7e4;
-  --ap-map-building: #e5e2de;
-  --ap-map-building-line: #a39d96;
-  --ap-map-elevator-bg: #f4f3f1;
-  --ap-map-elevator: #3b3a38;
+  --ap-map-ground: #eaf1f6;
+  --ap-map-ground-dot: #dde8f0;
+  --ap-map-road: #2b3440;
+  --ap-map-road-line: #f4f8fb;
+  --ap-map-road-text: #e1ecf4;
+  --ap-map-building: #dce7ef;
+  --ap-map-building-line: #9fb3c3;
+  --ap-map-elevator-bg: #f4f8fb;
+  --ap-map-elevator: #1f2a36;
   --ap-map-green: #c6efd6;
   --ap-map-green-line: #8fd9ac;
   --ap-map-tree: #52c27e;
   --ap-map-tree-line: #34a866;
   --ap-map-green-text: #17603a;
-  --ap-map-label: #3b3a38;
+  --ap-map-label: #334155;
   --ap-map-zone: rgba(255, 255, 255, 0.35);
-  --ap-map-entry: #13795b;
-  --ap-map-exit: #c42b3a;
-  --ap-office-sky: #a9d6f5;
+  --ap-map-entry: #047857;
+  --ap-map-exit: #c8081c;
+  --ap-office-sky: #b6dff5;
 
   /* Harita işaretçileri (Leaflet) */
-  --ap-pin-free: #12866a;
-  --ap-pin-low: #d9822b;
-  --ap-pin-full: #c42b3a;
-  --ap-route: #e2620e;
+  --ap-pin-free: #10b981;
+  --ap-pin-low: #f59e0b;
+  --ap-pin-full: #e0091f;
+  --ap-route: #0c4a6e;
+
+  /* Grafikler (Chart.js): ana seri Powder Blue ailesi, ikinci seri ondan ayrışan ton; alarm = Poppy Red */
+  --ap-chart-1: #1d6fa8;        /* beyaz yüzeyde 5.4:1 */
+  --ap-chart-1-rgb: 29, 111, 168;
+  --ap-chart-2: #7fb8db;
+  --ap-chart-tooltip: rgba(8, 4, 2, 0.92);
+  --ap-chart-tooltip-text: #f7fafc;
 }
 
 /* ---------- 2+3) Koyu mod ---------- */
 [data-bs-theme='dark'] {
   color-scheme: dark;
 
-  /* Siyah zemin, grafit yüzeyler basamaklı açılır (ekran görüntüsündeki koyu tema) */
-  --ap-bg: #0b0b0b;
-  --ap-surface: #151413;
-  --ap-surface-2: #1b1a19;
-  --ap-surface-3: #23211f;
-  --ap-surface-inverse: #050505;
+  /* Raven Black zemin, katmanlı kömür yüzeyler (varsayılan mod) */
+  --ap-bg: #080402;
+  --ap-surface: #111215;
+  --ap-surface-2: #17191e;
+  --ap-surface-3: #1f2229;
+  --ap-surface-inverse: #050302;
 
   --ap-surface-1: var(--ap-surface);
-  --ap-surface-raised: #1f1d1b;   /* koyu modda yükseklik = daha açık yüzey */
-  --ap-surface-hover: #22201e;
-  --ap-surface-pressed: #2a2826;
+  --ap-surface-raised: #1a1c21;   /* koyu modda yükseklik = daha açık yüzey */
+  --ap-surface-hover: #1c1f25;
+  --ap-surface-pressed: #252830;
 
-  --ap-hairline: rgba(255, 255, 255, 0.07);
-  --ap-hairline-strong: rgba(255, 255, 255, 0.12);
-  --ap-hairline-inverse: rgba(255, 255, 255, 0.1);
-  --ap-focus-ring: 0 0 0 3px rgba(240, 122, 38, 0.4);
+  --ap-hairline: rgba(182, 223, 245, 0.08);
+  --ap-hairline-strong: rgba(182, 223, 245, 0.16);
+  --ap-hairline-inverse: rgba(182, 223, 245, 0.12);
+  --ap-focus-ring: 0 0 0 3px rgba(224, 9, 31, 0.45);
 
-  --ap-glass-bg: rgba(21, 20, 19, 0.66);
-  --ap-glass-bg-strong: rgba(27, 26, 25, 0.84);
-  --ap-glass-border: rgba(255, 255, 255, 0.08);
-  --ap-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --ap-glass-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.6);
-  --ap-glass-fallback: #1b1a19;
-  --ap-glass-on-dark-bg: rgba(8, 8, 8, 0.78);
-  --ap-glass-on-dark-border: rgba(255, 255, 255, 0.1);
-  --ap-scrim: rgba(0, 0, 0, 0.6);
-  --ap-shimmer: rgba(255, 255, 255, 0.06);
+  --ap-glass-bg: rgba(17, 18, 21, 0.72);
+  --ap-glass-bg-strong: rgba(17, 18, 21, 0.88);
+  --ap-glass-border: rgba(182, 223, 245, 0.12);
+  --ap-glass-highlight: inset 0 1px 0 rgba(182, 223, 245, 0.06);
+  --ap-glass-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.7);
+  --ap-glass-fallback: #17191e;
+  --ap-glass-on-dark-bg: rgba(8, 4, 2, 0.78);
+  --ap-glass-on-dark-border: rgba(182, 223, 245, 0.12);
+  --ap-scrim: rgba(0, 0, 0, 0.62);
+  --ap-shimmer: rgba(182, 223, 245, 0.06);
 
-  /* Metin (surface üzerinde: text 14.1, secondary 9.6, muted 6.0, subtle 3.6) */
-  --ap-text: #f0efed;
-  --ap-text-secondary: #cfccc8;
-  --ap-text-muted: #a29e98;
-  --ap-text-subtle: #8a857f;      /* AA: koyu yüzeyde 4.8:1 */
-  --ap-text-inverse: #0b0b0b;
+  /* Metin (surface üzerinde: text 17.9, secondary 12.3, muted 7.7, subtle 4.1 — subtle yalnızca ipucu/süs) */
+  --ap-text: #f7fafc;
+  --ap-text-secondary: #c9d3dd;
+  --ap-text-muted: #9aa8b6;
+  --ap-text-subtle: #6b7885;
+  --ap-text-inverse: #080402;
 
-  --ap-border: #2c2a27;
-  --ap-border-subtle: #22201e;
-  --ap-border-strong: #3d3a36;
-  --ap-scrollbar: #3d3a36;
+  --ap-border: rgba(182, 223, 245, 0.12);
+  --ap-border-subtle: rgba(182, 223, 245, 0.07);
+  --ap-border-strong: rgba(182, 223, 245, 0.28);
+  --ap-scrollbar: #2a2f38;
 
-  --ap-brand: #e2620e;          /* beyaz metinle 5.1:1 */
-  --ap-brand-strong: #ff8a3d;
-  --ap-brand-muted: #8a3d0c;
-  --ap-brand-soft: #2a1508;
-  --ap-brand-rgb: 226, 98, 14;
-  --ap-on-brand: #140800;
+  --ap-brand: #b6dff5;          /* Raven Black metinle 14.5:1 */
+  --ap-brand-strong: #d6eefb;
+  --ap-brand-muted: #4f6b7d;
+  --ap-brand-soft: rgba(182, 223, 245, 0.12);
+  --ap-brand-rgb: 182, 223, 245;
+  --ap-on-brand: #080402;
 
-  --ap-accent: #f07a26;         /* koyu metinle 9:1 */
-  --ap-accent-strong: #ff8a3d;
-  --ap-accent-soft: #2a1508;
-  --ap-accent-soft-2: #3d1d09;
-  --ap-accent-muted: #8a3d0c;
-  --ap-accent-rgb: 240, 122, 38;
-  --ap-on-accent: #160a02;
-  --ap-accent-on-dark: #ff8a3d;
+  --ap-accent: #b6dff5;
+  --ap-accent-strong: #d6eefb;
+  --ap-accent-soft: rgba(182, 223, 245, 0.12);
+  --ap-accent-soft-2: rgba(182, 223, 245, 0.2);
+  --ap-accent-muted: #4f6b7d;
+  --ap-accent-rgb: 182, 223, 245;
+  --ap-on-accent: #080402;
+  --ap-accent-on-dark: #b6dff5;
+  --ap-magic-title-hover: #b6dff5; /* otopark kartı adı (üzerine gelince), Uiverse rengi */
 
-  --ap-success: #3cc597;
-  --ap-success-soft: #10302a;
-  --ap-success-rgb: 60, 197, 151;
-  --ap-on-success: #04231a;
-  --ap-danger: #f0717d;
-  --ap-danger-soft: #3a161d;
-  --ap-danger-border: #6b2a34;
-  --ap-danger-rgb: 240, 113, 125;
-  --ap-warning: #f2bd4e;
-  --ap-warning-fill: #e8a317;
-  --ap-warning-soft: #36290f;
-  --ap-warning-rgb: 242, 189, 78;
-  --ap-info: #6eaef0;
-  --ap-info-soft: #13263f;
-  --ap-highlight: #3a3415;
+  /* Birincil aksiyon (Poppy Red): yalnızca ana CTA, aktif sekme/odak ve kritik uyarı — sayfanın en fazla ~%5'i */
+  --ap-cta: #e0091f;            /* beyaz metinle 4.97:1 */
+  --ap-cta-hover: #ff1e36;
+  --ap-cta-muted: #6b1a24;      /* devre dışı */
+  --ap-cta-glow: rgba(224, 9, 31, 0.22);
+  --ap-on-cta: #ffffff;
+
+  --ap-success: #10b981;
+  --ap-success-soft: rgba(16, 185, 129, 0.14);
+  --ap-success-rgb: 16, 185, 129;
+  --ap-on-success: #03271c;
+  --ap-danger: #ff5a6b;
+  --ap-danger-soft: rgba(224, 9, 31, 0.14);
+  --ap-danger-border: rgba(224, 9, 31, 0.45);
+  --ap-danger-rgb: 224, 9, 31;
+  --ap-warning: #fbbf24;
+  --ap-warning-fill: #f59e0b;
+  --ap-warning-soft: rgba(245, 158, 11, 0.14);
+  --ap-warning-rgb: 245, 158, 11;
+  --ap-info: #b6dff5;
+  --ap-info-soft: rgba(182, 223, 245, 0.12);
+  --ap-highlight: rgba(182, 223, 245, 0.14);
 
   --ap-shadow-rgb: 0, 0, 0;
-  --ap-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --ap-card-shadow: 0 0 0 1px var(--ap-border-subtle), 0 6px 20px rgba(0, 0, 0, 0.28);
-  --ap-card-shadow-hover: 0 0 0 1px var(--ap-border), 0 14px 32px rgba(0, 0, 0, 0.4);
+  --ap-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ap-card-shadow: 0 0 0 1px var(--ap-border-subtle), 0 6px 20px rgba(0, 0, 0, 0.35);
+  --ap-card-shadow-hover: 0 0 0 1px var(--ap-border-strong), 0 14px 32px rgba(0, 0, 0, 0.45);
   --ap-shadow-lg: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
 
-  --ap-chrome-1: #000000;
-  --ap-chrome-2: #0e0d0c;
-  --ap-chrome-3: #2a2826;
+  --ap-chrome-1: #080402;
+  --ap-chrome-2: #111215;
+  --ap-chrome-3: #1f2229;
 
   /* Park yeri durumları — koyu zeminde biraz daha açık, aynı ton ailesi */
-  --ap-slot-free: #12866a;
-  --ap-slot-free-text: #4fd1a8;
-  --ap-slot-free-soft: #10302a;
-  --ap-slot-occupied: #c7342b;
-  --ap-slot-occupied-text: #f28a80;
-  --ap-slot-occupied-soft: #3a1614;
-  --ap-slot-disabled: #2276b8;
-  --ap-slot-disabled-text: #86bff0;
-  --ap-slot-disabled-soft: #16304a;
-  --ap-slot-disabled-line: #8cc4f0;
-  --ap-slot-reserved: #e8ad2c;
-  --ap-slot-reserved-soft: #36290f;
-  --ap-slot-reserved-text: #f2bd4e;
+  --ap-slot-free: #10b981;
+  --ap-slot-free-text: #34d399;
+  --ap-slot-free-soft: rgba(16, 185, 129, 0.14);
+  --ap-slot-occupied: #d6213a;
+  --ap-slot-occupied-text: #ff7a87;
+  --ap-slot-occupied-soft: rgba(224, 9, 31, 0.14);
+  --ap-slot-disabled: #b6dff5;
+  --ap-slot-disabled-fg: #080402;
+  --ap-slot-disabled-text: #b6dff5;
+  --ap-slot-disabled-soft: rgba(182, 223, 245, 0.14);
+  --ap-slot-disabled-line: #d6eefb;
+  --ap-slot-reserved: #f59e0b;
+  --ap-slot-reserved-soft: rgba(245, 158, 11, 0.14);
+  --ap-slot-reserved-text: #fbbf24;
   --ap-slot-subscriber: #a46fd6;
   --ap-slot-subscriber-soft: #2b1d3d;
   --ap-slot-subscriber-text: #c9a3ec;
-  --ap-slot-inactive: #3a4558;
-  --ap-slot-inactive-line: #56627a;
-  --ap-slot-inactive-fg: #c2cad8;
-  --ap-slot-outline: rgba(11, 11, 11, 0.9);
-  --ap-slot-focus: #ffffff;
-  --ap-slot-violation: #f0717d;
+  --ap-slot-inactive: #2a2f38;
+  --ap-slot-inactive-line: #4a5563;
+  --ap-slot-inactive-fg: #c9d3dd;
+  --ap-slot-outline: rgba(8, 4, 2, 0.9);
+  --ap-slot-focus: #f7fafc;
+  --ap-slot-violation: #ff3b4e;
 
-  --ap-map-ground: #141312;
-  --ap-map-ground-dot: #1a1917;
-  --ap-map-road: #2a2826;
-  --ap-map-road-line: #8a857f;
-  --ap-map-road-text: #cfccc8;
-  --ap-map-building: #1f1d1b;
-  --ap-map-building-line: #3d3a36;
-  --ap-map-elevator-bg: #1f1d1b;
-  --ap-map-elevator: #cfccc8;
+  --ap-map-ground: #0d0f12;
+  --ap-map-ground-dot: #14171c;
+  --ap-map-road: #1f2229;
+  --ap-map-road-line: #6b7885;
+  --ap-map-road-text: #c9d3dd;
+  --ap-map-building: #17191e;
+  --ap-map-building-line: #2a2f38;
+  --ap-map-elevator-bg: #17191e;
+  --ap-map-elevator: #c9d3dd;
   --ap-map-green: #173628;
   --ap-map-green-line: #23523a;
   --ap-map-tree: #2f8a58;
   --ap-map-tree-line: #3fa56c;
   --ap-map-green-text: #8fd9ac;
-  --ap-map-label: #cfccc8;
-  --ap-map-zone: rgba(255, 255, 255, 0.04);
-  --ap-map-entry: #3cc597;
-  --ap-map-exit: #f0717d;
-  --ap-office-sky: #2a4a73;
+  --ap-map-label: #9aa8b6;
+  --ap-map-zone: rgba(182, 223, 245, 0.04);
+  --ap-map-entry: #10b981;
+  --ap-map-exit: #ff5a6b;
+  --ap-office-sky: #1f3a4d;
 
-  --ap-pin-free: #12866a;
-  --ap-pin-low: #d9822b;
-  --ap-pin-full: #d94452;
-  --ap-route: #f07a26;
+  --ap-pin-free: #10b981;
+  --ap-pin-low: #f59e0b;
+  --ap-pin-full: #e0091f;
+  --ap-route: #b6dff5;
+
+  --ap-chart-1: #b6dff5;
+  --ap-chart-1-rgb: 182, 223, 245;
+  --ap-chart-2: #4f8fbf;
+  --ap-chart-tooltip: rgba(8, 4, 2, 0.92);
+  --ap-chart-tooltip-text: #f7fafc;
 }
 
 /* ---------- 4) Bootstrap köprüsü ---------- */
@@ -456,5 +528,14 @@
   --bs-border-radius: var(--ap-radius-sm);
   --bs-border-radius-lg: var(--ap-radius-md);
   --bs-border-radius-xl: var(--ap-radius-lg);
-  --bs-focus-ring-color: rgba(var(--ap-accent-rgb), 0.3);
+  --bs-focus-ring-color: rgba(var(--ap-cta-rgb), 0.3);
+  --bs-info-rgb: var(--ap-accent-rgb);
 }
+
+/* Bootstrap .text-danger dolgu kırmızısını (#E0091F; koyu zeminde 3.7:1) değil okunur metin tonunu kullansın */
+.text-danger { color: var(--ap-danger) !important; }
+/* Dolgulu rozetlerde yazı rengi palete göre (Bootstrap sabit beyaz/siyah yazar):
+   koyu modda Powder Blue zemin üstünde Raven Black, açık modda koyu mavi üstünde beyaz */
+.text-bg-primary { color: var(--ap-on-brand) !important; }
+.text-bg-info { color: var(--ap-on-accent) !important; }
+.text-bg-success { color: var(--ap-slot-free-fg) !important; } /* zümrüt (#10B981) zemin: koyu yazı 6.9:1 */

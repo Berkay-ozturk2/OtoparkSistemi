@@ -1,0 +1,127 @@
+/*
+  From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/splendid-firefox-37
+  MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+
+  Abonelik paket kartı. Yerleşim, ölçüler, köşeler, gölge ve hover Uiverse'teki gibi;
+  renkler açık/koyu modda çalışsın diye aynı rolü taşıyan tokens.css token'larından:
+  beyaz dış kart → --ap-surface, mavi iç zemin → --ap-accent-soft,
+  fiyat etiketi → --ap-accent-soft-2, turkuaz tik → --ap-success, mor düğme → --ap-brand.
+*/
+.plan {
+  position: relative;
+  display: block;
+  border-radius: 16px;
+  box-shadow: 0 30px 30px -25px rgba(var(--ap-accent-rgb), 0.3);
+  padding: 10px;
+  background-color: var(--ap-surface);
+  color: var(--ap-text-muted);
+  max-width: 300px;
+  width: 100%;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--ap-dur-2) var(--ap-ease);
+}
+.plan strong {
+  font-weight: var(--ap-weight-semibold);
+  color: var(--ap-text);
+}
+.plan.checked { outline-color: var(--ap-brand); }
+.plan.invalid { outline-color: var(--ap-danger); }
+.plan:has(input:focus-visible) { box-shadow: var(--ap-focus-ring); }
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px;
+  padding-top: 40px;
+  background-color: var(--ap-accent-soft);
+  border-radius: 12px;
+  position: relative;
+}
+
+.pricing {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background-color: var(--ap-accent-soft-2);
+  border-radius: 99em 0 0 99em;
+  display: flex;
+  align-items: center;
+  padding: 0.625em 0.75em;
+  font-size: 1.25rem;
+  font-weight: var(--ap-weight-semibold);
+  color: var(--ap-text);
+  font-variant-numeric: tabular-nums;
+}
+.pricing small {
+  color: var(--ap-text-muted);
+  font-size: 0.75em;
+  margin-left: 0.25em;
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--ap-weight-semibold);
+  font-size: 1.25rem;
+  color: var(--ap-text);
+}
+.title + * { margin-top: 0.75rem; }
+.info { margin: 0; }
+.info + * { margin-top: 1rem; }
+
+.features {
+  display: flex;
+  flex-direction: column;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.feature + * { margin-top: 0.75rem; }
+.icon {
+  flex: none;
+  background-color: var(--ap-success);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ap-on-success);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+}
+.icon svg { width: 14px; height: 14px; }
+.features + * { margin-top: 1.25rem; }
+
+.action {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background-color: var(--ap-brand);
+  border-radius: 6px;
+  color: var(--ap-on-brand);
+  font-weight: var(--ap-weight-medium);
+  font-size: 1.125rem;
+  text-align: center;
+  width: 100%;
+  padding: 0.625em 0.75em;
+  transition: background-color var(--ap-dur-2) var(--ap-ease);
+}
+.plan:hover .button,
+.plan:has(input:focus-visible) .button,
+.plan.checked .button { background-color: var(--ap-brand-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  .plan, .button { transition: none; }
+}

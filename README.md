@@ -1,4 +1,4 @@
-# AkıllıPark — Görüntü İşleme Destekli Akıllı Otopark Sistemi
+# SharkPark — Görüntü İşleme Destekli Akıllı Otopark Sistemi
 
 Gazi Üniversitesi Teknoloji Fakültesi · BMT-315 Yazılım Mühendisliği · 2026-2027 Güz
 

@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 REM ===================================================================
-REM  AkilliPark - Uctan uca DEMO SENARYOSU (dogrulamali)
+REM  SharkPark - Uctan uca DEMO SENARYOSU (dogrulamali)
 REM  Giris -> park -> dusuk guvenli okuma (onay kuyrugu) -> odemesiz cikis reddi -> odeme -> cikis
 REM  -> engelli yer ihlali -> ihlalin kapanmasi. Her adim [OK]/[HATA] olarak raporlanir.
 REM  Once 2_baslat.bat ya da 6_demo_baslat.bat ile sistem acik olmali.

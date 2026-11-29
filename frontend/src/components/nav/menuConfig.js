@@ -24,20 +24,31 @@ export const OPERATOR_LINKS = [
   { to: '/operator/ajan-ofisi', label: 'Ajan Ofisi', icon: 'bi-people' },
 ];
 
-export const ADMIN_LINKS = [
-  { to: '/yonetim', label: 'Yönetim Paneli', icon: 'bi-grid-1x2', end: true },
+/** Yönetim işleri (yönetici "Yönetim" grubu) */
+export const ADMIN_MANAGE_LINKS = [
   { to: '/yonetim/otoparklar', label: 'Otoparklar ve Kroki', icon: 'bi-buildings' },
   { to: '/yonetim/engelli-izinleri', label: 'Engelli İzinleri', icon: 'bi-person-wheelchair', badgeKey: 'permits', badgeVariant: 'warning' },
   { to: '/yonetim/abonelikler', label: 'Abonelikler', icon: 'bi-person-vcard', badgeKey: 'subscriptions', badgeVariant: 'warning' },
   { to: '/yonetim/tarifeler', label: 'Tarifeler ve Ayarlar', icon: 'bi-tags' },
   { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: 'bi-people' },
   { to: '/yonetim/terk-edilmis', label: 'Terk Edilmiş Araçlar', icon: 'bi-exclamation-octagon' },
-  { divider: true },
+];
+
+/** Raporlar ve kayıtlar (yönetici "Raporlar" grubu) */
+export const ADMIN_REPORT_LINKS = [
   { to: '/yonetim/raporlar/doluluk', label: 'Doluluk Raporu', icon: 'bi-bar-chart-line' },
   { to: '/yonetim/raporlar/gelir', label: 'Gelir Raporu', icon: 'bi-cash-coin' },
   { divider: true },
   { to: '/yonetim/denetim-kayitlari', label: 'Denetim Kayıtları', icon: 'bi-journal-text' },
   { to: '/yonetim/kvkk-talepleri', label: 'KVKK Talepleri', icon: 'bi-shield-lock' },
+];
+
+/** Yöneticinin tüm sayfaları (panel + yönetim + raporlar) */
+export const ADMIN_LINKS = [
+  { to: '/yonetim', label: 'Yönetim Paneli', icon: 'bi-grid-1x2', end: true },
+  ...ADMIN_MANAGE_LINKS,
+  { divider: true },
+  ...ADMIN_REPORT_LINKS,
 ];
 
 /** Sürücü alt menüsü (mobil): en sık kullanılan dört hedef */
@@ -48,22 +59,44 @@ export const DRIVER_BOTTOM_LINKS = [
   PUBLIC_LINKS[1],
 ];
 
-/** Role göre menü yapısı */
+// Herkese açık sayfaların parçaları
+const HOME_LINK = PUBLIC_LINKS[0];
+const HOW_LINK = PUBLIC_LINKS[4];
+const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: PUBLIC_LINKS.slice(1, 4) };
+const PUBLIC_GROUP = { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS };
+const [OP_LIVE, OP_QUEUE, OP_ACTIVE, OP_VIOLATIONS, OP_MANUAL, OP_CAMERA, OP_AGENTS] = OPERATOR_LINKS;
+
+/**
+ * Role göre üst menü: tek satıra sığsın diye en çok beş öğe.
+ * Açılır grup: { dropdown: true, label, icon, items } — grup, içindeki bir sayfa açıkken etkin sayılır.
+ */
 export function buildMenu(role) {
   switch (role) {
     case 'Admin':
       return [
         { to: '/yonetim', label: 'Panel', icon: 'bi-grid-1x2', end: true },
-        { dropdown: true, label: 'Yönetim', icon: 'bi-gear', base: '/yonetim', items: ADMIN_LINKS },
-        { dropdown: true, label: 'Operatör', icon: 'bi-broadcast', base: '/operator', items: OPERATOR_LINKS },
-        { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS },
+        { dropdown: true, label: 'Yönetim', icon: 'bi-gear', items: ADMIN_MANAGE_LINKS },
+        { dropdown: true, label: 'Raporlar', icon: 'bi-bar-chart-line', items: ADMIN_REPORT_LINKS },
+        { dropdown: true, label: 'Operatör', icon: 'bi-broadcast', items: OPERATOR_LINKS },
+        PUBLIC_GROUP,
       ];
     case 'Operator':
-      return [...OPERATOR_LINKS, { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS }];
+      return [
+        OP_LIVE,
+        { dropdown: true, label: 'Araç Akışı', icon: 'bi-car-front', items: [OP_QUEUE, OP_ACTIVE, OP_MANUAL] },
+        OP_VIOLATIONS,
+        { dropdown: true, label: 'Kamera', icon: 'bi-camera-video', items: [OP_CAMERA, OP_AGENTS] },
+        PUBLIC_GROUP,
+      ];
     case 'Driver':
-      return [...PUBLIC_LINKS, ...DRIVER_LINKS];
+      return [
+        HOME_LINK,
+        SERVICES_GROUP,
+        { dropdown: true, label: 'Panelim', icon: 'bi-speedometer2', items: DRIVER_LINKS },
+        HOW_LINK,
+      ];
     default:
-      return PUBLIC_LINKS;
+      return [HOME_LINK, SERVICES_GROUP, HOW_LINK];
   }
 }
 

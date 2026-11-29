@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 REM ===================================================================
-REM  AkilliPark - DEMO MODU (gercek kamera / otopark olmadan)
+REM  SharkPark - DEMO MODU (gercek kamera / otopark olmadan)
 REM    * samples\demo\ yoksa sentetik videolari ve plaka fotograflarini uretir
 REM    * Goruntu servisini config\cameras.demo.yaml ile baslatir:
 REM        giris-demo  -> samples\demo\giris.mp4   (plakali araclar)
@@ -37,14 +37,14 @@ REM Goruntu servisi demo yapilandirmasiyla acilmali: normal modda aciksa once ka
 netstat -ano | findstr /R /C:":8000 .*LISTENING" >nul && (
   echo.
   echo Goruntu isleme servisi zaten acik ^(port 8000^). Demo kameralari icin once
-  echo "AkilliPark - Goruntu Isleme" penceresini kapatip bu dosyayi tekrar calistirin.
+  echo "SharkPark - Goruntu Isleme" penceresini kapatip bu dosyayi tekrar calistirin.
   pause
   exit /b 1
 )
 REM Backend ve arayuz aciksa yeniden baslatilmaz
-netstat -ano | findstr /R /C:":5080 .*LISTENING" >nul || start "AkilliPark - Backend (5080)" cmd /k "cd /d "%ROOT%\backend" && dotnet run --project src\OtoparkSistemi.Api"
-start "AkilliPark - Goruntu Isleme DEMO (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && set CAMERAS_FILE=config/cameras.demo.yaml&& uvicorn app.main:app --host 0.0.0.0 --port 8000"
-netstat -ano | findstr /R /C:":5173 .*LISTENING" >nul || start "AkilliPark - Arayuz (5173)" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
+netstat -ano | findstr /R /C:":5080 .*LISTENING" >nul || start "SharkPark - Backend (5080)" cmd /k "cd /d "%ROOT%\backend" && dotnet run --project src\OtoparkSistemi.Api"
+start "SharkPark - Goruntu Isleme DEMO (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && set CAMERAS_FILE=config/cameras.demo.yaml&& uvicorn app.main:app --host 0.0.0.0 --port 8000"
+netstat -ano | findstr /R /C:":5173 .*LISTENING" >nul || start "SharkPark - Arayuz (5173)" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
 
 echo Demo modu aciliyor... 15 saniye sonra tarayici acilacak.
 echo Ardindan uctan uca senaryo icin: scripts\7_demo_senaryo.bat

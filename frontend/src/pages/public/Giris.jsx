@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { canAccessPath, homePathForRole } from '../../auth/roles';
 import ErrorAlert from '../../components/ErrorAlert';
 import { roleLabel } from '../../utils/format';
+import BrandLogo from '../../components/BrandLogo';
 
 const DEMO_ACCOUNTS = [
   { email: 'admin@otopark.local', password: 'Admin123!', role: 'Admin', icon: 'bi-person-gear' },
@@ -52,13 +53,8 @@ export default function Giris() {
         <div className="row g-0">
           <div className="col-md-5 auth-side p-4 p-lg-5 d-flex flex-column justify-content-between">
             <div>
-              <div className="d-flex align-items-center gap-2 mb-4">
-                <span className="brand-logo">
-                  <i aria-hidden="true" className="bi bi-p-square-fill" />
-                </span>
-                <span className="brand-text fw-bold">
-                  Akıllı<span className="brand-accent">Park</span>
-                </span>
+              <div className="mb-4">
+                <BrandLogo size="lg" />
               </div>
               <h1 className="h3 fw-bold">Hoş geldiniz</h1>
               <p className="text-white-50">

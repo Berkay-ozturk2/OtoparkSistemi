@@ -1,5 +1,5 @@
 // Açık / koyu mod yönetimi.
-// Seçim localStorage'da saklanır; seçim yoksa işletim sistemi tercihi izlenir.
+// Seçim localStorage'da saklanır; seçim yoksa koyu mod (varsayılan) kullanılır.
 // İlk boyamadan önce index.html içindeki küçük betik aynı kuralı uygular (parlama olmaz).
 
 import { useCallback, useEffect, useState } from 'react';
@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 export const THEME_KEY = 'akillipark_theme';
 export const THEME_EVENT = 'akillipark:theme';
 
-const media = () => window.matchMedia?.('(prefers-color-scheme: dark)');
+/** Kullanıcı seçim yapmadıysa uygulanan mod */
+export const DEFAULT_THEME = 'dark';
 
 function storedTheme() {
   try {
@@ -18,8 +19,9 @@ function storedTheme() {
   }
 }
 
+/** Kayıtlı seçim yoksa varsayılan mod (koyu). */
 export function systemTheme() {
-  return media()?.matches ? 'dark' : 'light';
+  return DEFAULT_THEME;
 }
 
 export function currentTheme() {
@@ -30,7 +32,7 @@ function applyTheme(mode) {
   const root = document.documentElement;
   root.setAttribute('data-bs-theme', mode);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--ap-chrome-1').trim() || '#0e1626');
+  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--ap-chrome-1').trim() || '#080402');
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: mode }));
 }
 
@@ -39,22 +41,16 @@ export function cssToken(name, fallback = '') {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 }
 
-/** Tema durumu ve değiştirici. Seçim yapılmadıkça sistem tercihi izlenir. */
+/** Tema durumu ve değiştirici. Seçim yapılmadıkça koyu mod kullanılır. */
 export function useTheme() {
   const [theme, setThemeState] = useState(currentTheme);
 
   useEffect(() => {
     const onTheme = (e) => setThemeState(e.detail);
     window.addEventListener(THEME_EVENT, onTheme);
-    const mq = media();
-    const onSystem = () => {
-      if (!storedTheme()) applyTheme(systemTheme());
-    };
-    mq?.addEventListener?.('change', onSystem);
-    return () => {
-      window.removeEventListener(THEME_EVENT, onTheme);
-      mq?.removeEventListener?.('change', onSystem);
-    };
+    // Kayıtlı seçim yoksa varsayılanı uygula (index.html betiği zaten uyguladı; bu yalnızca güvence)
+    if (!storedTheme() && currentTheme() !== DEFAULT_THEME) applyTheme(DEFAULT_THEME);
+    return () => window.removeEventListener(THEME_EVENT, onTheme);
   }, []);
 
   const setTheme = useCallback((mode) => {
