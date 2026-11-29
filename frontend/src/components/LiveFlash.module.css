@@ -1,0 +1,20 @@
+/* Canlı satır vurgusu: yalnızca opaklık canlanır (motion.js → highlightFlash).
+   Katman içeriğin arkasında kalır; renk sabit arka plandır, canlandırılmaz. */
+.host {
+  position: relative;
+  isolation: isolate;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--ap-highlight);
+}
+
+.success { background: var(--ap-success-soft); }
+.danger { background: var(--ap-danger-soft); }
+.warning { background: var(--ap-warning-soft); }
+.info { background: var(--ap-highlight); }

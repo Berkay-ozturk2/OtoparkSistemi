@@ -1,8 +1,13 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import ParkingMap, { STATE_LABEL, isDisabledSlot, slotGeometry, slotState } from './ParkingMap';
 import SlotDetailCard from './SlotDetailCard';
-import Loading from './Loading';
+import ErrorBoundary from './ErrorBoundary';
+import { SkeletonMap } from './Skeleton';
+import { AnimatePresence, motion } from 'motion/react';
+import ViewModeToggle from './map/ViewModeToggle';
 import { isLowEndDevice, webglAvailable } from '../utils/webgl';
+import { crossFade } from '../utils/motion';
+import styles from './ParkingView.module.css';
 
 // three.js yalnızca 3D açılınca indirilir (2D yedeğe düşen cihaz bu yükü hiç almaz)
 const ParkingMap3D = lazy(() => import('./ParkingMap3D'));
@@ -27,26 +32,6 @@ function storeMode(v) {
   }
 }
 
-/** 3D parçası yüklenemez / çökerse 2D'ye düşmek için */
-class Map3DBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { failed: false };
-  }
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch(err) {
-    this.props.onError?.(err);
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 const FALLBACK_TEXT = {
   nowebgl: 'Bu cihaz veya tarayıcı WebGL desteklemediği için 2D kroki gösteriliyor.',
   slow: (fps) => `3D görünüm bu cihazda yavaş çalıştı (~${fps} FPS); akıcı kullanım için 2D krokiye geçildi.`,
@@ -60,7 +45,7 @@ const FALLBACK_TEXT = {
  *  onOverride : (slot) => void — "Durumu düzelt"
  *  onSlotsPatched : (code, patch) => void — atama sonrası canlı listeyi anında güncellemek için
  */
-export default function ParkingView({
+function ParkingViewBody({
   lot,
   lotCode,
   slots = [],
@@ -195,29 +180,15 @@ export default function ParkingView({
   return (
     <div className="parking-view">
       <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-        <div className="btn-group btn-group-sm" role="group" aria-label="Kroki görünümü">
-          <button
-            type="button"
-            className={`btn ${mode === '3d' ? 'btn-accent' : 'btn-outline-secondary'}`}
-            onClick={() => switchMode('3d')}
-            disabled={!canWebGL}
-            aria-pressed={mode === '3d'}
-            title={canWebGL ? '3D görünüm' : 'Bu cihaz WebGL desteklemiyor'}
-          >
-            <i aria-hidden="true" className="bi bi-box me-1" />
-            3D
-          </button>
-          <button
-            type="button"
-            className={`btn ${mode === '2d' ? 'btn-accent' : 'btn-outline-secondary'}`}
-            onClick={() => switchMode('2d')}
-            aria-pressed={mode === '2d'}
-            title="2D kroki"
-          >
-            <i aria-hidden="true" className="bi bi-grid-3x3 me-1" />
-            2D
-          </button>
-        </div>
+        <ViewModeToggle
+          label="Kroki görünümü"
+          value={mode}
+          onChange={switchMode}
+          options={[
+            { value: '3d', label: '3D', icon: 'bi-box', disabled: !canWebGL, title: canWebGL ? '3D görünüm' : 'Bu cihaz WebGL desteklemiyor' },
+            { value: '2d', label: '2D', icon: 'bi-grid-3x3', title: '2D kroki' },
+          ]}
+        />
 
         {mode === '3d' && multiFloor && (
           <ul className="nav nav-pills pm-floor-tabs flex-wrap" role="tablist" aria-label="Katlar">
@@ -313,11 +284,14 @@ export default function ParkingView({
         </div>
       )}
 
-      <div className={`parking-view-body ${selected ? 'has-detail' : ''}`}>
-        <div className="parking-view-map">
+      <div className={`${styles.body} ${selected ? styles.hasDetail : ''}`}>
+        {/* 3D parçası yüklenemez / çökerse sessizce 2D'ye düşülür (üstte bilgi notu çıkar).
+            Görünüm değişiminde eski görünüm söner, yenisi belirir (cross-fade). */}
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={mode} className={styles.map} {...crossFade}>
           {mode === '3d' ? (
-            <Map3DBoundary key={lotKey} onError={() => fallTo2D('error')}>
-              <Suspense fallback={<Loading text="3D kroki yükleniyor…" />}>
+            <ErrorBoundary key={lotKey} fallback={null} onError={() => fallTo2D('error')}>
+              <Suspense fallback={<SkeletonMap label="3D kroki yükleniyor…" />}>
                 <ParkingMap3D
                   sceneKey={`${lotKey}-${floor}`}
                   viewW={viewW}
@@ -334,7 +308,7 @@ export default function ParkingView({
                 />
               </Suspense>
               <Legend3D items={items} recommendedZone={recommendedZone} />
-            </Map3DBoundary>
+            </ErrorBoundary>
           ) : (
             <ParkingMap
               lot={lot}
@@ -349,9 +323,12 @@ export default function ParkingView({
               onFloorChange={selectFloor}
             />
           )}
-        </div>
+        </motion.div>
+        </AnimatePresence>
+        <AnimatePresence>
         {selected && (
           <SlotDetailCard
+            key="inspector"
             slot={selected}
             lotCode={lotKey}
             canManage={canManage}
@@ -361,8 +338,18 @@ export default function ParkingView({
             onPatched={onSlotsPatched}
           />
         )}
+        </AnimatePresence>
       </div>
     </div>
+  );
+}
+
+/** Kroki bölümünün tamamı hata sınırı içinde: çökerse sayfanın geri kalanı çalışmaya devam eder */
+export default function ParkingView(props) {
+  return (
+    <ErrorBoundary variant="map" resetKeys={[props.lotCode ?? props.lot?.code]}>
+      <ParkingViewBody {...props} />
+    </ErrorBoundary>
   );
 }
 

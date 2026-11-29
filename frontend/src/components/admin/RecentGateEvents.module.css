@@ -1,0 +1,5 @@
+/* Satır vurgusunun görünmesi için hücre zemini kartın zeminine bırakılır
+   (Bootstrap'in tablo değişkeniyle; kural ezilmez). */
+.table {
+  --bs-table-bg: transparent;
+}

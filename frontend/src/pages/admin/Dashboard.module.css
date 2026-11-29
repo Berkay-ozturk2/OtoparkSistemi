@@ -1,0 +1,19 @@
+/* Hızlı erişim: simge üzerine gelince hafifçe kayar (yalnızca transform) */
+.quick :global(.quick-link-card) {
+  transition: transform var(--ap-dur-2) var(--ap-ease-out);
+}
+
+.quick a:hover :global(.quick-link-card),
+.quick a:focus-visible :global(.quick-link-card) {
+  transform: translateX(2px) scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick :global(.quick-link-card) {
+    transition: none;
+  }
+  .quick a:hover :global(.quick-link-card),
+  .quick a:focus-visible :global(.quick-link-card) {
+    transform: none;
+  }
+}

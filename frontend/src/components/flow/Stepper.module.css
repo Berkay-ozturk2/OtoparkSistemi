@@ -1,0 +1,101 @@
+/* Adım göstergesi: noktalar eşit aralıklı, çizgi ilk ve son noktanın merkezleri arasında.
+   Çizgi dolumu scaleX, halka geçişi layoutId (transform) ile yapılır. */
+.stepper {
+  --dot: 2rem;
+  position: relative;
+  margin-bottom: var(--ap-space-6);
+}
+
+.track {
+  position: absolute;
+  top: calc(var(--dot) / 2 - 1px);
+  left: calc(100% / var(--steps) / 2);
+  right: calc(100% / var(--steps) / 2);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ap-border-strong);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ap-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ap-space-1);
+  text-align: center;
+  min-width: 0;
+}
+
+.dot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--ap-surface-1);
+  border: 2px solid var(--ap-border-strong);
+  color: var(--ap-text-subtle);
+  font-weight: var(--ap-weight-semibold);
+  font-size: var(--ap-text-sm);
+}
+
+.ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--ap-accent-rgb), 0.35);
+}
+
+.num {
+  position: relative;
+  display: inline-flex;
+}
+
+.label {
+  font-size: var(--ap-text-sm);
+  font-weight: var(--ap-weight-semibold);
+  color: var(--ap-text-subtle);
+}
+
+.hint {
+  font-size: var(--ap-text-xs);
+  color: var(--ap-text-muted);
+}
+
+.active .dot {
+  border-color: var(--ap-accent);
+  background: var(--ap-accent);
+  color: var(--ap-on-accent);
+}
+
+.active .label {
+  color: var(--ap-text);
+}
+
+.done .dot {
+  border-color: var(--ap-accent);
+  color: var(--ap-accent-strong);
+}
+
+.done .label {
+  color: var(--ap-accent-strong);
+}

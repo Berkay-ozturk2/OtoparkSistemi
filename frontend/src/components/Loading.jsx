@@ -15,3 +15,6 @@ export default function Loading({ text = 'Yükleniyor…', inline = false, class
     </div>
   );
 }
+
+// İçeriğin şeklini gösteren iskeletler (kart, tablo, kroki): import { SkeletonCard } from './Loading'
+export { Skeleton, SkeletonText, SkeletonCard, SkeletonTable, SkeletonMap } from './Skeleton';

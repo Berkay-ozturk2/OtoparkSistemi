@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import Layout from './components/Layout';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { ROLES } from './auth/roles';
@@ -56,6 +57,8 @@ function NotFound() {
 
 export default function App() {
   return (
+    // Azaltılmış hareket tercihinde transform animasyonları kapanır (bkz. utils/motion.js)
+    <MotionConfig reducedMotion="user">
     <Routes>
       <Route element={<Layout />}>
         {/* Herkese açık sayfalar */}
@@ -104,5 +107,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </MotionConfig>
   );
 }

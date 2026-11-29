@@ -19,6 +19,10 @@ import ConfirmModal from '../../components/ConfirmModal';
 import Modal from '../../components/Modal';
 import CardPaymentForm from '../../components/CardPaymentForm';
 import LotSelector from '../../components/LotSelector';
+import PlatePreview from '../../components/PlatePreview';
+import Stepper from '../../components/flow/Stepper';
+import SuccessCheck from '../../components/flow/SuccessCheck';
+import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useLot } from '../../lot/LotContext';
 import { useToast } from '../../components/Toast';
 import { normalizePlate } from '../../utils/plate';
@@ -32,6 +36,8 @@ import {
   reservationStatus,
   toDateTimeInput,
 } from '../../utils/format';
+
+const RES_STEPS = ['Seçim', 'Ön ödeme', 'Onay'];
 
 /** UC-04: Çevrimiçi yer rezerve et */
 export default function Rezervasyon() {
@@ -219,6 +225,8 @@ export default function Rezervasyon() {
     }
   };
 
+  // Akış adımı: seçim → ön ödeme → onay
+  const flowStep = paidResult ? 2 : payFor ? 1 : 0;
   const sorted = [...reservations].sort((a, b) => new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime));
 
   if (loading) return <Loading text="Rezervasyon bilgileri yükleniyor…" />;
@@ -233,14 +241,15 @@ export default function Rezervasyon() {
 
       <ErrorAlert error={error} onRetry={load} className="mb-4" />
 
-      <div className="row g-4">
-        <div className="col-lg-5">
+      <Reveal className="row g-4" amount={0.05}>
+        <RevealItem className="col-lg-5">
           <div className="card">
             <div className="card-header">
               <i aria-hidden="true" className="bi bi-calendar-plus me-2 text-accent" />
               Yeni Rezervasyon
             </div>
             <div className="card-body">
+              <Stepper steps={RES_STEPS} current={flowStep} label="Rezervasyon adımları" />
               {vehicles.length === 0 && (
                 <div className="alert alert-warning small">
                   <i aria-hidden="true" className="bi bi-exclamation-triangle me-1" />
@@ -266,6 +275,7 @@ export default function Rezervasyon() {
                       </option>
                     ))}
                   </select>
+                  {vehicles.length > 0 && <PlatePreview value={plate} size="md" />}
                 </div>
 
                 {/* Engelli park yeri seçeneği (yalnız onaylı izinli plakalar) */}
@@ -411,9 +421,9 @@ export default function Rezervasyon() {
               </form>
             </div>
           </div>
-        </div>
+        </RevealItem>
 
-        <div className="col-lg-7">
+        <RevealItem className="col-lg-7">
           <div className="card">
             <div className="card-header d-flex justify-content-between align-items-center">
               <span>
@@ -507,8 +517,8 @@ export default function Rezervasyon() {
               )}
             </div>
           </div>
-        </div>
-      </div>
+        </RevealItem>
+      </Reveal>
 
       {/* Ödeme adımı */}
       <Modal
@@ -519,6 +529,7 @@ export default function Rezervasyon() {
         staticBackdrop={paying}
         size="lg"
       >
+        <Stepper steps={RES_STEPS} current={flowStep} label="Rezervasyon adımları" />
         {payFor && !paidResult && (
           <div className="row g-4">
             <div className="col-md-5">
@@ -546,8 +557,8 @@ export default function Rezervasyon() {
           </div>
         )}
         {paidResult && (
-          <div className="text-center py-3">
-            <i aria-hidden="true" className="bi bi-check-circle-fill display-3 text-success" />
+          <div className="text-center py-3" role="status">
+            <SuccessCheck title="Rezervasyon onaylandı" />
             <h3 className="h5 mt-3">Yeriniz ayrıldı!</h3>
             <p className="text-secondary">
               {paidResult.message || 'Rezervasyonunuz onaylandı. Girişte plakanız tanınarak bariyer otomatik açılacaktır.'}

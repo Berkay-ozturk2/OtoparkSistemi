@@ -5,25 +5,15 @@ import PageHeader from '../../components/PageHeader';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
 import CardPaymentForm from '../../components/CardPaymentForm';
+import { AnimatePresence, motion } from 'motion/react';
+import Stepper from '../../components/flow/Stepper';
+import SuccessCheck from '../../components/flow/SuccessCheck';
+import PlatePreview from '../../components/PlatePreview';
 import { normalizePlate, plateError } from '../../utils/plate';
+import { stepSlide } from '../../utils/motion';
 import { formatCurrency, formatDateTime, formatDuration } from '../../utils/format';
 
-function Steps({ step }) {
-  const items = ['Plaka', 'Ödeme', 'Sonuç'];
-  return (
-    <div className="steps mb-4">
-      {items.map((label, i) => (
-        <span key={label} className="d-flex align-items-center gap-2">
-          {i > 0 && <span className="sep" />}
-          <span className={`step ${step === i ? 'active' : step > i ? 'done' : ''}`}>
-            <span className="num">{step > i ? <i aria-hidden="true" className="bi bi-check" /> : i + 1}</span>
-            {label}
-          </span>
-        </span>
-      ))}
-    </div>
-  );
-}
+const STEPS = ['Plaka', 'Ödeme', 'Sonuç'];
 
 /** UC-03: Otopark ücretini öde (girişsiz) */
 export default function UcretOde() {
@@ -101,7 +91,7 @@ export default function UcretOde() {
         subtitle="Gişeye uğramadan plakanızla ücretinizi sorgulayın ve kartla ödeyin. Ödeme sonrası çıkışta bariyer otomatik açılır."
       />
 
-      <Steps step={step} />
+      <Stepper steps={STEPS} current={step} label="Ödeme adımları" />
 
       {!receipt && (
         <div className="card mb-4">
@@ -125,14 +115,21 @@ export default function UcretOde() {
                   value={plate}
                   maxLength={12}
                   onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                  aria-invalid={validation ? 'true' : undefined}
+                  aria-describedby={validation ? 'pay-plate-error' : undefined}
                 />
-                <div className="invalid-feedback">{validation}</div>
+                <div className="invalid-feedback" id="pay-plate-error">
+                  {validation}
+                </div>
               </div>
               <div className="col-md-4 d-grid">
                 <button className="btn btn-primary btn-lg" type="submit" disabled={busy}>
                   {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <i aria-hidden="true" className="bi bi-calculator me-2" />}
                   Ücreti Sorgula
                 </button>
+              </div>
+              <div className="col-12 mt-0">
+                <PlatePreview value={plate} />
               </div>
             </form>
           </div>
@@ -150,8 +147,9 @@ export default function UcretOde() {
         </div>
       )}
 
+      <AnimatePresence mode="wait" initial={false} custom={1}>
       {quote && !receipt && (
-        <div className="row g-4">
+        <motion.div key={`quote-${quote.sessionId}`} className="row g-4" custom={1} {...stepSlide}>
           <div className="col-lg-5">
             <div className="card h-100">
               <div className="card-header">
@@ -210,13 +208,13 @@ export default function UcretOde() {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {receipt && (
-        <div className="card mx-auto" style={{ maxWidth: 560 }}>
-          <div className="card-body p-4 text-center">
-            <i aria-hidden="true" className="bi bi-check-circle-fill display-3 text-success" />
+        <motion.div key="receipt" className="card mx-auto" style={{ maxWidth: 560 }} custom={1} {...stepSlide}>
+          <div className="card-body p-4 text-center" role="status">
+            <SuccessCheck title="Ödeme başarılı" />
             <h2 className="h4 mt-3">Ödeme başarılı</h2>
             <p className="text-secondary">{receipt.message || 'Çıkışta bariyer otomatik olarak açılacaktır.'}</p>
             <div className="receipt text-start mt-3">
@@ -252,8 +250,9 @@ export default function UcretOde() {
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

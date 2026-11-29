@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { getLotLayout, getSlots, getZones, locateVehicle } from '../../api/parking';
 import PageHeader from '../../components/PageHeader';
 import PlateBadge from '../../components/PlateBadge';
+import PlatePreview from '../../components/PlatePreview';
+import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import ParkingMap from '../../components/ParkingMap';
 import ErrorAlert from '../../components/ErrorAlert';
 import { normalizePlate, plateError } from '../../utils/plate';
@@ -90,14 +92,21 @@ export default function AracimNerede() {
                 onChange={(e) => setPlate(e.target.value.toUpperCase())}
                 maxLength={12}
                 autoFocus
+                aria-invalid={validation ? 'true' : undefined}
+                aria-describedby={validation ? 'plate-error' : undefined}
               />
-              <div className="invalid-feedback">{validation}</div>
+              <div className="invalid-feedback" id="plate-error">
+                {validation}
+              </div>
             </div>
             <div className="col-md-4 d-grid">
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
                 {busy ? <span className="spinner-border spinner-border-sm me-2" /> : <i aria-hidden="true" className="bi bi-search me-2" />}
                 Sorgula
               </button>
+            </div>
+            <div className="col-12 mt-0">
+              <PlatePreview value={plate} />
             </div>
           </form>
         </div>
@@ -119,8 +128,8 @@ export default function AracimNerede() {
       )}
 
       {result && (
-        <>
-          <div className="card mb-4">
+        <Reveal key={result.plate} amount={0.1}>
+          <RevealItem className="card mb-4">
             <div className="card-body p-4">
               <div className="row g-4 align-items-center">
                 <div className="col-md-5 text-center">
@@ -185,10 +194,10 @@ export default function AracimNerede() {
                 </div>
               </div>
             </div>
-          </div>
+          </RevealItem>
 
           {slots.length > 0 && (
-            <div className="card">
+            <RevealItem className="card">
               <div className="card-header">
                 <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
                 Krokide konum{result.lotName ? ` — ${result.lotName}` : ''}
@@ -196,9 +205,9 @@ export default function AracimNerede() {
               <div className="card-body">
                 <ParkingMap lot={lot} slots={slots} zones={zones} highlightZone={result.zoneCode} />
               </div>
-            </div>
+            </RevealItem>
           )}
-        </>
+        </Reveal>
       )}
     </div>
   );

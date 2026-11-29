@@ -20,6 +20,8 @@ import ErrorAlert from '../../components/ErrorAlert';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import MeterBar from '../../components/MeterBar';
+import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
+import styles from './Dashboard.module.css';
 import { addDays, formatCurrency, formatDate, formatDuration, formatHour, formatPercent, toDateInput } from '../../utils/format';
 
 const QUICK_LINKS = [
@@ -223,11 +225,22 @@ export default function Dashboard() {
 
       <ErrorAlert error={live.error || firstError} onRetry={load} className="mb-4" />
 
-      <div className="row g-3 mb-3">
-        <div className="col-6 col-xl-3">
-          <StatCard icon="bi-pie-chart" label="Doluluk" value={summary ? formatPercent(summary.occupancyRate) : '—'} sub={summary ? `${summary.occupied}/${summary.total} cep${dashLot ? '' : `, ${lots.length} otopark`}` : null} variant="primary" loading={live.loading} />
-        </div>
-        <div className="col-6 col-xl-3">
+      <BentoGrid className="mb-4" dense>
+        {/* Doluluk: iki satırlık büyük karo */}
+        <BentoCell span={12} md={6} xl={6} rowsXl={2}>
+          <StatCard
+            hero
+            icon="bi-pie-chart"
+            label="Doluluk"
+            value={summary ? formatPercent(summary.occupancyRate) : '—'}
+            sub={summary ? `${summary.occupied}/${summary.total} cep${dashLot ? '' : `, ${lots.length} otopark`}` : null}
+            variant="primary"
+            loading={live.loading}
+          >
+            {summary && <MeterBar className="mt-3" tone="auto" value={summary.occupancyRate} label="Genel doluluk" showValue />}
+          </StatCard>
+        </BentoCell>
+        <BentoCell span={6} md={3} xl={3}>
           <StatCard
             icon="bi-check2-circle"
             label="Boş yer"
@@ -236,11 +249,11 @@ export default function Dashboard() {
             variant="success"
             loading={live.loading}
           />
-        </div>
-        <div className="col-6 col-xl-3">
+        </BentoCell>
+        <BentoCell span={6} md={3} xl={3}>
           <StatCard icon="bi-car-front" label="Aktif oturum" value={stats.active ?? '—'} sub="şu an içeride" variant="teal" loading={loading} />
-        </div>
-        <div className="col-6 col-xl-3">
+        </BentoCell>
+        <BentoCell span={12} md={6} xl={6}>
           <StatCard
             icon="bi-cash-stack"
             label="Bugünkü gelir"
@@ -249,260 +262,236 @@ export default function Dashboard() {
             variant="info"
             loading={loading}
           />
-        </div>
-      </div>
+        </BentoCell>
 
-      {/* İşlem bekleyen işler: sıfır olanlar sönük, olanlar vurgulu */}
-      <nav className="attention-strip mb-4" aria-label="İşlem bekleyen işler">
-        {[
-          { to: '/yonetim/abonelikler', icon: 'bi-person-vcard', label: 'abonelik başvurusu', count: pendingSubs.length },
-          { to: '/yonetim/engelli-izinleri', icon: 'bi-person-wheelchair', label: 'engelli izni başvurusu', count: stats.permits },
-          { to: '/operator/onay-kuyrugu', icon: 'bi-ui-checks', label: 'plaka okuması onay bekliyor', count: stats.pending },
-          { to: '/operator/ihlaller', icon: 'bi-exclamation-diamond', label: 'açık ihlal', count: stats.violations, danger: true },
-          { to: '/yonetim/terk-edilmis', icon: 'bi-exclamation-octagon', label: 'terk edilmiş araç', count: stats.abandoned, danger: true },
-        ].map((a) => (
-          <Link key={a.to} to={a.to} className={`attention-item ${a.count > 0 ? (a.danger ? 'is-danger' : 'is-due') : 'is-clear'}`}>
-            <i className={`bi ${a.icon}`} aria-hidden="true" />
-            <strong>{loading && a.count == null ? '…' : (a.count ?? '—')}</strong>
-            <span>{a.label}</span>
-          </Link>
-        ))}
-      </nav>
+        {/* İşlem bekleyen işler: sıfır olanlar sönük, olanlar vurgulu */}
+        <BentoCell span={12}>
+          <nav className="attention-strip" aria-label="İşlem bekleyen işler">
+          {[
+            { to: '/yonetim/abonelikler', icon: 'bi-person-vcard', label: 'abonelik başvurusu', count: pendingSubs.length },
+            { to: '/yonetim/engelli-izinleri', icon: 'bi-person-wheelchair', label: 'engelli izni başvurusu', count: stats.permits },
+            { to: '/operator/onay-kuyrugu', icon: 'bi-ui-checks', label: 'plaka okuması onay bekliyor', count: stats.pending },
+            { to: '/operator/ihlaller', icon: 'bi-exclamation-diamond', label: 'açık ihlal', count: stats.violations, danger: true },
+            { to: '/yonetim/terk-edilmis', icon: 'bi-exclamation-octagon', label: 'terk edilmiş araç', count: stats.abandoned, danger: true },
+          ].map((a) => (
+            <Link key={a.to} to={a.to} className={`attention-item ${a.count > 0 ? (a.danger ? 'is-danger' : 'is-due') : 'is-clear'}`}>
+              <i className={`bi ${a.icon}`} aria-hidden="true" />
+              <strong>{loading && a.count == null ? '…' : (a.count ?? '—')}</strong>
+              <span>{a.label}</span>
+            </Link>
+          ))}
+          </nav>
+        </BentoCell>
 
-      <section className="card mb-4" aria-labelledby="blocks-title">
-        <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <h2 id="blocks-title" className="section-title">
-            <i className="bi bi-grid-3x3-gap me-2 text-accent" aria-hidden="true" />
-            Blok doluluğu
-            <span className="section-sub">{lot?.name || lotName(dashLot || ctxLot)}</span>
-          </h2>
-          <div className="d-flex align-items-center gap-2">
-            <span className="block-legend d-none d-md-inline-flex" aria-hidden="true">
-              <span className="bay bay-occupied" /> dolu
-              <span className="bay bay-free" /> boş
-              <span className="bay bay-reserved" /> rezerve
-            </span>
-            {!dashLot && <LotSelector />}
-          </div>
-        </div>
-        <div className="card-body">
-          <BlockOccupancy
-            slots={slots}
-            zones={zones}
-            loading={live.loading}
-            selected={focusBlock}
-            onSelect={showBlockOnMap}
-            floorName={(f) => {
-              const fl = (lot?.floors || []).find((x) => Number(x.floor) === Number(f));
-              return (lot?.floors || []).length > 1 ? fl?.name || `Kat ${f}` : null;
-            }}
-          />
-          <p className="block-hint">Bir bloğu seçince krokide vurgulanır.</p>
-        </div>
-      </section>
-
-      <div className="row g-4 mb-4">
-        <div className="col-xl-7">
-          <section className="card h-100" aria-labelledby="subs-title">
-            <div className="card-header d-flex justify-content-between align-items-center gap-2">
-              <h2 id="subs-title" className="section-title">
-                <i className="bi bi-person-vcard me-2 text-accent" aria-hidden="true" />
-                Abonelik başvuruları
-                {pendingSubs.length > 0 && <span className="count-pill">{pendingSubs.length} bekliyor</span>}
-              </h2>
-              <Link to="/yonetim/abonelikler" className="btn btn-sm btn-link section-link">
-                Tümü ve raporlar
-              </Link>
-            </div>
-            {subReport && (
-              <dl className="sub-summary">
-                <div>
-                  <dt>Aktif abone</dt>
-                  <dd>
-                    {subReport.activeNow}
-                    <small>
-                      {subReport.activeMonthly} aylık, {subReport.activeYearly} yıllık
-                    </small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{subReport.year} geliri</dt>
-                  <dd>{formatCurrency(subReport.revenue)}</dd>
-                </div>
-                <div className={subReport.expiringSoon > 0 ? 'is-due' : ''}>
-                  <dt>14 gün içinde bitecek</dt>
-                  <dd>{subReport.expiringSoon}</dd>
-                </div>
-              </dl>
-            )}
-            <div className="card-body pt-2">
-              <PendingSubscriptions
-                items={pendingSubs.slice(0, 5)}
-                busyId={review.busyId}
-                onApprove={review.approve}
-                onReject={review.startReject}
-                emptyText="Bekleyen başvuru yok. Yeni başvurular burada görünür."
-              />
-              {pendingSubs.length > 5 && (
-                <Link to="/yonetim/abonelikler" className="d-inline-block mt-2 small">
-                  {pendingSubs.length - 5} başvuru daha var
-                </Link>
-              )}
-            </div>
-          </section>
-        </div>
-        <div className="col-xl-5">
-          <section className="card h-100" aria-labelledby="gate-title">
-            <div className="card-header d-flex justify-content-between align-items-center gap-2">
-              <h2 id="gate-title" className="section-title">
-                <i className="bi bi-arrow-left-right me-2 text-accent" aria-hidden="true" />
-                Son giriş-çıkışlar
-              </h2>
-              <Link to="/operator" className="btn btn-sm btn-link section-link">
-                Canlı izleme
-              </Link>
-            </div>
-            <div className="card-body pt-1">
-              <RecentGateEvents events={gateEvents} showLot={!dashLot} />
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <div className="row g-4 mb-4">
-        <div className="col-xl-6">
-          <div className="card h-100">
-            <div className="card-header d-flex justify-content-between">
-              <span>
-                <i aria-hidden="true" className="bi bi-cash-coin me-2 text-accent" />
-                Son 7 gün gelir
-              </span>
-              <span className="fw-bold">{weekRevenue ? formatCurrency(weekRevenue.total) : ''}</span>
-            </div>
-            <div className="card-body">
-              {series.length === 0 ? (
-                <div className="text-center text-secondary py-5">
-                  <i aria-hidden="true" className="bi bi-bar-chart fs-1 d-block mb-2" />
-                  Bu dönem için gelir verisi yok. Rapor demosu için &quot;Demo verisi üret&quot; düğmesini kullanabilirsiniz.
-                </div>
-              ) : (
-                <div className="chart-box sm">
-                  <Bar
-                    data={revenueChart}
-                    options={{
-                      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatCurrency(c.parsed.y) } } },
-                      scales: { y: { beginAtZero: true, ticks: { callback: (v) => `${v} ₺` } } },
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="col-xl-6">
-          <div className="card h-100">
-            <div className="card-header d-flex justify-content-between">
-              <span>
-                <i aria-hidden="true" className="bi bi-clock me-2 text-accent" />
-                Saatlik giriş dağılımı (7 gün)
-              </span>
-              <span className="small text-secondary fw-normal">
-                {peak ? `Pik saat ${formatHour(peak.hour)}` : ''}
-                {weekOccupancy?.averageDurationMinutes != null ? ` · Ort. kalış ${formatDuration(weekOccupancy.averageDurationMinutes)}` : ''}
-              </span>
-            </div>
-            <div className="card-body">
-              {hourly.length === 0 ? (
-                <div className="text-center text-secondary py-5">
-                  <i aria-hidden="true" className="bi bi-graph-up fs-1 d-block mb-2" />
-                  Giriş verisi yok.
-                </div>
-              ) : (
-                <div className="chart-box sm">
-                  <Line
-                    data={hourlyChart}
-                    options={{ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row g-4">
-        <div className="col-xl-8">
-          <div className="card h-100" ref={mapRef}>
-            <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <span>
-                <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
-                Anlık kroki — {lot?.name || lotName(dashLot || ctxLot)}
+        <BentoCell as="section" span={12} xl={8} className="card" aria-labelledby="blocks-title">
+          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 id="blocks-title" className="section-title">
+              <i className="bi bi-grid-3x3-gap me-2 text-accent" aria-hidden="true" />
+              Blok doluluğu
+              <span className="section-sub">{lot?.name || lotName(dashLot || ctxLot)}</span>
+            </h2>
+            <div className="d-flex align-items-center gap-2">
+              <span className="block-legend d-none d-md-inline-flex" aria-hidden="true">
+                <span className="bay bay-occupied" /> dolu
+                <span className="bay bay-free" /> boş
+                <span className="bay bay-reserved" /> rezerve
               </span>
               {!dashLot && <LotSelector />}
             </div>
-            <div className="card-body">
-              <ParkingMap lot={lot} slots={slots} zones={zones} recommendedZone={focusBlock ? undefined : recommendation?.zoneCode} highlightZone={focusBlock || undefined} />
-              {!dashLot && lots.length > 1 && (
-                <div className="table-responsive mt-3">
-                  <table className="table table-sm align-middle mb-0">
-                    <thead>
-                      <tr>
-                        <th>Otopark</th>
-                        <th>Doluluk</th>
-                        <th className="text-end">Boş</th>
-                        <th className="text-end">♿ Boş</th>
+          </div>
+          <div className="card-body">
+            <BlockOccupancy
+              slots={slots}
+              zones={zones}
+              loading={live.loading}
+              selected={focusBlock}
+              onSelect={showBlockOnMap}
+              floorName={(f) => {
+                const fl = (lot?.floors || []).find((x) => Number(x.floor) === Number(f));
+                return (lot?.floors || []).length > 1 ? fl?.name || `Kat ${f}` : null;
+              }}
+            />
+            <p className="block-hint">Bir bloğu seçince krokide vurgulanır.</p>
+          </div>
+        </BentoCell>
+
+        <BentoCell as="section" span={12} md={6} xl={4} rowsXl={2} className="card" aria-labelledby="gate-title">
+          <div className="card-header d-flex justify-content-between align-items-center gap-2">
+            <h2 id="gate-title" className="section-title">
+              <i className="bi bi-arrow-left-right me-2 text-accent" aria-hidden="true" />
+              Son giriş-çıkışlar
+            </h2>
+            <Link to="/operator" className="btn btn-sm btn-link section-link">
+              Canlı izleme
+            </Link>
+          </div>
+          <div className="card-body pt-1">
+            <RecentGateEvents events={gateEvents} showLot={!dashLot} resetKey={dashLot} />
+          </div>
+        </BentoCell>
+
+        <BentoCell as="section" span={12} md={6} xl={8} className="card" aria-labelledby="subs-title">
+          <div className="card-header d-flex justify-content-between align-items-center gap-2">
+            <h2 id="subs-title" className="section-title">
+              <i className="bi bi-person-vcard me-2 text-accent" aria-hidden="true" />
+              Abonelik başvuruları
+              {pendingSubs.length > 0 && <span className="count-pill">{pendingSubs.length} bekliyor</span>}
+            </h2>
+            <Link to="/yonetim/abonelikler" className="btn btn-sm btn-link section-link">
+              Tümü ve raporlar
+            </Link>
+          </div>
+          {subReport && (
+            <dl className="sub-summary">
+              <div>
+                <dt>Aktif abone</dt>
+                <dd>
+                  {subReport.activeNow}
+                  <small>
+                    {subReport.activeMonthly} aylık, {subReport.activeYearly} yıllık
+                  </small>
+                </dd>
+              </div>
+              <div>
+                <dt>{subReport.year} geliri</dt>
+                <dd>{formatCurrency(subReport.revenue)}</dd>
+              </div>
+              <div className={subReport.expiringSoon > 0 ? 'is-due' : ''}>
+                <dt>14 gün içinde bitecek</dt>
+                <dd>{subReport.expiringSoon}</dd>
+              </div>
+            </dl>
+          )}
+          <div className="card-body pt-2">
+            <PendingSubscriptions
+              items={pendingSubs.slice(0, 5)}
+              busyId={review.busyId}
+              onApprove={review.approve}
+              onReject={review.startReject}
+              emptyText="Bekleyen başvuru yok. Yeni başvurular burada görünür."
+            />
+            {pendingSubs.length > 5 && (
+              <Link to="/yonetim/abonelikler" className="d-inline-block mt-2 small">
+                {pendingSubs.length - 5} başvuru daha var
+              </Link>
+            )}
+          </div>
+        </BentoCell>
+
+        <BentoCell span={12} xl={6} className="card">
+          <div className="card-header d-flex justify-content-between">
+            <span>
+              <i aria-hidden="true" className="bi bi-cash-coin me-2 text-accent" />
+              Son 7 gün gelir
+            </span>
+            <span className="fw-bold">{weekRevenue ? formatCurrency(weekRevenue.total) : ''}</span>
+          </div>
+          <div className="card-body">
+            {series.length === 0 ? (
+              <div className="text-center text-secondary py-5">
+                <i aria-hidden="true" className="bi bi-bar-chart fs-1 d-block mb-2" />
+                Bu dönem için gelir verisi yok. Rapor demosu için &quot;Demo verisi üret&quot; düğmesini kullanabilirsiniz.
+              </div>
+            ) : (
+              <div className="chart-box sm">
+                <Bar
+                  data={revenueChart}
+                  options={{
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => formatCurrency(c.parsed.y) } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: (v) => `${v} ₺` } } },
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        </BentoCell>
+
+        <BentoCell span={12} xl={6} className="card">
+          <div className="card-header d-flex justify-content-between">
+            <span>
+              <i aria-hidden="true" className="bi bi-clock me-2 text-accent" />
+              Saatlik giriş dağılımı (7 gün)
+            </span>
+            <span className="small text-secondary fw-normal">
+              {peak ? `Pik saat ${formatHour(peak.hour)}` : ''}
+              {weekOccupancy?.averageDurationMinutes != null ? ` · Ort. kalış ${formatDuration(weekOccupancy.averageDurationMinutes)}` : ''}
+            </span>
+          </div>
+          <div className="card-body">
+            {hourly.length === 0 ? (
+              <div className="text-center text-secondary py-5">
+                <i aria-hidden="true" className="bi bi-graph-up fs-1 d-block mb-2" />
+                Giriş verisi yok.
+              </div>
+            ) : (
+              <div className="chart-box sm">
+                <Line data={hourlyChart} options={{ plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }} />
+              </div>
+            )}
+          </div>
+        </BentoCell>
+
+        <BentoCell span={12} xl={8} className="card" ref={mapRef}>
+          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+              <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
+              Anlık kroki — {lot?.name || lotName(dashLot || ctxLot)}
+            </span>
+            {!dashLot && <LotSelector />}
+          </div>
+          <div className="card-body">
+            <ParkingMap lot={lot} slots={slots} zones={zones} recommendedZone={focusBlock ? undefined : recommendation?.zoneCode} highlightZone={focusBlock || undefined} />
+            {!dashLot && lots.length > 1 && (
+              <div className="table-responsive mt-3">
+                <table className="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Otopark</th>
+                      <th>Doluluk</th>
+                      <th className="text-end">Boş</th>
+                      <th className="text-end">♿ Boş</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lots.map((l) => (
+                      <tr key={l.code}>
+                        <td className="small fw-semibold">{l.name}</td>
+                        <td style={{ minWidth: 160 }}>
+                          <MeterBar className="zone-progress" value={l.occupancyRate || 0} label={`${l.name} doluluk`} tone="auto" showValue />
+                        </td>
+                        <td className="text-end fw-semibold">{l.freeSlots}</td>
+                        <td className="text-end">
+                          {l.disabledFree ?? 0}/{l.disabledTotal ?? 0}
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {lots.map((l) => (
-                        <tr key={l.code}>
-                          <td className="small fw-semibold">{l.name}</td>
-                          <td style={{ minWidth: 140 }}>
-                            <div className="d-flex align-items-center gap-2">
-                              <MeterBar
-                                className="zone-progress flex-grow-1"
-                                value={l.occupancyRate || 0}
-                                label={`${l.name} doluluk`}
-                                barClassName={l.occupancyRate >= 0.9 ? "bg-danger" : l.occupancyRate >= 0.6 ? "bg-warning" : "bg-success"}
-                              />
-                              <span className="small">{formatPercent(l.occupancyRate || 0)}</span>
-                            </div>
-                          </td>
-                          <td className="text-end fw-semibold">{l.freeSlots}</td>
-                          <td className="text-end">
-                            {l.disabledFree ?? 0}/{l.disabledTotal ?? 0}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        </div>
-        <div className="col-xl-4">
-          <div className="card h-100">
-            <div className="card-header">
-              <i aria-hidden="true" className="bi bi-lightning me-2 text-accent" />
-              Hızlı erişim
-            </div>
-            <div className="list-group list-group-flush">
-              {QUICK_LINKS.map((q) => (
-                <Link key={q.to} to={q.to} className="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
-                  <span className="quick-link-card">
-                    <span className="qi">
-                      <i aria-hidden="true" className={`bi ${q.icon}`} />
-                    </span>
+        </BentoCell>
+
+        <BentoCell span={12} xl={4} className="card">
+          <div className="card-header">
+            <i aria-hidden="true" className="bi bi-lightning me-2 text-accent" />
+            Hızlı erişim
+          </div>
+          <div className={`list-group list-group-flush ${styles.quick}`}>
+            {QUICK_LINKS.map((q) => (
+              <Link key={q.to} to={q.to} className="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
+                <span className="quick-link-card">
+                  <span className="qi">
+                    <i aria-hidden="true" className={`bi ${q.icon}`} />
                   </span>
-                  <span className="flex-grow-1 fw-semibold">{q.label}</span>
-                  <span className="badge text-bg-light border">{q.uc}</span>
-                </Link>
-              ))}
-            </div>
+                </span>
+                <span className="flex-grow-1 fw-semibold">{q.label}</span>
+                <span className="badge text-bg-light border">{q.uc}</span>
+              </Link>
+            ))}
           </div>
-        </div>
-      </div>
+        </BentoCell>
+      </BentoGrid>
 
       {review.modal}
 

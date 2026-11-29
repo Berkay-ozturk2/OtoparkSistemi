@@ -1,0 +1,54 @@
+/* Modal katmanı: bulanık arka perde + cam kenarlı panel (renkler tokens.css'ten) */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ap-z-modal);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--ap-scrim);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+
+.modal {
+  position: absolute;
+  z-index: 1;
+}
+
+.content {
+  border: 1px solid var(--ap-hairline);
+  border-radius: var(--ap-radius-xl);
+  background: var(--ap-surface-raised);
+  box-shadow: var(--ap-shadow-lg), var(--ap-glass-highlight);
+  overflow: hidden;
+}
+
+.content :global(.modal-header),
+.content :global(.modal-footer) {
+  border-color: var(--ap-hairline);
+}
+
+.content :global(.modal-footer) {
+  background: var(--ap-surface-2);
+}
+
+/* Başlık simgesi rozeti */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: var(--ap-radius-sm);
+  font-size: 1rem;
+}
+
+.tone-primary { background: var(--ap-brand-soft); color: var(--ap-brand); }
+.tone-danger { background: var(--ap-danger-soft); color: var(--ap-danger); }
+.tone-warning { background: var(--ap-warning-soft); color: var(--ap-warning); }
+.tone-success { background: var(--ap-success-soft); color: var(--ap-success); }
+.tone-info { background: var(--ap-info-soft); color: var(--ap-info); }

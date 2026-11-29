@@ -12,6 +12,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import LotCards from '../../components/LotCards';
 import LotSelector from '../../components/LotSelector';
+import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useAuth } from '../../auth/AuthContext';
 import { useLot } from '../../lot/LotContext';
 import { formatCurrency, formatDuration, formatPercent, formatTime } from '../../utils/format';
@@ -95,7 +96,7 @@ export default function AnaSayfa() {
       </section>
 
       {/* Otoparklar */}
-      <section className="mb-4">
+      <Reveal as="section" className="mb-4">
         <div className="d-flex align-items-center justify-content-between mb-3">
           <h2 className="h5 mb-0">
             <i aria-hidden="true" className="bi bi-buildings me-2 text-accent" />
@@ -104,19 +105,19 @@ export default function AnaSayfa() {
           <span className="small text-secondary">Boş yer sayıları normal araçlar içindir; ♿ engelli park yerleri ayrıca gösterilir.</span>
         </div>
         <LotCards onShowMap={() => setTimeout(() => mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)} />
-      </section>
+      </Reveal>
 
       <ErrorAlert error={error} onRetry={reload} className="mb-4" />
 
       {/* Özet kartları (seçili otopark) */}
-      <div className="row g-3 mb-4">
-        <div className="col-6 col-md-4 col-xl">
+      <Reveal className="row g-3 mb-4" stagger={0.05}>
+        <RevealItem className="col-6 col-md-4 col-xl">
           <StatCard icon="bi-grid-3x3-gap" label="Toplam Cep" value={summary?.total ?? '—'} variant="primary" loading={loading} />
-        </div>
-        <div className="col-6 col-md-4 col-xl">
+        </RevealItem>
+        <RevealItem className="col-6 col-md-4 col-xl">
           <StatCard icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} sub="normal araçlar için" variant="success" loading={loading} />
-        </div>
-        <div className="col-6 col-md-4 col-xl">
+        </RevealItem>
+        <RevealItem className="col-6 col-md-4 col-xl">
           <StatCard
             icon="bi-person-wheelchair"
             label="Engelli yeri boş"
@@ -125,16 +126,16 @@ export default function AnaSayfa() {
             variant="info"
             loading={loading}
           />
-        </div>
-        <div className="col-6 col-md-6 col-xl">
+        </RevealItem>
+        <RevealItem className="col-6 col-md-6 col-xl">
           <StatCard icon="bi-car-front-fill" label="Dolu" value={summary?.occupied ?? '—'} variant="danger" loading={loading} />
-        </div>
-        <div className="col-12 col-md-6 col-xl">
+        </RevealItem>
+        <RevealItem className="col-12 col-md-6 col-xl">
           <StatCard icon="bi-bookmark-star" label="Rezerve" value={summary?.reserved ?? '—'} variant="warning" loading={loading} />
-        </div>
-      </div>
+        </RevealItem>
+      </Reveal>
 
-      <div className="row g-4">
+      <Reveal className="row g-4" amount={0.1}>
         {/* Kroki */}
         <div className="col-xl-8" ref={mapRef} style={{ scrollMarginTop: 80 }}>
           <div className="card h-100">
@@ -245,11 +246,11 @@ export default function AnaSayfa() {
             </ul>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* Tarifeler */}
-      <div className="row g-4 mt-1">
-        <div className="col-lg-7">
+      <Reveal className="row g-4 mt-1" amount={0.15}>
+        <RevealItem className="col-lg-7">
           <div className="card h-100">
             <div className="card-header">
               <i aria-hidden="true" className="bi bi-tags me-2 text-accent" />
@@ -289,8 +290,8 @@ export default function AnaSayfa() {
               </div>
             </div>
           </div>
-        </div>
-        <div className="col-lg-5">
+        </RevealItem>
+        <RevealItem className="col-lg-5">
           <div className="row g-3">
             {[
               { to: '/aracim-nerede', icon: 'bi-geo-alt', title: 'Aracım Nerede?', text: 'Plakanızla aracınızın bölgesini ve güncel ücretini öğrenin.' },
@@ -313,8 +314,8 @@ export default function AnaSayfa() {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </RevealItem>
+      </Reveal>
     </div>
   );
 }

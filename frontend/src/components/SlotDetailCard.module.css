@@ -1,0 +1,56 @@
+/* Sağ denetim paneli (inspector): haritanın üstünde cam yüzey */
+.inspector {
+  position: absolute;
+  top: var(--ap-space-2);
+  right: var(--ap-space-2);
+  bottom: var(--ap-space-2);
+  z-index: 4;
+  width: min(21rem, calc(100% - var(--ap-space-4)));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ap-glass-border);
+  border-radius: var(--ap-radius-lg);
+  background: var(--ap-glass-bg-strong);
+  box-shadow: var(--ap-glass-shadow);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  overflow: hidden;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .inspector {
+    background: var(--ap-glass-fallback);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border-bottom: 1px solid var(--ap-hairline);
+}
+
+.code {
+  font-size: var(--ap-text-lg);
+  font-weight: var(--ap-weight-bold, 700);
+  color: var(--ap-text);
+}
+
+.scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ap-space-3) var(--ap-space-4);
+  font-size: var(--ap-text-sm);
+}
+
+/* Dar ekranda panel haritanın altına iner (kroki kapanmaz) */
+@media (max-width: 767.98px) {
+  .inspector {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin-top: var(--ap-space-3);
+  }
+}

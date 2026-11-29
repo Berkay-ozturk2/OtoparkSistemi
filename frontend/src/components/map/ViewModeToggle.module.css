@@ -1,0 +1,68 @@
+/* Bölümlü seçici: iz (track) + kayan hap (pill). Hap yalnızca transform ile hareket eder. */
+.group {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-surface-pressed);
+  border: 1px solid var(--ap-hairline);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ap-text-muted);
+  font-weight: var(--ap-weight-semibold);
+  font-size: var(--ap-text-sm);
+  padding: 0.4rem 0.95rem;
+  border-radius: var(--ap-radius-pill);
+  cursor: pointer;
+  transition: color var(--ap-dur-2) var(--ap-ease);
+}
+
+.sm .option {
+  padding: 0.3rem 0.8rem;
+}
+
+.option:hover:not(:disabled):not(.active) {
+  color: var(--ap-text);
+}
+
+.option:focus-visible {
+  outline: none;
+  box-shadow: var(--ap-focus-ring);
+}
+
+.option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.active {
+  color: var(--ap-on-accent);
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ap-accent);
+  box-shadow: var(--ap-shadow-sm);
+}
+
+.content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}

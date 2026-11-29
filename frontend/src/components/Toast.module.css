@@ -1,0 +1,117 @@
+/* Bildirim yığını: sağ alt köşe, cam kartlar (renkler tokens.css'ten) */
+.stack {
+  position: fixed;
+  right: var(--ap-space-4);
+  bottom: calc(var(--ap-space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ap-z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ap-space-2);
+  width: min(380px, calc(100vw - 2 * var(--ap-space-4)));
+  pointer-events: none;
+}
+
+/* Sürücü mobil alt menüsünün üstünde kalsın (Layout, menü görünürken <html>'e has-bottom-nav ekler) */
+@media (max-width: 991.98px) {
+  :global(html.has-bottom-nav) .stack {
+    bottom: calc(var(--ap-space-4) + 4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.toast {
+  --toast-tone: var(--ap-info);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ap-space-3);
+  width: 100%;
+  padding: var(--ap-space-3) var(--ap-space-3) var(--ap-space-3) var(--ap-space-4);
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--ap-text);
+  background: var(--ap-glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  border: 1px solid var(--ap-glass-border);
+  border-radius: var(--ap-radius-lg);
+  box-shadow: var(--ap-glass-shadow), var(--ap-glass-highlight);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .toast { background: var(--ap-glass-fallback); }
+}
+
+/* Sol renk şeridi */
+.toast::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--toast-tone);
+}
+
+.success { --toast-tone: var(--ap-success); }
+.danger { --toast-tone: var(--ap-danger); }
+.warning { --toast-tone: var(--ap-warning-fill); }
+.info { --toast-tone: var(--ap-info); }
+.warning .icon { color: var(--ap-warning); }
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--toast-tone);
+}
+
+.message {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--ap-text-sm);
+  line-height: var(--ap-leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  margin: -2px -2px 0 0;
+  border: 0;
+  border-radius: var(--ap-radius-xs);
+  background: transparent;
+  color: var(--ap-text-muted);
+  transition: var(--ap-transition-colors);
+}
+.close:hover { color: var(--ap-text); background: var(--ap-surface-hover); }
+.close:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 1px; }
+
+/* Kalan süre çubuğu: yalnızca transform (scaleX) */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--toast-tone);
+  opacity: 0.55;
+  transform-origin: left center;
+  animation-name: toast-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes toast-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress { animation: none; display: none; }
+  .close { transition: none; }
+}

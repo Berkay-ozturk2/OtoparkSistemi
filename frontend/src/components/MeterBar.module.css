@@ -1,0 +1,17 @@
+/* Çubuk soldan büyür (scaleX, GSAP); renk değişimi canlandırılmaz */
+.track {
+  background: var(--ap-surface-pressed);
+}
+
+.bar {
+  transform-origin: left center;
+}
+
+.value {
+  min-width: 2.75rem;
+  text-align: end;
+  font-size: var(--ap-text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ap-weight-semibold);
+  color: var(--ap-text);
+}

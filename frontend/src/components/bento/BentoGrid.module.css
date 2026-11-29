@@ -1,0 +1,31 @@
+/* Bento ızgarası: sütun genişlikleri hücrenin CSS değişkenlerinden gelir.
+   Hücreler kendiliğinden satır yüksekliğine uzar; içindeki kart h-100 ile doldurur. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--ap-gutter);
+  align-items: stretch;
+}
+
+.dense {
+  grid-auto-flow: row dense;
+}
+
+.cell {
+  grid-column: span var(--bento-span, 12);
+  grid-row: span var(--bento-rows, 1);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cell {
+    grid-column: span var(--bento-span-md, var(--bento-span, 12));
+  }
+}
+
+@media (min-width: 1200px) {
+  .cell {
+    grid-column: span var(--bento-span-xl, var(--bento-span-md, 12));
+    grid-row: span var(--bento-rows-xl, var(--bento-rows, 1));
+  }
+}
