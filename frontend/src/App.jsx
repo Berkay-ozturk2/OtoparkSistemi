@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import Layout from './components/Layout';
+import { initSmoothScroll } from './utils/smoothScroll';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { ROLES } from './auth/roles';
 
@@ -56,6 +58,9 @@ function NotFound() {
 }
 
 export default function App() {
+  // Akıcı tekerlek kaydırması (ScrollSmoother hissi; gerçek sayfa kaydırması korunur)
+  useEffect(() => initSmoothScroll(), []);
+
   return (
     // Azaltılmış hareket tercihinde transform animasyonları kapanır (bkz. utils/motion.js)
     <MotionConfig reducedMotion="user">

@@ -54,6 +54,9 @@ const STEPS = [
   },
 ];
 
+// Kart geçişinin eylemsizliği: introScene'deki kaydırma yumuşatmasıyla aynı katsayı (dt * 7)
+const CARD_EASE = 7;
+
 const pad = (n) => String(n).padStart(2, '0');
 const fmtHour = (h) => `${pad(Math.floor(h))}:${pad(Math.floor((h % 1) * 60))}`;
 
@@ -103,8 +106,18 @@ export default function Tanitim3D({ onFail }) {
     }
     sceneRef.current = scene;
     const stage = stageRef.current;
-    const ro = new ResizeObserver(() => scene.resize(stage.clientWidth, stage.clientHeight));
+    // Ölçüler yalnızca boyut değişince okunur; HUD her karede önbellekten kullanır (yerleşim yeniden hesaplanmaz)
+    const measure = () => {
+      hud.current.stageW = stage.clientWidth;
+      hud.current.ocrW = hud.current.ocr?.offsetWidth || 220;
+    };
+    const ro = new ResizeObserver(() => {
+      measure();
+      scene.resize(stage.clientWidth, stage.clientHeight);
+    });
     ro.observe(stage);
+    if (hud.current.ocr) ro.observe(hud.current.ocr);
+    measure();
     scene.resize(stage.clientWidth, stage.clientHeight);
     let alive = true;
     scene.ready.then(() => alive && setReady(true)).catch((err) => alive && onFail?.(err));
@@ -122,7 +135,20 @@ export default function Tanitim3D({ onFail }) {
     const html = document.documentElement;
     const prevBehavior = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
+    html.classList.add('i3d-page'); // navbar bu sayfada bulanık cam yerine düz zemin (Navbar.module.css)
     const keys = STEPS.map((s) => PHASES[s.key]);
+    // Kartların görünürlüğü kaydırmaya anında değil, 3D sahnedeki gibi yumuşak eylemsizlikle yaklaşır
+    const cards = STEPS.map(() => ({ target: 0, value: 0 }));
+    const easeCards = (_time, deltaMs) => {
+      const k = 1 - Math.exp(-(Math.min(100, deltaMs) / 1000) * CARD_EASE);
+      cards.forEach((c, i) => {
+        const d = c.target - c.value;
+        if (Math.abs(d) < 0.0005) return;
+        c.value = Math.abs(d) < 0.002 ? c.target : c.value + d * k;
+        fadeCard(stepRefs.current[i]?.firstElementChild, c.value, i === 0, i === STEPS.length - 1);
+      });
+    };
+    gsap.ticker.add(easeCards);
     const triggers = stepRefs.current.map((el, i) => {
       const [a, b] = keys[i];
       const first = i === 0;
@@ -133,7 +159,7 @@ export default function Tanitim3D({ onFail }) {
         end: lastOne ? 'bottom bottom' : 'bottom center',
         onUpdate: (self) => {
           sceneRef.current?.setProgress(a + (b - a) * self.progress);
-          fadeCard(el.firstElementChild, self.progress, first, lastOne);
+          cards[i].target = self.progress;
         },
         onToggle: (self) => self.isActive && setPhase(i),
       });
@@ -141,8 +167,10 @@ export default function Tanitim3D({ onFail }) {
     stepRefs.current.forEach((el, i) => fadeCard(el.firstElementChild, 0, i === 0, false));
     document.fonts?.ready.then(() => ScrollTrigger.refresh());
     return () => {
+      gsap.ticker.remove(easeCards);
       triggers.forEach((t) => t.kill());
       html.style.scrollBehavior = prevBehavior;
+      html.classList.remove('i3d-page');
     };
   }, []);
 
@@ -269,10 +297,10 @@ function applyHud(h, s) {
   const typed = Math.round(Math.min(1, s.readK * 1.6) * HERO_PLATE.length);
   h.ocrText.textContent = HERO_PLATE.slice(0, typed) || ' ';
   const conf = Math.round(55 + 42 * Math.min(1, s.readK * 1.4));
-  h.confBar.style.width = `${conf}%`;
+  h.confBar.style.transform = `scaleX(${conf / 100})`;
   h.ocrLabel.textContent = typed >= HERO_PLATE.length ? `Okundu · %${conf} güven` : 'Okunuyor…';
-  const ocrW = h.ocr.offsetWidth || 220;
-  const ox = Math.min(Math.max(12, s.plate.x - ocrW / 2), (h.ocr.parentElement?.clientWidth || 800) - ocrW - 12);
+  const ocrW = h.ocrW || 220;
+  const ox = Math.min(Math.max(12, s.plate.x - ocrW / 2), (h.stageW || 800) - ocrW - 12);
   h.ocr.style.transform = `translate(${ox}px, ${s.plate.y + w * 0.35}px)`;
   show(h.ocr, s.plate.visible ? Math.min(1, s.readK * 6) * (1 - Math.max(0, (s.readK - 0.95) * 20)) : 0);
 

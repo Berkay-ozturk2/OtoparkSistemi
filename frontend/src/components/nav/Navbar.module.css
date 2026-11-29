@@ -8,6 +8,14 @@
   z-index: var(--ap-z-sticky);
 }
 
+/* 3D tanıtım sayfasında altta sürekli çizilen WebGL tuvali var: bulanıklık her karede
+   yeniden hesaplanıp kaydırmayı takıltmasın diye düz koyu zemin (Tanitim3D html.i3d-page ekler) */
+:global(html.i3d-page) .glass:global(.app-navbar) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--ap-chrome-1);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass:global(.app-navbar) {
     background: linear-gradient(90deg, var(--ap-chrome-1) 0%, var(--ap-chrome-2) 100%);

@@ -1185,9 +1185,8 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--ap-accent); outline-offset
   max-width: 26rem;
   padding: 1.25rem 1.4rem;
   border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(10px) saturate(1.2);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  /* Bulanık cam yok: her karede yeniden çizilen 3D tuvalin üstünde blur pahalı (takılma); yerine neredeyse opak kart */
+  background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 12px 40px rgba(var(--ap-hud-shadow-rgb), 0.18);
   color: var(--ap-hud-ink);
   pointer-events: auto;
@@ -1228,7 +1227,7 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--ap-accent); outline-offset
 .i3d-plate-tr { background: #1f4fa8; color: #fff; font-size: 0.6rem; padding: 0 0.3rem; display: flex; align-items: flex-end; padding-bottom: 0.2rem; }
 .i3d-plate > span:last-child { padding: 0.1rem 0.6rem; min-width: 9.5rem; }
 .i3d-conf { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); margin-top: 0.45rem; overflow: hidden; }
-.i3d-conf > span { display: block; height: 100%; background: var(--ap-slot-free); transition: width 0.1s linear; }
+.i3d-conf > span { display: block; height: 100%; background: var(--ap-slot-free); transform-origin: left center; transform: scaleX(0); transition: transform 0.1s linear; }
 .i3d-record {
   top: auto; left: auto; right: clamp(1rem, 4vw, 3rem); bottom: clamp(1rem, 6vh, 3rem);
   min-width: 15rem; padding: 0.85rem 1rem; border-radius: 0.9rem;
@@ -1261,7 +1260,7 @@ tr[tabindex]:focus-visible { outline: 2px solid var(--ap-accent); outline-offset
   .i3d-stats { top: 0.6rem; right: 0.6rem; }
   .i3d-dots { display: none; }
 }
-[data-bs-theme="dark"] .i3d-card { background: var(--ap-glass-bg); color: var(--ap-text); }
+[data-bs-theme="dark"] .i3d-card { background: var(--ap-glass-bg-strong); color: var(--ap-text); }
 [data-bs-theme="dark"] .i3d-text { color: var(--ap-text-muted); }
 .i3d-canvas-host { position: absolute; inset: 0; }
 

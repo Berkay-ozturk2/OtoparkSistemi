@@ -10,7 +10,7 @@
 // (--ap-dur-1..5 ↔ DUR.micro, ui, color, page, slow).
 import gsap from 'gsap';
 
-export const DUR = { micro: 0.18, ui: 0.24, count: 0.6, color: 0.45, page: 0.35, slow: 0.6 };
+export const DUR = { micro: 0.18, ui: 0.24, count: 0.6, color: 0.45, page: 0.35, slow: 0.6, scroll: 0.8 }; // scroll: akıcı tekerlek kaydırması (utils/smoothScroll.js)
 export const EASE = { out: 'power2.out', inOut: 'power2.inOut' };
 
 gsap.defaults({ duration: DUR.ui, ease: EASE.out });
