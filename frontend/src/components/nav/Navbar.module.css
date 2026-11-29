@@ -1,0 +1,71 @@
+/* Üst bar: yapışkan cam yüzey (iki modda da koyu "komuta" zemini; renkler tokens.css'ten) */
+.glass:global(.app-navbar) {
+  background: var(--ap-glass-on-dark-bg);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  box-shadow:
+    inset 0 -1px 0 var(--ap-glass-on-dark-border),
+    inset 0 -2px 0 color-mix(in srgb, var(--ap-accent-on-dark) 45%, transparent),
+    0 6px 18px rgba(var(--ap-shadow-rgb), 0.18);
+  z-index: var(--ap-z-sticky);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass:global(.app-navbar) {
+    background: linear-gradient(90deg, var(--ap-chrome-1) 0%, var(--ap-chrome-2) 100%);
+  }
+}
+
+/* Etkin öğe göstergesi: öğeler arasında layoutId ile kayar (yalnızca transform) */
+.indicator {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 3px;
+  height: 2px;
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-accent-on-dark);
+  box-shadow: 0 0 10px var(--ap-brand-glow);
+  pointer-events: none;
+}
+
+/* Açılır menüler: cam panel (global .app-navbar .dropdown-menu kuralından sonra ve onunla aynı özgüllükte) */
+:global(.app-navbar) .menu {
+  transform-origin: top right;
+  background: var(--ap-glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  border: 1px solid var(--ap-glass-border);
+  box-shadow: var(--ap-glass-shadow), var(--ap-glass-highlight);
+}
+
+/* Menü düğmesi (dar ekran) */
+.toggler {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--ap-radius-sm);
+  border: 1px solid var(--ap-hairline-inverse);
+  color: var(--ap-chrome-text);
+  background: rgba(255, 255, 255, 0.06);
+  transition: var(--ap-transition-colors), transform var(--ap-dur-1) var(--ap-ease);
+}
+.toggler:hover { color: var(--ap-white); background: rgba(255, 255, 255, 0.12); }
+.toggler:active { transform: scale(0.94); }
+.toggler:focus { box-shadow: none; }
+.toggler:focus-visible { outline: 2px solid var(--ap-accent-on-dark); outline-offset: 2px; }
+
+.togglerBadge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 0.65rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggler { transition: none; }
+}

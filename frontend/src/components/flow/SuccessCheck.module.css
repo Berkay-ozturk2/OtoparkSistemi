@@ -1,0 +1,31 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.svg {
+  position: relative;
+  display: block;
+}
+
+.circle {
+  fill: var(--ap-success);
+}
+
+.mark {
+  fill: none;
+  stroke: var(--ap-on-success);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--ap-success-rgb), 0.45);
+  pointer-events: none;
+}

@@ -1,21 +1,30 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, useLocation, useOutlet } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import Navbar from './Navbar';
+import BottomNav, { showsBottomNav } from './nav/BottomNav';
 import ServerStatusBanner from './ServerStatusBanner';
 import { useAuth } from '../auth/AuthContext';
+import { pageTransition } from '../utils/motion';
+import styles from './Layout.module.css';
 
-/** Genel sayfa düzeni: üst menü + sunucu uyarısı + içerik + alt bilgi */
+/** Genel sayfa düzeni: üst menü + sunucu uyarısı + içerik + alt bilgi (+ sürücüde mobil alt menü) */
 export default function Layout() {
   const location = useLocation();
-  const { sessionExpired, clearSessionExpired } = useAuth();
+  // Çıkan sayfa, çıkış animasyonu bitene kadar kendi rota içeriğini göstermeye devam etsin
+  const outlet = useOutlet();
+  const { user, sessionExpired, clearSessionExpired } = useAuth();
   const wide = location.pathname.startsWith('/operator') || location.pathname.startsWith('/yonetim');
+  const bottomNav = showsBottomNav(user?.role);
 
+  // Sabit katmanlar (bildirimler) alt menünün üstünde konumlansın
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+    document.documentElement.classList.toggle('has-bottom-nav', bottomNav);
+    return () => document.documentElement.classList.remove('has-bottom-nav');
+  }, [bottomNav]);
 
   return (
-    <div className="app-shell d-flex flex-column min-vh-100">
+    <div className={`app-shell d-flex flex-column min-vh-100 ${bottomNav ? styles.withBottomNav : ''}`}>
       <a href="#main-content" className="skip-link">
         İçeriğe geç
       </a>
@@ -33,10 +42,12 @@ export default function Layout() {
         </div>
       )}
       <main id="main-content" tabIndex={-1} className={`flex-grow-1 py-4 ${wide ? 'container-fluid px-3 px-lg-4' : 'container-xl'}`}>
-        {/* Sayfa değişince içerik bir kez yumuşakça belirir */}
-        <div key={location.pathname} className="page-enter">
-          <Outlet />
-        </div>
+        {/* Sayfa değişince eski sayfa kısa sürede çıkar, yenisi yumuşakça belirir; arada sayfa başa kaydırılır */}
+        <AnimatePresence mode="wait" initial={false} onExitComplete={() => window.scrollTo(0, 0)}>
+          <motion.div key={location.pathname} className={styles.page} {...pageTransition}>
+            {outlet}
+          </motion.div>
+        </AnimatePresence>
       </main>
       <footer className="app-footer py-3 mt-auto">
         <div className="container-xl d-flex flex-wrap justify-content-between align-items-center gap-2 small">
@@ -51,6 +62,7 @@ export default function Layout() {
           </span>
         </div>
       </footer>
+      {bottomNav && <BottomNav />}
     </div>
   );
 }

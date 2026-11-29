@@ -1,0 +1,11 @@
+/* Sayfa kapsayıcısı: geçiş yalnızca transform/opacity ile (utils/motion.js → pageTransition) */
+.page {
+  min-height: 1px;
+}
+
+/* Sürücü mobil alt menüsü açıkken içerik ve alt bilgi menünün altında kalmasın */
+@media (max-width: 991.98px) {
+  .withBottomNav {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+}

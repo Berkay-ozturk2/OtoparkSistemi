@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useLot } from '../lot/LotContext';
 import { formatPercent } from '../utils/format';
+import { dropdownPop } from '../utils/motion';
+import styles from './LotSelector.module.css';
 
 /** Boş yer rozeti rengi: 0 → kırmızı, az → sarı, aksi → yeşil */
 export function freeBadgeClass(free, total) {
@@ -64,7 +67,7 @@ export default function LotSelector({
   const btnName = isAll ? allLabel : current?.name || selected || 'Otopark seçin';
 
   return (
-    <div className={`dropdown lot-selector lot-selector-${variant} ${open ? 'show' : ''} ${className}`} ref={ref}>
+    <div className={`dropdown lot-selector lot-selector-${variant} ${className}`} ref={ref}>
       <button
         type="button"
         className={`btn btn-${size} lot-selector-btn d-flex align-items-center gap-2 text-start`}
@@ -93,62 +96,70 @@ export default function LotSelector({
         <i aria-hidden="true" className="bi bi-chevron-down small ms-auto flex-shrink-0" />
       </button>
 
-      <ul className={`dropdown-menu ${align === 'end' ? 'dropdown-menu-end' : ''} shadow lot-selector-menu ${open ? 'show' : ''}`} role="listbox">
-        {allowAll && (
-          <li>
-            <button type="button" className={`dropdown-item d-flex align-items-center gap-2 ${isAll ? 'active' : ''}`} onClick={() => pick('')}>
-              <i aria-hidden="true" className="bi bi-collection" />
-              <span className="fw-semibold">{allLabel}</span>
-            </button>
-          </li>
-        )}
-        {allowAll && lots.length > 0 && (
-          <li>
-            <hr className="dropdown-divider" />
-          </li>
-        )}
-        {lots.length === 0 && <li className="px-3 py-2 small text-secondary">Otopark listesi alınamadı.</li>}
-        {lots.map((l) => {
-          const rate = l.occupancyRate ?? (l.totalSlots ? 1 - (l.freeSlots ?? 0) / l.totalSlots : 0);
-          const active = l.code === selected;
-          return (
-            <li key={l.code}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={active}
-                className={`dropdown-item lot-option ${active ? 'active' : ''} ${l.isActive === false ? 'opacity-75' : ''}`}
-                onClick={() => pick(l.code)}
-              >
-                <div className="d-flex align-items-center gap-2">
-                  <span className="fw-semibold text-truncate">{l.name}</span>
-                  {l.isActive === false && <span className="badge text-bg-secondary">Pasif</span>}
-                  <span className="ms-auto d-inline-flex gap-1">
-                    <span className={`badge rounded-pill ${freeBadgeClass(l.freeSlots, l.totalSlots)}`}>{l.freeSlots ?? '—'} boş</span>
-                    {l.disabledTotal > 0 && (
-                      <span className="badge rounded-pill badge-disabled">
-                        <span aria-hidden="true">♿</span> {l.disabledFree ?? 0}
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            className={`dropdown-menu d-block ${align === 'end' ? 'dropdown-menu-end' : ''} lot-selector-menu ${styles.menu} ${align === 'end' ? styles.alignEnd : ''}`}
+            role="listbox"
+            {...dropdownPop}
+          >
+            {allowAll && (
+              <li>
+                <button type="button" className={`dropdown-item d-flex align-items-center gap-2 ${isAll ? 'active' : ''}`} onClick={() => pick('')}>
+                  <i aria-hidden="true" className="bi bi-collection" />
+                  <span className="fw-semibold">{allLabel}</span>
+                </button>
+              </li>
+          )}
+            {allowAll && lots.length > 0 && (
+              <li>
+                <hr className="dropdown-divider" />
+              </li>
+          )}
+            {lots.length === 0 && <li className="px-3 py-2 small text-secondary">Otopark listesi alınamadı.</li>}
+            {lots.map((l) => {
+              const rate = l.occupancyRate ?? (l.totalSlots ? 1 - (l.freeSlots ?? 0) / l.totalSlots : 0);
+              const active = l.code === selected;
+              return (
+                <li key={l.code}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className={`dropdown-item lot-option ${active ? 'active' : ''} ${l.isActive === false ? 'opacity-75' : ''}`}
+                    onClick={() => pick(l.code)}
+                  >
+                    <div className="d-flex align-items-center gap-2">
+                      <span className="fw-semibold text-truncate">{l.name}</span>
+                      {l.isActive === false && <span className="badge text-bg-secondary">Pasif</span>}
+                      <span className="ms-auto d-inline-flex gap-1">
+                        <span className={`badge rounded-pill ${freeBadgeClass(l.freeSlots, l.totalSlots)}`}>{l.freeSlots ?? '—'} boş</span>
+                        {l.disabledTotal > 0 && (
+                          <span className="badge rounded-pill badge-disabled">
+                            <span aria-hidden="true">♿</span> {l.disabledFree ?? 0}
+                          </span>
+                      )}
                       </span>
-                    )}
-                  </span>
-                </div>
-                {l.address && <div className="small lot-option-sub text-truncate">{l.address}</div>}
-                {l.totalSlots > 0 && (
-                  <div className="d-flex align-items-center gap-2 mt-1">
-                    <div className="progress lot-mini-progress flex-grow-1">
-                      <div
-                        className={`progress-bar ${rate >= 0.9 ? 'bg-danger' : rate >= 0.6 ? 'bg-warning' : 'bg-success'}`}
-                        style={{ width: `${Math.round(rate * 100)}%` }}
-                      />
                     </div>
-                    <span className="small lot-option-sub">{formatPercent(rate)}</span>
-                  </div>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                    {l.address && <div className="small lot-option-sub text-truncate">{l.address}</div>}
+                    {l.totalSlots > 0 && (
+                      <div className="d-flex align-items-center gap-2 mt-1">
+                        <div className="progress lot-mini-progress flex-grow-1">
+                          <div
+                            className={`progress-bar ${rate >= 0.9 ? 'bg-danger' : rate >= 0.6 ? 'bg-warning' : 'bg-success'}`}
+                            style={{ width: `${Math.round(rate * 100)}%` }}
+                          />
+                        </div>
+                        <span className="small lot-option-sub">{formatPercent(rate)}</span>
+                      </div>
+                  )}
+                  </button>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

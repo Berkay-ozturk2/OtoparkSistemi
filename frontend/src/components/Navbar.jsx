@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { homePathForRole } from '../auth/roles';
 import { roleLabel } from '../utils/format';
@@ -9,6 +11,11 @@ import useParkingHub from '../realtime/useParkingHub';
 import { getViolations } from '../api/operator';
 import { getPermits } from '../api/admin';
 import { getSubscriptions } from '../api/subscriptions';
+import { SPRING, dropdownPop } from '../utils/motion';
+import CountBadge from './nav/CountBadge';
+import MobileDrawer from './nav/MobileDrawer';
+import { buildMenu, groupBadgeTotal, userInitials } from './nav/menuConfig';
+import styles from './nav/Navbar.module.css';
 
 /** Abonelik onay/ret sonrası rozetin hemen tazelenmesi için yayınlanan olay. */
 const SUBSCRIPTIONS_CHANGED = 'akillipark:subscriptions-changed';
@@ -96,92 +103,45 @@ function useOpsBadges(role) {
   return { violations, permits: isAdmin ? permits : 0, subscriptions: isAdmin ? subs : 0 };
 }
 
-function CountBadge({ count, variant = 'danger', className = '' }) {
-  if (!count) return null;
-  return <span className={`badge rounded-pill text-bg-${variant} nav-count-badge ${className}`}>{count > 99 ? '99+' : count}</span>;
+/** Etkin menü öğesinin altında kayan çizgi (öğeler arasında layoutId ile süzülür) */
+function ActiveIndicator() {
+  return <motion.span layoutId="topnav-indicator" className={styles.indicator} transition={SPRING.snappy} aria-hidden="true" />;
 }
 
-const PUBLIC_LINKS = [
-  { to: '/', label: 'Ana Sayfa', icon: 'bi-house-door', end: true },
-  { to: '/aracim-nerede', label: 'Aracım Nerede?', icon: 'bi-geo-alt' },
-  { to: '/yol-tarifi', label: 'Yol Tarifi', icon: 'bi-signpost-split' },
-  { to: '/ucret-ode', label: 'Ücret Öde', icon: 'bi-credit-card' },
-  { to: '/nasil-calisir', label: 'Nasıl Çalışır?', icon: 'bi-play-circle' },
-];
-
-const DRIVER_LINKS = [
-  { to: '/surucu', label: 'Panelim', icon: 'bi-speedometer2', end: true },
-  { to: '/surucu/rezervasyon', label: 'Rezervasyon', icon: 'bi-calendar-check' },
-  { to: '/surucu/abonelik', label: 'Abonelik', icon: 'bi-person-vcard' },
-];
-
-const OPERATOR_LINKS = [
-  { to: '/operator', label: 'Canlı İzleme', icon: 'bi-broadcast', end: true },
-  { to: '/operator/onay-kuyrugu', label: 'Onay Kuyruğu', icon: 'bi-ui-checks' },
-  { to: '/operator/aktif-araclar', label: 'Aktif Araçlar', icon: 'bi-car-front' },
-  { to: '/operator/ihlaller', label: 'İhlaller', icon: 'bi-exclamation-diamond', badgeKey: 'violations' },
-  { to: '/operator/manuel-gecis', label: 'Manuel Geçiş', icon: 'bi-sign-turn-right' },
-  { to: '/operator/kamera-testi', label: 'Kamera Testi', icon: 'bi-camera-video' },
-  { to: '/operator/ajan-ofisi', label: 'Ajan Ofisi', icon: 'bi-people' },
-];
-
-const ADMIN_LINKS = [
-  { to: '/yonetim', label: 'Yönetim Paneli', icon: 'bi-grid-1x2', end: true },
-  { to: '/yonetim/otoparklar', label: 'Otoparklar ve Kroki', icon: 'bi-buildings' },
-  { to: '/yonetim/engelli-izinleri', label: 'Engelli İzinleri', icon: 'bi-person-wheelchair', badgeKey: 'permits', badgeVariant: 'warning' },
-  { to: '/yonetim/abonelikler', label: 'Abonelikler', icon: 'bi-person-vcard', badgeKey: 'subscriptions', badgeVariant: 'warning' },
-  { to: '/yonetim/tarifeler', label: 'Tarifeler ve Ayarlar', icon: 'bi-tags' },
-  { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: 'bi-people' },
-  { to: '/yonetim/terk-edilmis', label: 'Terk Edilmiş Araçlar', icon: 'bi-exclamation-octagon' },
-  { divider: true },
-  { to: '/yonetim/raporlar/doluluk', label: 'Doluluk Raporu', icon: 'bi-bar-chart-line' },
-  { to: '/yonetim/raporlar/gelir', label: 'Gelir Raporu', icon: 'bi-cash-coin' },
-  { divider: true },
-  { to: '/yonetim/denetim-kayitlari', label: 'Denetim Kayıtları', icon: 'bi-journal-text' },
-  { to: '/yonetim/kvkk-talepleri', label: 'KVKK Talepleri', icon: 'bi-shield-lock' },
-];
-
-/** Role göre menü yapısı */
-function buildMenu(role) {
-  switch (role) {
-    case 'Admin':
-      return [
-        { to: '/yonetim', label: 'Panel', icon: 'bi-grid-1x2', end: true },
-        { dropdown: true, label: 'Yönetim', icon: 'bi-gear', base: '/yonetim', items: ADMIN_LINKS },
-        { dropdown: true, label: 'Operatör', icon: 'bi-broadcast', base: '/operator', items: OPERATOR_LINKS },
-        { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS },
-      ];
-    case 'Operator':
-      return [...OPERATOR_LINKS, { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS }];
-    case 'Driver':
-      return [...PUBLIC_LINKS, ...DRIVER_LINKS];
-    default:
-      return PUBLIC_LINKS;
-  }
-}
-
-function NavDropdown({ item, pathname, badges = {} }) {
-  const [open, setOpen] = useState(false);
+/** Dışarı tıklayınca / Escape ile kapanan açılır menü durumu */
+function useDismissable(open, setOpen) {
   const ref = useRef(null);
-
   useEffect(() => {
     if (!open) return undefined;
     const onDoc = (e) => {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, setOpen]);
+  return ref;
+}
+
+function NavDropdown({ item, pathname, badges = {} }) {
+  const [open, setOpen] = useState(false);
+  const ref = useDismissable(open, setOpen);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
 
   const active = item.base ? pathname.startsWith(item.base) : false;
-  const total = item.items.reduce((sum, l) => sum + (l.badgeKey ? badges[l.badgeKey] || 0 : 0), 0);
+  const total = groupBadgeTotal(item.items, badges);
 
   return (
-    <li className={`nav-item dropdown ${open ? 'show' : ''}`} ref={ref}>
+    <li className="nav-item dropdown" ref={ref}>
       <button
         type="button"
         className={`nav-link dropdown-toggle btn btn-link ${active ? 'active' : ''}`}
@@ -191,70 +151,60 @@ function NavDropdown({ item, pathname, badges = {} }) {
         <i aria-hidden="true" className={`bi ${item.icon} me-1`} />
         {item.label}
         <CountBadge count={total} className="ms-1" />
+        {active && <ActiveIndicator />}
       </button>
-      <ul className={`dropdown-menu dropdown-menu-end shadow ${open ? 'show' : ''}`}>
-        {item.items.map((l, i) =>
-          l.divider ? (
-            <li key={`d-${i}`}>
-              <hr className="dropdown-divider" />
-            </li>
-          ) : (
-            <li key={l.to}>
-              <NavLink to={l.to} end={l.end} className="dropdown-item d-flex align-items-center gap-2">
-                <i aria-hidden="true" className={`bi ${l.icon}`} />
-                {l.label}
-                {l.badgeKey && <CountBadge count={badges[l.badgeKey]} variant={l.badgeVariant || 'danger'} className="ms-auto" />}
-              </NavLink>
-            </li>
-          ),
+      <AnimatePresence>
+        {open && (
+          <motion.ul className={`dropdown-menu dropdown-menu-end d-block ${styles.menu}`} {...dropdownPop}>
+            {item.items.map((l, i) =>
+              l.divider ? (
+                <li key={`d-${i}`}>
+                  <hr className="dropdown-divider" />
+                </li>
+              ) : (
+                <li key={l.to}>
+                  <NavLink to={l.to} end={l.end} className="dropdown-item d-flex align-items-center gap-2">
+                    <i aria-hidden="true" className={`bi ${l.icon}`} />
+                    {l.label}
+                    {l.badgeKey && <CountBadge count={badges[l.badgeKey]} variant={l.badgeVariant || 'danger'} className="ms-auto" />}
+                  </NavLink>
+                </li>
+              ),
+            )}
+          </motion.ul>
         )}
-      </ul>
+      </AnimatePresence>
     </li>
   );
 }
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
-  const [expanded, setExpanded] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
-  const userRef = useRef(null);
+  const userRef = useDismissable(userOpen, setUserOpen);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    setExpanded(false);
+    setDrawerOpen(false);
     setUserOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!userOpen) return undefined;
-    const onDoc = (e) => {
-      if (userRef.current && !userRef.current.contains(e.target)) setUserOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [userOpen]);
-
   const menu = buildMenu(user?.role);
   const badges = useOpsBadges(isAuthenticated ? user?.role : null);
+  const homePath = isAuthenticated ? homePathForRole(user?.role) : '/';
 
   const doLogout = () => {
+    setDrawerOpen(false);
     logout();
     navigate('/');
   };
 
-  const initials = (user?.fullName || user?.email || '?')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-    .toLocaleUpperCase('tr-TR');
-
   return (
-    <nav className="navbar navbar-expand-xl navbar-dark app-navbar sticky-top">
+    <nav className={`navbar navbar-expand-xl navbar-dark app-navbar sticky-top ${styles.glass}`}>
       <div className="container-fluid px-3 px-lg-4">
-        <Link className="navbar-brand d-flex align-items-center gap-2" to={isAuthenticated ? homePathForRole(user?.role) : '/'}>
+        <Link className="navbar-brand d-flex align-items-center gap-2" to={homePath}>
           <span className="brand-logo">
             <i aria-hidden="true" className="bi bi-p-square-fill" />
           </span>
@@ -263,76 +213,90 @@ export default function Navbar() {
           </span>
         </Link>
 
+        {/* Dar ekran: menü sağdan kayan çekmecede açılır */}
         <button
-          className="navbar-toggler"
+          className={`navbar-toggler ${styles.toggler}`}
           type="button"
-          aria-controls="mainNav"
-          aria-expanded={expanded}
-          aria-label="Menüyü aç/kapat"
-          onClick={() => setExpanded((e) => !e)}
+          aria-controls="mobile-nav"
+          aria-expanded={drawerOpen}
+          aria-label="Menüyü aç"
+          onClick={() => setDrawerOpen(true)}
         >
-          <span className="navbar-toggler-icon" />
+          <Menu size={22} strokeWidth={2} aria-hidden="true" />
+          <CountBadge count={badges.violations + badges.permits + badges.subscriptions} className={styles.togglerBadge} />
         </button>
 
-        <div className={`collapse navbar-collapse ${expanded ? 'show' : ''}`} id="mainNav">
-          <ul className="navbar-nav me-auto mb-2 mb-xl-0">
-            {menu.map((item) =>
-              item.dropdown ? (
-                <NavDropdown key={item.label} item={item} pathname={location.pathname} badges={badges} />
-              ) : (
-                <li className="nav-item" key={item.to}>
-                  <NavLink to={item.to} end={item.end} className="nav-link">
-                    <i aria-hidden="true" className={`bi ${item.icon} me-1`} />
-                    {item.label}
-                    {item.badgeKey && <CountBadge count={badges[item.badgeKey]} variant={item.badgeVariant || 'danger'} className="ms-1" />}
-                  </NavLink>
-                </li>
-              ),
-            )}
-          </ul>
+        {/* Geniş ekran: satır içi menü (dar ekranda Bootstrap collapse kapalı kalır) */}
+        <div className="collapse navbar-collapse" id="mainNav">
+          <LayoutGroup id="topnav">
+            <ul className="navbar-nav me-auto mb-2 mb-xl-0">
+              {menu.map((item) =>
+                item.dropdown ? (
+                  <NavDropdown key={item.label} item={item} pathname={location.pathname} badges={badges} />
+                ) : (
+                  <li className="nav-item" key={item.to}>
+                    <NavLink to={item.to} end={item.end} className="nav-link">
+                      {({ isActive }) => (
+                        <>
+                          <i aria-hidden="true" className={`bi ${item.icon} me-1`} />
+                          {item.label}
+                          {item.badgeKey && <CountBadge count={badges[item.badgeKey]} variant={item.badgeVariant || 'danger'} className="ms-1" />}
+                          {isActive && <ActiveIndicator />}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ),
+              )}
+            </ul>
+          </LayoutGroup>
 
           <LotSelector variant="navbar" className="me-xl-3 mb-2 mb-xl-0" />
           <ThemeToggle className="me-xl-3 mb-2 mb-xl-0" />
 
           {isAuthenticated ? (
-            <div className={`dropdown user-menu ${userOpen ? 'show' : ''}`} ref={userRef}>
+            <div className="dropdown user-menu" ref={userRef}>
               <button
                 type="button"
                 className="btn btn-link nav-link d-flex align-items-center gap-2 text-white text-decoration-none px-0"
                 onClick={() => setUserOpen((o) => !o)}
                 aria-expanded={userOpen}
               >
-                <span className="avatar-circle">{initials}</span>
+                <span className="avatar-circle">{userInitials(user)}</span>
                 <span className="d-flex flex-column text-start lh-sm">
                   <span className="fw-semibold small">{user?.fullName || user?.email}</span>
                   <span className="user-role">{roleLabel(user?.role)}</span>
                 </span>
                 <i aria-hidden="true" className="bi bi-chevron-down small" />
               </button>
-              <ul className={`dropdown-menu dropdown-menu-end shadow ${userOpen ? 'show' : ''}`}>
-                <li className="px-3 py-2 small text-secondary">{user?.email}</li>
-                <li>
-                  <Link className="dropdown-item" to={homePathForRole(user?.role)}>
-                    <i aria-hidden="true" className="bi bi-speedometer2 me-2" />
-                    Panelim
-                  </Link>
-                </li>
-                <li>
-                  <Link className="dropdown-item" to="/kvkk">
-                    <i aria-hidden="true" className="bi bi-shield-check me-2" />
-                    KVKK Aydınlatma Metni
-                  </Link>
-                </li>
-                <li>
-                  <hr className="dropdown-divider" />
-                </li>
-                <li>
-                  <button type="button" className="dropdown-item text-danger" onClick={doLogout}>
-                    <i aria-hidden="true" className="bi bi-box-arrow-right me-2" />
-                    Çıkış Yap
-                  </button>
-                </li>
-              </ul>
+              <AnimatePresence>
+                {userOpen && (
+                  <motion.ul className={`dropdown-menu dropdown-menu-end d-block ${styles.menu}`} {...dropdownPop}>
+                    <li className="px-3 py-2 small text-secondary">{user?.email}</li>
+                    <li>
+                      <Link className="dropdown-item" to={homePathForRole(user?.role)}>
+                        <i aria-hidden="true" className="bi bi-speedometer2 me-2" />
+                        Panelim
+                      </Link>
+                    </li>
+                    <li>
+                      <Link className="dropdown-item" to="/kvkk">
+                        <i aria-hidden="true" className="bi bi-shield-check me-2" />
+                        KVKK Aydınlatma Metni
+                      </Link>
+                    </li>
+                    <li>
+                      <hr className="dropdown-divider" />
+                    </li>
+                    <li>
+                      <button type="button" className="dropdown-item text-danger" onClick={doLogout}>
+                        <i aria-hidden="true" className="bi bi-box-arrow-right me-2" />
+                        Çıkış Yap
+                      </button>
+                    </li>
+                  </motion.ul>
+                )}
+              </AnimatePresence>
             </div>
           ) : (
             <div className="d-flex gap-2">
@@ -348,6 +312,17 @@ export default function Navbar() {
           )}
         </div>
       </div>
+
+      <MobileDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        menu={menu}
+        badges={badges}
+        user={user}
+        isAuthenticated={isAuthenticated}
+        homePath={homePath}
+        onLogout={doLogout}
+      />
     </nav>
   );
 }

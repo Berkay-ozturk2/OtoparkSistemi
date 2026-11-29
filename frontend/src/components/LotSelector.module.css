@@ -1,0 +1,30 @@
+/* Otopark seçici açılır listesi: cam panel, yaylı açılış (utils/motion.js → dropdownPop) */
+.menu {
+  transform-origin: top left;
+  margin-top: var(--ap-space-1);
+  padding: var(--ap-space-1);
+  background: var(--ap-glass-bg-strong);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  border: 1px solid var(--ap-glass-border);
+  border-radius: var(--ap-radius-lg);
+  box-shadow: var(--ap-glass-shadow), var(--ap-glass-highlight);
+}
+
+/* Navbar içindeki menü kuralıyla aynı özgüllükte, ondan sonra yüklenir */
+:global(.app-navbar) .menu {
+  border: 1px solid var(--ap-glass-border);
+  border-radius: var(--ap-radius-lg);
+}
+
+.alignEnd {
+  transform-origin: top right;
+}
+
+.menu :global(.dropdown-item) {
+  border-radius: var(--ap-radius-sm);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu { background: var(--ap-glass-fallback); }
+}

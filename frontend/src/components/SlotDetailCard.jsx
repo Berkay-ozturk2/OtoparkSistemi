@@ -3,8 +3,13 @@ import { assignSlot, checkPermit, getActiveSessions, getSlotDetail, unassignSlot
 import { normalizePlate, formatPlate } from '../utils/plate';
 import { formatDateTime, formatDuration, minutesSince } from '../utils/format';
 import { STATE_LABEL, isDisabledSlot, slotState } from './ParkingMap';
+import { AnimatePresence, motion } from 'motion/react';
 import PlateBadge from './PlateBadge';
 import { useToast } from './Toast';
+import { crossFade, drawerSlide } from '../utils/motion';
+import styles from './SlotDetailCard.module.css';
+
+const inspectorSlide = drawerSlide('right');
 
 export const DISABLED_RULE_TITLE = 'Normal araç engelli park yerine atanamaz';
 
@@ -144,9 +149,19 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
   const entry = assigned ? detail.entryTime : null;
 
   return (
-    <section className="card slot-detail-card shadow" aria-label={`${slot.code} park yeri ayrıntısı`}>
-      <div className="card-header d-flex align-items-center gap-2 py-2">
-        <strong className="fs-5">{slot.code}</strong>
+    <motion.section
+      className={styles.inspector}
+      aria-label={`${slot.code} park yeri ayrıntısı`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      {...inspectorSlide}
+    >
+      <div className={styles.head}>
+        <strong className={styles.code}>{slot.code}</strong>
         <span className={`badge pm-tip-state pm-tip-${st}`}>{STATE_LABEL[st]}</span>
         {dis && (
           <span className="badge badge-disabled">
@@ -156,7 +171,8 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
         {slot.hasViolation && <span className="badge text-bg-danger">İhlal</span>}
         <button type="button" ref={closeRef} className="btn-close ms-auto" aria-label="Kapat" onClick={onClose} />
       </div>
-      <div className="card-body py-2 small">
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={slot.code} className={styles.scroll} {...crossFade}>
         <dl className="slot-detail-dl mb-2">
           <dt>Durum</dt>
           <dd>{STATE_LABEL[st]}</dd>
@@ -273,7 +289,8 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
             )}
           </div>
         )}
-      </div>
-    </section>
+      </motion.div>
+      </AnimatePresence>
+    </motion.section>
   );
 }

@@ -1,0 +1,56 @@
+/* Özet kartı mikro etkileşimleri ve Bento "hero" karosu */
+.card {
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--ap-dur-2) var(--ap-ease-out);
+}
+
+/* Köşede ince vurgu: tema token'ından, iki modda */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 100% 0%, rgba(var(--ap-accent-rgb), 0.07), transparent 60%);
+  opacity: 0;
+  transition: opacity var(--ap-dur-3) var(--ap-ease);
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.interactive:hover {
+  transform: translateY(-2px);
+}
+
+.interactive:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.hero {
+  min-height: 100%;
+}
+
+.heroBody {
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--ap-space-6);
+}
+
+.heroValue {
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.4rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card::before {
+    transition: none;
+  }
+  .interactive:hover,
+  .interactive:active {
+    transform: none;
+  }
+}

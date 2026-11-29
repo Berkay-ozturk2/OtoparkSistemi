@@ -1,5 +1,8 @@
 import Modal from './Modal';
 
+/** Onay düğmesinin rengi başlık simgesine de yansır (silme → kırmızı rozet) */
+const TONES = ['danger', 'warning', 'success', 'info'];
+
 /** Onay penceresi */
 export default function ConfirmModal({
   show,
@@ -19,6 +22,7 @@ export default function ConfirmModal({
       show={show}
       title={title}
       icon={icon}
+      tone={TONES.includes(variant) ? variant : 'primary'}
       onClose={busy ? undefined : onCancel}
       staticBackdrop={busy}
       footer={

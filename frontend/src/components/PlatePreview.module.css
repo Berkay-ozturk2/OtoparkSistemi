@@ -1,0 +1,23 @@
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2) var(--ap-space-3);
+  margin-top: var(--ap-space-3);
+  min-height: 3rem;
+}
+
+.plate {
+  display: inline-flex;
+  transform-origin: left center;
+}
+
+.status {
+  font-size: var(--ap-text-sm);
+  color: var(--ap-text-muted);
+}
+
+.ok {
+  color: var(--ap-success);
+  font-weight: var(--ap-weight-semibold);
+}

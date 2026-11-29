@@ -1,0 +1,17 @@
+/* Kroki gövdesi: harita tam genişlik; park yeri paneli haritanın üstünde sağdan kayar */
+.body {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ap-radius-lg);
+}
+
+.map {
+  min-width: 0;
+}
+
+/* Panel açıkken kısa haritalarda içerik sığsın */
+@media (min-width: 768px) {
+  .hasDetail {
+    min-height: 26rem;
+  }
+}

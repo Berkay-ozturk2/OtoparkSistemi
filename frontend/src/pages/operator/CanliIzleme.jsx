@@ -8,17 +8,19 @@ import ViolationResolveModal from '../../components/ViolationResolveModal';
 import { useLot } from '../../lot/LotContext';
 import { isSoundOn, playAlert, setSoundOn as storeSound } from '../../utils/sound';
 import ParkingView from '../../components/ParkingView';
-import { DUR, EASE, dur, gsap } from '../../utils/motion';
+import { AnimatePresence } from 'motion/react';
 import AnimatedNumber from '../../components/AnimatedNumber';
 import StatCard from '../../components/StatCard';
 import LiveBadge from '../../components/LiveBadge';
 import BarrierIndicator from '../../components/BarrierIndicator';
-import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
-import Loading from '../../components/Loading';
+import { SkeletonMap } from '../../components/Skeleton';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
-import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel, slotTypeLabel, timeAgo } from '../../utils/format';
+import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
+import LiveEventItem from '../../components/operator/LiveEventItem';
+import ViolationItem from '../../components/operator/ViolationItem';
+import { gateLabel, slotTypeLabel } from '../../utils/format';
 
 const BARRIER_OPEN_MS = 8000;
 const MAX_EVENTS = 60;
@@ -63,17 +65,7 @@ export default function CanliIzleme() {
 
   const closeTimers = useRef({});
   const screenRef = useRef(null);
-  const feedRef = useRef(null);
-  const topKey = events[0]?._new ? events[0]._key : null;
-
-  // Yeni plaka okuması: kart yukarıdan kısa ve yumuşak belirir (azaltılmış harekette anında)
-  useEffect(() => {
-    if (!topKey || !feedRef.current) return undefined;
-    const el = feedRef.current.querySelector(`[data-ev-key="${CSS.escape(topKey)}"]`);
-    if (!el) return undefined;
-    const tween = gsap.fromTo(el, { autoAlpha: 0, y: -10, scale: 0.98 }, { autoAlpha: 1, y: 0, scale: 1, duration: dur(DUR.ui), ease: EASE.out, clearProps: 'transform,visibility' });
-    return () => tween.progress(1).kill();
-  }, [topKey]);
+  // Yeni plaka okuması / ihlal: LiveEventItem ve ViolationItem layout animasyonuyla girer ve kısa süre vurgulanır
 
   // Ses ayarı (yerel depoda); kapalıyken playAlert sessiz kalır
   const beep = useCallback((decision) => playAlert(decision), []);
@@ -260,18 +252,18 @@ export default function CanliIzleme() {
 
       <ErrorAlert error={error} onRetry={reload} className="mb-3" />
 
-      {/* Özet kartları */}
-      <div className="row g-3 mb-3">
-        <div className="col-6 col-md-4 col-xl">
+      {/* Bento: özet karoları + kroki + yan sütun (ihlal, bariyer, olay akışı) */}
+      <BentoGrid dense stagger={0.04}>
+        <BentoCell span={6} md={4} xl={2}>
           <StatCard icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} variant="success" size="lg" loading={loading} />
-        </div>
-        <div className="col-6 col-md-4 col-xl">
+        </BentoCell>
+        <BentoCell span={6} md={4} xl={2}>
           <StatCard icon="bi-car-front-fill" label="Dolu" value={summary?.occupied ?? '—'} variant="danger" size="lg" loading={loading} />
-        </div>
-        <div className="col-6 col-md-4 col-xl">
+        </BentoCell>
+        <BentoCell span={6} md={4} xl={2}>
           <StatCard icon="bi-bookmark-star" label="Rezerve" value={summary?.reserved ?? '—'} variant="warning" size="lg" loading={loading} />
-        </div>
-        <div className="col-6 col-md-4 col-xl">
+        </BentoCell>
+        <BentoCell span={6} md={4} xl={2}>
           <StatCard
             icon="bi-person-wheelchair"
             label="Engelli boş"
@@ -281,8 +273,8 @@ export default function CanliIzleme() {
             size="lg"
             loading={loading}
           />
-        </div>
-        <div className="col-6 col-md-6 col-xl">
+        </BentoCell>
+        <BentoCell span={6} md={4} xl={2}>
           <StatCard
             icon="bi-pie-chart"
             label="Doluluk"
@@ -292,9 +284,9 @@ export default function CanliIzleme() {
             size="lg"
             loading={loading}
           />
-        </div>
-        <div className="col-12 col-md-6 col-xl">
-          <Link to="/operator/onay-kuyrugu" className="text-decoration-none">
+        </BentoCell>
+        <BentoCell span={6} md={4} xl={2}>
+          <Link to="/operator/onay-kuyrugu" className="text-decoration-none d-block h-100">
             <StatCard
               icon="bi-ui-checks"
               label="Onay bekleyen"
@@ -307,243 +299,172 @@ export default function CanliIzleme() {
               sub="Düşük güvenli plaka okumaları"
               variant={pendingCount > 0 ? 'warning' : 'secondary'}
               size="lg"
-              className="card-hover"
+              interactive
             />
           </Link>
-        </div>
-      </div>
+        </BentoCell>
 
-      <div className="row g-3">
-        {/* Kroki */}
-        <div className="col-xl-8">
-          <div className="card h-100">
-            <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <span>
-                <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
-                Otopark Krokisi
-              </span>
-              <span className="small text-secondary fw-normal">
-                {recommendation ? (
-                  <>
-                    Önerilen: <strong className="text-accent">{recommendation.zoneCode}</strong> ({recommendation.freeSlots} boş) ·{' '}
-                  </>
-                ) : null}
-                Cebe tıklayın: ayrıntı, araç atama, durum düzeltme
-              </span>
-            </div>
-            <div className="card-body">
-              {loading ? (
-                <Loading text="Kroki yükleniyor…" />
-              ) : (
-                <ParkingView
-                  lot={lot}
-                  lotCode={lotCode}
-                  slots={slots}
-                  zones={zones}
-                  recommendedZone={recommendation?.zoneCode}
-                  highlightSlot={recommendation?.slotCode}
-                  violationSlots={violationCodes}
-                  canManage
-                  onOverride={setSlotToEdit}
-                  onSlotsPatched={(code, patch) => setSlots((list) => list.map((s) => (s.code === code ? { ...s, ...patch } : s)))}
-                />
-              )}
+        {/* Kroki: geniş ve üç satır boyunca */}
+        <BentoCell span={12} xl={8} rowsXl={3} className="card">
+          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+              <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
+              Otopark Krokisi
+            </span>
+            <span className="small text-secondary fw-normal">
+              {recommendation ? (
+                <>
+                  Önerilen: <strong className="text-accent">{recommendation.zoneCode}</strong> ({recommendation.freeSlots} boş) ·{' '}
+                </>
+              ) : null}
+              Cebe tıklayın: ayrıntı, araç atama, durum düzeltme
+            </span>
+          </div>
+          <div className="card-body">
+            {loading ? (
+              <SkeletonMap label="Kroki yükleniyor…" />
+            ) : (
+              <ParkingView
+                lot={lot}
+                lotCode={lotCode}
+                slots={slots}
+                zones={zones}
+                recommendedZone={recommendation?.zoneCode}
+                highlightSlot={recommendation?.slotCode}
+                violationSlots={violationCodes}
+                canManage
+                onOverride={setSlotToEdit}
+                onSlotsPatched={(code, patch) => setSlots((list) => list.map((s) => (s.code === code ? { ...s, ...patch } : s)))}
+              />
+            )}
 
-              <div className="row g-2 mt-2">
-                {zones.map((z) => (
-                  <div className="col-sm-6 col-lg-4" key={z.code}>
-                    <div className="border rounded-3 px-3 py-2 d-flex justify-content-between align-items-center">
-                      <span className="fw-semibold">
-                        <span className="badge text-bg-primary me-2">{z.code}</span>
-                        <span className="small">{z.name}</span>
-                      </span>
-                      <span className="fw-bold text-nowrap">
-                        {z.freeSlots}
-                        <span className="text-secondary fw-normal small">/{z.totalSlots}</span>
-                        {z.disabledTotal > 0 && (
-                          <span className="badge badge-disabled-soft ms-1" title="Boş engelli yeri">
-                            <span aria-hidden="true">♿</span> {z.disabledFree ?? 0}
-                          </span>
-                        )}
-                      </span>
-                    </div>
+            <div className="row g-2 mt-2">
+              {zones.map((z) => (
+                <div className="col-sm-6 col-lg-4" key={z.code}>
+                  <div className="border rounded-3 px-3 py-2 d-flex justify-content-between align-items-center">
+                    <span className="fw-semibold">
+                      <span className="badge text-bg-primary me-2">{z.code}</span>
+                      <span className="small">{z.name}</span>
+                    </span>
+                    <span className="fw-bold text-nowrap">
+                      {z.freeSlots}
+                      <span className="text-secondary fw-normal small">/{z.totalSlots}</span>
+                      {z.disabledTotal > 0 && (
+                        <span className="badge badge-disabled-soft ms-1" title="Boş engelli yeri">
+                          <span aria-hidden="true">♿</span> {z.disabledFree ?? 0}
+                        </span>
+                      )}
+                    </span>
                   </div>
-                ))}
+                </div>
+              ))}
+            </div>
+
+            {agents.length > 0 && (
+              <div className="mt-3">
+                <div className="small text-secondary fw-semibold mb-1">
+                  <i aria-hidden="true" className="bi bi-cpu me-1" />
+                  Görüntü ajanları
+                </div>
+                <div className="d-flex flex-wrap gap-2">
+                  {agents.map((a) => (
+                    <span key={a.id} className="border rounded-pill px-3 py-1 small d-inline-flex align-items-center gap-2" title={a.lastError || ''}>
+                      <span className={`badge rounded-pill text-bg-${agentStatusVariant(a.status)}`}>{a.status || '?'}</span>
+                      <strong>{a.id}</strong>
+                      {a.fps != null && <span className="text-secondary">{Number(a.fps).toFixed(1)} fps</span>}
+                      {a.lastError && <i aria-hidden="true" className="bi bi-exclamation-triangle text-danger" />}
+                    </span>
+                  ))}
+                </div>
               </div>
+            )}
+          </div>
+        </BentoCell>
 
-              {agents.length > 0 && (
-                <div className="mt-3">
-                  <div className="small text-secondary fw-semibold mb-1">
-                    <i aria-hidden="true" className="bi bi-cpu me-1" />
-                    Görüntü ajanları
-                  </div>
-                  <div className="d-flex flex-wrap gap-2">
-                    {agents.map((a) => (
-                      <span key={a.id} className="border rounded-pill px-3 py-1 small d-inline-flex align-items-center gap-2" title={a.lastError || ''}>
-                        <span className={`badge rounded-pill text-bg-${agentStatusVariant(a.status)}`}>{a.status || '?'}</span>
-                        <strong>{a.id}</strong>
-                        {a.fps != null && <span className="text-secondary">{Number(a.fps).toFixed(1)} fps</span>}
-                        {a.lastError && <i aria-hidden="true" className="bi bi-exclamation-triangle text-danger" />}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+        {/* İhlaller */}
+        <BentoCell span={12} md={6} xl={4} className={`card ${violations.length ? 'border-danger' : ''}`}>
+          <div className={`card-header d-flex justify-content-between align-items-center ${violations.length ? 'bg-danger-subtle' : ''}`}>
+            <span>
+              <i aria-hidden="true" className={`bi bi-exclamation-diamond me-2 ${violations.length ? 'text-danger' : 'text-accent'}`} />
+              Engelli Yeri İhlalleri
+              {violations.length > 0 && <span className="badge rounded-pill text-bg-danger ms-2 pulse-badge">{violations.length}</span>}
+            </span>
+            <Link to="/operator/ihlaller" className="btn btn-sm btn-light">
+              Tümü
+            </Link>
+          </div>
+          <div className="card-body py-2" style={{ maxHeight: 260, overflowY: 'auto' }} role="log" aria-live="assertive" aria-relevant="additions" aria-label="Açık ihlaller">
+            {violations.length === 0 && (
+              <div className="text-secondary small py-2 text-center">
+                <i aria-hidden="true" className="bi bi-shield-check text-success me-1" />
+                Bu otoparkta açık ihlal yok.
+              </div>
+            )}
+            <AnimatePresence initial={false}>
+              {violations.map((v) => (
+                <ViolationItem
+                  key={v.id}
+                  violation={v}
+                  isNew={!!v._new}
+                  onResolve={(x) => {
+                    setResolveAs('Resolved');
+                    setViolationToResolve(x);
+                  }}
+                  onFalseAlarm={(x) => {
+                    setResolveAs('FalseAlarm');
+                    setViolationToResolve(x);
+                  }}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        </BentoCell>
+
+        {/* Bariyerler */}
+        <BentoCell span={6} md={3} xl={2}>
+          <BarrierIndicator gate="Entry" open={barriers.Entry.open} event={barriers.Entry.event} size="lg" />
+        </BentoCell>
+        <BentoCell span={6} md={3} xl={2}>
+          <BarrierIndicator gate="Exit" open={barriers.Exit.open} event={barriers.Exit.event} size="lg" />
+        </BentoCell>
+
+        {/* Olay akışı */}
+        <BentoCell span={12} xl={4} className="card">
+          <div className="card-header d-flex justify-content-between align-items-center">
+            <span>
+              <i aria-hidden="true" className="bi bi-activity me-2 text-accent" />
+              Son Geçiş Olayları
+              {newBadge > 0 && (
+                <button type="button" className="badge rounded-pill text-bg-danger ms-2 border-0" onClick={() => setNewBadge(0)} title="Okundu say">
+                  {newBadge} yeni
+                </button>
               )}
-            </div>
+            </span>
+            <Link to="/operator/manuel-gecis" className="btn btn-sm btn-light">
+              <i aria-hidden="true" className="bi bi-sign-turn-right me-1" />
+              Manuel
+            </Link>
           </div>
-        </div>
-
-        {/* İhlaller + bariyerler + olay akışı */}
-        <div className="col-xl-4 d-flex flex-column gap-3">
-          <div className={`card ${violations.length ? 'border-danger' : ''}`}>
-            <div className={`card-header d-flex justify-content-between align-items-center ${violations.length ? 'bg-danger-subtle' : ''}`}>
-              <span>
-                <i aria-hidden="true" className={`bi bi-exclamation-diamond me-2 ${violations.length ? 'text-danger' : 'text-accent'}`} />
-                Engelli Yeri İhlalleri
-                {violations.length > 0 && <span className="badge rounded-pill text-bg-danger ms-2 pulse-badge">{violations.length}</span>}
-              </span>
-              <Link to="/operator/ihlaller" className="btn btn-sm btn-light">
-                Tümü
-              </Link>
-            </div>
-            <div className="card-body py-2" style={{ maxHeight: 260, overflowY: 'auto' }}>
-              {violations.length === 0 ? (
-                <div className="text-secondary small py-2 text-center">
-                  <i aria-hidden="true" className="bi bi-shield-check text-success me-1" />
-                  Bu otoparkta açık ihlal yok.
-                </div>
-              ) : (
-                violations.map((v) => (
-                  <div key={v.id} className={`event-item violation-item ${v._new ? 'violation-new' : ''}`}>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <span className="badge badge-disabled">
-                        <span aria-hidden="true">♿</span> {v.slotCode}
-                      </span>
-                      {v.zoneCode && <span className="small text-secondary">{v.zoneCode} bölgesi</span>}
-                      <span className="ms-auto small text-secondary" title={formatDateTime(v.detectedAt)}>
-                        {timeAgo(v.detectedAt)}
-                      </span>
-                    </div>
-                    <div className="d-flex gap-2 mt-2">
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-success"
-                        onClick={() => {
-                          setResolveAs('Resolved');
-                          setViolationToResolve(v);
-                        }}
-                      >
-                        <i aria-hidden="true" className="bi bi-check2 me-1" />
-                        Çözüldü
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline-secondary"
-                        onClick={() => {
-                          setResolveAs('FalseAlarm');
-                          setViolationToResolve(v);
-                        }}
-                      >
-                        <i aria-hidden="true" className="bi bi-bell-slash me-1" />
-                        Yanlış alarm
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
+          <div className="card-body event-feed" role="log" aria-live="polite" aria-relevant="additions" aria-label="Son geçiş olayları" onMouseEnter={() => setNewBadge(0)}>
+            <ErrorAlert error={eventsError} onRetry={loadSide} />
+            {events.length === 0 && !eventsError && (
+              <div className="text-center text-secondary py-4">
+                <i aria-hidden="true" className="bi bi-hourglass d-block fs-2 mb-2" />
+                Henüz geçiş olayı yok. Kameralar plaka okudukça burada görünecek.
+              </div>
+            )}
+            <AnimatePresence initial={false}>
+              {events.map((ev) => (
+                <LiveEventItem key={ev._key || ev.id} ev={ev} isNew={!!ev._new} />
+              ))}
+            </AnimatePresence>
           </div>
+        </BentoCell>
 
-          <div className="row g-3">
-            <div className="col-6 col-xl-6">
-              <BarrierIndicator gate="Entry" open={barriers.Entry.open} event={barriers.Entry.event} size="lg" />
-            </div>
-            <div className="col-6 col-xl-6">
-              <BarrierIndicator gate="Exit" open={barriers.Exit.open} event={barriers.Exit.event} size="lg" />
-            </div>
-          </div>
-
-          <div className="card flex-grow-1">
-            <div className="card-header d-flex justify-content-between align-items-center">
-              <span>
-                <i aria-hidden="true" className="bi bi-activity me-2 text-accent" />
-                Son Geçiş Olayları
-                {newBadge > 0 && (
-                  <button type="button" className="badge rounded-pill text-bg-danger ms-2 border-0" onClick={() => setNewBadge(0)} title="Okundu say">
-                    {newBadge} yeni
-                  </button>
-                )}
-              </span>
-              <Link to="/operator/manuel-gecis" className="btn btn-sm btn-light">
-                <i aria-hidden="true" className="bi bi-sign-turn-right me-1" />
-                Manuel
-              </Link>
-            </div>
-            <div className="card-body event-feed" ref={feedRef} role="log" aria-live="polite" aria-relevant="additions" aria-label="Son geçiş olayları" onMouseEnter={() => setNewBadge(0)}>
-              <ErrorAlert error={eventsError} onRetry={loadSide} />
-              {events.length === 0 && !eventsError && (
-                <div className="text-center text-secondary py-4">
-                  <i aria-hidden="true" className="bi bi-hourglass d-block fs-2 mb-2" />
-                  Henüz geçiş olayı yok. Kameralar plaka okudukça burada görünecek.
-                </div>
-              )}
-              {events.map((ev) => {
-                const info = decisionInfo(ev.decision);
-                return (
-                  <div key={ev._key || ev.id} data-ev-key={ev._key || undefined} className={`event-item ev-${ev.decision} ${ev._new ? 'ev-new' : ''}`}>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <span className={`badge text-bg-${ev.gate === 'Exit' ? 'dark' : 'primary'}`}>
-                        <i aria-hidden="true" className={`bi ${ev.gate === 'Exit' ? 'bi-box-arrow-right' : 'bi-box-arrow-in-right'} me-1`} />
-                        {gateLabel(ev.gate)}
-                      </span>
-                      <PlateBadge plate={ev.plate} size="sm" />
-                      <span className={`badge text-bg-${info.variant}`}>
-                        <i aria-hidden="true" className={`bi ${info.icon} me-1`} />
-                        {info.label}
-                      </span>
-                      {ev.isManual && <span className="badge text-bg-light border">Manuel</span>}
-                      {ev.isDisabledPermit && (
-                        <span className="badge badge-disabled" title="Engelli izinli araç">
-                          <span aria-hidden="true">♿</span> İzinli
-                        </span>
-                      )}
-                      <span className="ms-auto small text-secondary text-nowrap" title={formatTime(ev.createdAt, true)}>
-                        {timeAgo(ev.createdAt)}
-                      </span>
-                    </div>
-                    <div className="small mt-1 d-flex flex-wrap gap-2 text-secondary">
-                      {ev.message && <span className="text-body">{ev.message}</span>}
-                      {ev.suggestedZone && (
-                        <span>
-                          · Önerilen bölge: <strong className="text-accent">{ev.suggestedZone}</strong>
-                        </span>
-                      )}
-                      {ev.suggestedSlot && (
-                        <span>
-                          · Cep: <strong>{ev.suggestedSlot}</strong>
-                        </span>
-                      )}
-                      {ev.confidence != null && <span>· Güven: {formatPercent(ev.confidence)}</span>}
-                      {ev.cameraId && <span>· {ev.cameraId}</span>}
-                    </div>
-                    {ev.decision === 'PendingReview' && (
-                      <Link to="/operator/onay-kuyrugu" className="small">
-                        Onay kuyruğuna git →
-                      </Link>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="row g-3 mt-0">
-        <div className="col-lg-6 col-xl-4 ms-auto">
+        <BentoCell span={12} md={6} xl={4}>
           <PermitCheckBox compact />
-        </div>
-      </div>
+        </BentoCell>
+      </BentoGrid>
 
       <ViolationResolveModal
         violation={violationToResolve}

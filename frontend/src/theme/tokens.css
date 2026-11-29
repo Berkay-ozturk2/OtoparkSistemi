@@ -51,22 +51,54 @@
   --ap-space-8: 2rem;
   --ap-space-10: 2.5rem;
   --ap-space-12: 3rem;
+  --ap-space-7: 1.75rem;
+  --ap-space-14: 3.5rem;
+  --ap-space-16: 4rem;
+  --ap-space-20: 5rem;
 
-  /* Köşe yuvarlaklığı */
-  --ap-radius-xs: 0.375rem;
-  --ap-radius-sm: 0.5rem;
-  --ap-radius-md: 0.75rem;
-  --ap-radius-lg: 1rem;
-  --ap-radius-xl: 1.25rem;
+  /* Akışkan boşluklar (ekran genişliğiyle ölçeklenir; sayfa/bölüm ritmi) */
+  --ap-gutter: clamp(1rem, 0.6rem + 1.6vw, 2rem);         /* sayfa kenar boşluğu */
+  --ap-stack-sm: clamp(0.75rem, 0.6rem + 0.5vw, 1rem);     /* kart içi bloklar */
+  --ap-stack-md: clamp(1rem, 0.75rem + 1vw, 1.5rem);       /* kartlar arası */
+  --ap-stack-lg: clamp(1.5rem, 1rem + 2vw, 3rem);          /* bölümler arası */
+  --ap-section: clamp(2.5rem, 1.5rem + 4vw, 5rem);         /* vitrin / büyük bölümler */
+
+  /* Köşe yuvarlaklığı (yüzey büyüdükçe köşe büyür; iç içe öğede iç = dış − boşluk) */
+  --ap-radius-xs: 0.375rem;   /* rozet, etiket */
+  --ap-radius-sm: 0.5rem;     /* düğme, form alanı */
+  --ap-radius-md: 0.75rem;    /* küçük kart, açılır menü */
+  --ap-radius-lg: 1rem;       /* kart */
+  --ap-radius-xl: 1.25rem;    /* büyük panel, modal */
+  --ap-radius-2xl: 1.75rem;   /* vitrin, çekmece */
   --ap-radius-pill: 999px;
   --ap-radius: var(--ap-radius-lg); /* kart varsayılanı */
 
-  /* Hareket */
+  /* Hareket — CSS geçişleri. JS (motion.js) aynı değerleri saniye olarak kullanır:
+     dur-1 = DUR.micro, dur-2 = DUR.ui, dur-3 = DUR.color, dur-4 = DUR.page, dur-5 = DUR.slow */
   --ap-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ap-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ap-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ap-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);       /* giriş: hızlı başla, yumuşak dur */
+  --ap-ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);        /* çıkış: hızlanarak ayrıl */
   --ap-dur-1: 0.15s;
   --ap-dur-2: 0.25s;
   --ap-dur-3: 0.45s;
+  --ap-dur-4: 0.35s;
+  --ap-dur-5: 0.6s;
+  --ap-transition-colors: color var(--ap-dur-2) var(--ap-ease), background-color var(--ap-dur-2) var(--ap-ease),
+    border-color var(--ap-dur-2) var(--ap-ease);
+  --ap-transition-lift: transform var(--ap-dur-2) var(--ap-ease-out), opacity var(--ap-dur-2) var(--ap-ease-out);
+
+  /* Cam yüzey bulanıklığı (moddan bağımsız) */
+  --ap-glass-blur: 14px;
+  --ap-glass-blur-strong: 24px;
+  --ap-glass-saturate: 160%;
+
+  /* Katman sırası */
+  --ap-z-sticky: 1020;
+  --ap-z-drawer: 1045;
+  --ap-z-modal: 1055;
+  --ap-z-toast: 1090;
 
   /* Moddan bağımsız sabitler */
   --ap-white: #ffffff;
@@ -94,6 +126,32 @@
   --ap-surface-2: #f8f7f5;      /* kart içi bölmeler, tablo başlıkları */
   --ap-surface-3: #eeece9;      /* boş durum zemini, pasif alanlar */
   --ap-surface-inverse: #121110; /* kamera karesi, plaka kırpıntısı */
+
+  /* Yüzey katmanları (zemin → 1 → 2 → 3, her adım bir kademe yükselir).
+     surface-1 = kart, surface-2 = kart içi bölme, surface-3 = pasif/boş alan,
+     surface-raised = açılır menü/modal gibi zeminden ayrılan yüzey. */
+  --ap-surface-1: var(--ap-surface);
+  --ap-surface-raised: #ffffff;
+  --ap-surface-hover: #f1efec;    /* satır/öğe üzerine gelme */
+  --ap-surface-pressed: #e9e6e2;
+
+  /* İnce kenarlıklar (yarı saydam: her yüzey katmanında aynı ince çizgi) */
+  --ap-hairline: rgba(23, 22, 21, 0.08);
+  --ap-hairline-strong: rgba(23, 22, 21, 0.14);
+  --ap-hairline-inverse: rgba(255, 255, 255, 0.1);  /* koyu komuta yüzeyleri üzerinde */
+  --ap-focus-ring: 0 0 0 3px rgba(184, 74, 8, 0.35);
+
+  /* Cam yüzeyler (backdrop-filter destekli; desteklenmezse --ap-glass-fallback) */
+  --ap-glass-bg: rgba(255, 255, 255, 0.72);
+  --ap-glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --ap-glass-border: rgba(255, 255, 255, 0.6);
+  --ap-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --ap-glass-shadow: 0 8px 32px -12px rgba(24, 18, 12, 0.22);
+  --ap-glass-fallback: #fbfaf8;
+  --ap-glass-on-dark-bg: rgba(14, 13, 12, 0.82);    /* navbar, vitrin üstü cam (beyaz metin açık zeminde de okunur) */
+  --ap-glass-on-dark-border: rgba(255, 255, 255, 0.12);
+  --ap-scrim: rgba(18, 17, 16, 0.42);               /* modal/çekmece arka perdesi */
+  --ap-shimmer: rgba(255, 255, 255, 0.75);          /* iskelet parıltısı */
 
   /* Metin (beyaz yüzeyde kontrast: text 15.2, secondary 9.1, muted 5.6, subtle 3.2 — subtle yalnızca süs) */
   --ap-text: #171615;
@@ -130,6 +188,7 @@
   --ap-success: #13795b;
   --ap-success-soft: #e2f4ec;
   --ap-success-rgb: 19, 121, 91;
+  --ap-on-success: #ffffff;      /* başarı zemininde simge/metin (AA) */
   --ap-danger: #c42b3a;
   --ap-danger-soft: #fdecee;
   --ap-danger-border: #f3c1c7;
@@ -232,6 +291,27 @@
   --ap-surface-3: #23211f;
   --ap-surface-inverse: #050505;
 
+  --ap-surface-1: var(--ap-surface);
+  --ap-surface-raised: #1f1d1b;   /* koyu modda yükseklik = daha açık yüzey */
+  --ap-surface-hover: #22201e;
+  --ap-surface-pressed: #2a2826;
+
+  --ap-hairline: rgba(255, 255, 255, 0.07);
+  --ap-hairline-strong: rgba(255, 255, 255, 0.12);
+  --ap-hairline-inverse: rgba(255, 255, 255, 0.1);
+  --ap-focus-ring: 0 0 0 3px rgba(240, 122, 38, 0.4);
+
+  --ap-glass-bg: rgba(21, 20, 19, 0.66);
+  --ap-glass-bg-strong: rgba(27, 26, 25, 0.84);
+  --ap-glass-border: rgba(255, 255, 255, 0.08);
+  --ap-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --ap-glass-shadow: 0 8px 32px -12px rgba(0, 0, 0, 0.6);
+  --ap-glass-fallback: #1b1a19;
+  --ap-glass-on-dark-bg: rgba(8, 8, 8, 0.78);
+  --ap-glass-on-dark-border: rgba(255, 255, 255, 0.1);
+  --ap-scrim: rgba(0, 0, 0, 0.6);
+  --ap-shimmer: rgba(255, 255, 255, 0.06);
+
   /* Metin (surface üzerinde: text 14.1, secondary 9.6, muted 6.0, subtle 3.6) */
   --ap-text: #f0efed;
   --ap-text-secondary: #cfccc8;
@@ -263,6 +343,7 @@
   --ap-success: #3cc597;
   --ap-success-soft: #10302a;
   --ap-success-rgb: 60, 197, 151;
+  --ap-on-success: #04231a;
   --ap-danger: #f0717d;
   --ap-danger-soft: #3a161d;
   --ap-danger-border: #6b2a34;

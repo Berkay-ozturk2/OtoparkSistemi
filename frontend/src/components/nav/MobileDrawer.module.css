@@ -1,0 +1,140 @@
+/* Dar ekran çekmecesi: koyu cam panel (navbar ile aynı "komuta" yüzeyi; iki modda da koyu) */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ap-z-drawer);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ap-scrim);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(88vw, 22rem);
+  display: flex;
+  flex-direction: column;
+  color: var(--ap-chrome-text);
+  background: var(--ap-glass-on-dark-bg);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur-strong)) saturate(var(--ap-glass-saturate));
+  border-left: 1px solid var(--ap-glass-on-dark-border);
+  border-radius: var(--ap-radius-2xl) 0 0 var(--ap-radius-2xl);
+  box-shadow: var(--ap-shadow-lg);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  outline: none;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .drawer { background: var(--ap-chrome-2); }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-4) var(--ap-space-4) var(--ap-space-3);
+  border-bottom: 1px solid var(--ap-hairline-inverse);
+}
+
+.body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ap-space-4);
+}
+
+.footer {
+  padding: var(--ap-space-3) var(--ap-space-4);
+  border-top: 1px solid var(--ap-hairline-inverse);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.group {
+  margin-top: var(--ap-space-3);
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-1) var(--ap-space-3);
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--ap-tracking-caps);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  min-height: 44px;
+  padding: var(--ap-space-2) var(--ap-space-3);
+  border-radius: var(--ap-radius-md);
+  color: var(--ap-chrome-text);
+  font-weight: var(--ap-weight-medium);
+  text-decoration: none;
+  transition: var(--ap-transition-colors);
+}
+.link:hover { color: var(--ap-white); background: rgba(255, 255, 255, 0.06); }
+.link:focus-visible { outline: 2px solid var(--ap-accent-on-dark); outline-offset: 2px; }
+.link:global(.active) { color: var(--ap-white); background: rgba(255, 255, 255, 0.08); }
+
+.icon {
+  width: 1.25rem;
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+/* Etkin öğe: soldaki ince çubuk, öğeler arasında layoutId ile kayar */
+.indicator {
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-accent-on-dark);
+  box-shadow: 0 0 10px var(--ap-brand-glow);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--ap-radius-sm);
+  border: 1px solid var(--ap-hairline-inverse);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ap-chrome-text);
+  transition: var(--ap-transition-colors), transform var(--ap-dur-1) var(--ap-ease);
+}
+.close:hover { color: var(--ap-white); background: rgba(255, 255, 255, 0.12); }
+.close:active { transform: scale(0.94); }
+.close:focus-visible { outline: 2px solid var(--ap-accent-on-dark); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .close { transition: none; }
+}
