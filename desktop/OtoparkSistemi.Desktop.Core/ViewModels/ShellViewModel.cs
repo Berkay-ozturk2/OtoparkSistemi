@@ -1,14 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OtoparkSistemi.Desktop.Core.Api;
+using OtoparkSistemi.Desktop.Core.Camera;
 
 namespace OtoparkSistemi.Desktop.Core.ViewModels;
 
 public sealed partial class ShellViewModel : ObservableObject
 {
+    private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
     private static readonly StaffPage[] OperatorPages =
     [
-        new("Canlı Kamera", "\uE714"), new("Onay Kuyruğu", "\uE9D5"), new("Canlı Kroki", "\uE707"),
+        CameraPage, new("Onay Kuyruğu", "\uE9D5"), new("Canlı Kroki", "\uE707"),
         new("Manuel İşlem", "\uE70F"), new("Son İşlemler", "\uE81C")
     ];
 
@@ -26,6 +28,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private Task? _watchTask;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActiveCameraPage))]
     private StaffPage? _selectedPage;
 
     [ObservableProperty]
@@ -33,7 +36,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private RealtimeState _connectionState = RealtimeState.Connecting;
 
     public ShellViewModel(User user, bool useMock, IApiClient api, IRealtimeService realtime,
-        Action<string?> showLogin, CancellationToken appStopping = default)
+        Action<string?> showLogin, CancellationToken appStopping = default, MjpegStreamService? cameraStream = null)
     {
         if (user.Role is not (UserRole.Operator or UserRole.Admin))
             throw new ArgumentException(User.StaffOnlyMessage, nameof(user));
@@ -44,6 +47,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _realtime = realtime;
         _showLogin = showLogin;
         _session = CancellationTokenSource.CreateLinkedTokenSource(appStopping);
+        Camera = new CameraViewModel(api, cameraStream);
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([new("Gösterge Paneli", "\uE80F"), ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);
@@ -54,6 +58,8 @@ public sealed partial class ShellViewModel : ObservableObject
     public bool UseMock { get; }
     public string RoleLabel => User.Role == UserRole.Admin ? "Yönetici" : "Görevli";
     public IReadOnlyList<StaffPage> Pages { get; }
+    public CameraViewModel Camera { get; }
+    public CameraViewModel? ActiveCameraPage => SelectedPage == CameraPage ? Camera : null;
 
     public string ConnectionLabel => ConnectionState switch
     {
@@ -63,15 +69,19 @@ public sealed partial class ShellViewModel : ObservableObject
         _ => "Bağlanıyor"
     };
 
-    public void StartRealtime() => _watchTask ??= WatchRealtimeAsync(_session.Token);
+    public void StartRealtime() => _watchTask ??= Task.WhenAll(
+        WatchRealtimeAsync(_session.Token), Camera.LoadAsync(_session.Token));
 
     private async Task WatchRealtimeAsync(CancellationToken ct)
     {
         try
         {
             await foreach (var update in _realtime.WatchAsync(ct))
+            {
                 if (update is RealtimeConnectionChanged connection)
                     ConnectionState = connection.State;
+                Camera.Receive(update);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -2,6 +2,7 @@ using System.Net.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OtoparkSistemi.Desktop.Core.Api;
+using OtoparkSistemi.Desktop.Core.Camera;
 
 namespace OtoparkSistemi.Desktop.Services;
 
@@ -17,7 +18,8 @@ internal static class DesktopClientRegistration
             return;
         }
 
-        var apiAddress = ReadApiAddress(configuration["ApiBaseUrl"]);
+        var apiAddress = ReadAddress(configuration["ApiBaseUrl"], "http://localhost:5080", "ApiBaseUrl");
+        var visionAddress = ReadAddress(configuration["VisionBaseUrl"], "http://localhost:8000", "VisionBaseUrl");
         services.AddSingleton(_ => new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
             BaseAddress = apiAddress,
@@ -27,14 +29,23 @@ internal static class DesktopClientRegistration
         services.AddSingleton<IApiClient, ApiClient>();
         services.AddSingleton<IRealtimeService>(provider => new SignalRRealtimeService(
             new Uri(apiAddress, "hubs/parking"), provider.GetRequiredService<IAccessTokenStore>()));
+        services.AddKeyedSingleton<HttpClient>("Vision", (_, _) => new HttpClient(new HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        })
+        {
+            BaseAddress = visionAddress,
+            Timeout = Timeout.InfiniteTimeSpan
+        });
+        services.AddSingleton(provider => new MjpegStreamService(provider.GetRequiredKeyedService<HttpClient>("Vision")));
     }
 
-    private static Uri ReadApiAddress(string? configuredAddress)
+    private static Uri ReadAddress(string? configuredAddress, string defaultAddress, string setting)
     {
-        if (!Uri.TryCreate(configuredAddress?.Trim() ?? "http://localhost:5080", UriKind.Absolute, out var uri)
+        if (!Uri.TryCreate(configuredAddress?.Trim() ?? defaultAddress, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("http" or "https")
             || !string.IsNullOrEmpty(uri.UserInfo) || !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
-            throw new InvalidOperationException("ApiBaseUrl geçerli bir sunucu adresi olmalıdır.");
+            throw new InvalidOperationException($"{setting} geçerli bir sunucu adresi olmalıdır.");
         return new Uri(uri.AbsoluteUri.TrimEnd('/') + "/");
     }
 }

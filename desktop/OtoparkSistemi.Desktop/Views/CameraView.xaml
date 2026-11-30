@@ -1,0 +1,173 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.CameraView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
+             Loaded="LoadPreview" Unloaded="UnloadPreview">
+    <UserControl.Resources>
+        <Style x:Key="ReadingBadge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background" Value="{DynamicResource DesktopOccupiedSurfaceBrush}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource DesktopOccupiedTextBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Pending}">
+                    <Setter Property="Background" Value="{DynamicResource DesktopReviewSurfaceBrush}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource DesktopReviewTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Payment}">
+                    <Setter Property="Background" Value="{DynamicResource DesktopReviewSurfaceBrush}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource DesktopReviewTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Open}">
+                    <Setter Property="Background" Value="{DynamicResource DesktopFreeSurfaceBrush}" />
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource DesktopFreeTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                  Padding="0,0,4,0">
+        <StackPanel>
+            <TextBlock Text="{Binding DataError}" Foreground="{DynamicResource DesktopOccupiedTextBrush}"
+                       TextWrapping="Wrap" Margin="0,0,0,10">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataError}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="0.53*" MinWidth="170" />
+                </Grid.ColumnDefinitions>
+
+                <controls:Card Padding="14">
+                    <StackPanel>
+                        <Label x:Name="CameraLabel" Content="_Kamera" Target="{Binding ElementName=CameraPicker}"
+                               Style="{DynamicResource DesktopFieldLabel}" />
+                        <ComboBox x:Name="CameraPicker" ItemsSource="{Binding Cameras}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedCamera}" MinHeight="34"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=CameraLabel}" />
+                        <Border Margin="0,11,0,0" Height="230" CornerRadius="8"
+                                BorderThickness="1" BorderBrush="{DynamicResource DesktopBorderBrush}"
+                                Background="{DynamicResource DesktopBackgroundBrush}">
+                            <Grid ClipToBounds="True">
+                                <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed"
+                                       AutomationProperties.Name="Seçili kameranın canlı görüntüsü" />
+                                <StackPanel x:Name="PreviewPlaceholder" VerticalAlignment="Center" Margin="14">
+                                    <TextBlock Text="&#xE714;" FontFamily="{DynamicResource DesktopIconFontFamily}" FontSize="33"
+                                               Foreground="{DynamicResource DesktopAccentBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock x:Name="PreviewMessage" Style="{DynamicResource DesktopCaption}"
+                                               TextAlignment="Center" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="Kamera görüntüleri kaydedilmez." Style="{DynamicResource DesktopCaption}"
+                                   Margin="0,10,0,0" />
+                    </StackPanel>
+                </controls:Card>
+
+                <controls:Card Grid.Column="2" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="Son plaka okuması" Style="{DynamicResource DesktopSectionTitle}" Margin="0,0,0,12" />
+                        <ContentControl Content="{Binding LastReading}">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="ContentTemplate">
+                                        <Setter.Value>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <Border Style="{StaticResource ReadingBadge}">
+                                                        <TextBlock Text="{Binding Result}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Plate}" FontSize="26" FontWeight="SemiBold"
+                                                               TextWrapping="Wrap" Margin="0,14,0,9" />
+                                                    <DockPanel Margin="0,0,0,5">
+                                                        <TextBlock Text="{Binding Confidence, StringFormat={}{0}%}" DockPanel.Dock="Right" />
+                                                        <TextBlock Text="Güven" Style="{DynamicResource DesktopCaption}" />
+                                                    </DockPanel>
+                                                    <ProgressBar Value="{Binding Confidence, Mode=OneWay}" Maximum="100" Height="7"
+                                                                 AutomationProperties.Name="Plaka okuma güveni">
+                                                        <ProgressBar.Style>
+                                                            <Style TargetType="ProgressBar">
+                                                                <Setter Property="Foreground" Value="{DynamicResource DesktopOccupiedTextBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Pending}">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DesktopReviewTextBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Payment}">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DesktopAccentBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Outcome}" Value="{x:Static vm:ReadingOutcome.Open}">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DesktopFreeTextBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ProgressBar.Style>
+                                                    </ProgressBar>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                        <TextBlock Text="{Binding Direction}" />
+                                                        <TextBlock Text="{Binding LocalTime, StringFormat={} · {0}}"
+                                                                   Style="{DynamicResource DesktopCaption}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LastReading}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ContentControl.Style>
+                        </ContentControl>
+                        <TextBlock Text="Seçili kamerada plaka okuması yok." TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DesktopCaption}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LastReading}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </controls:Card>
+            </Grid>
+
+            <controls:Card Margin="0,12,0,0" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="Son 10 plaka okuması" Style="{DynamicResource DesktopSectionTitle}" Margin="0,0,0,9" />
+                    <DataGrid ItemsSource="{Binding RecentReadings}" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserSortColumns="False" CanUserAddRows="False" MinHeight="71"
+                              AutomationProperties.Name="Son plaka okumaları">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Saat" Binding="{Binding LocalTime}" Width="*"
+                                                ElementStyle="{StaticResource DesktopGridCellText}" />
+                            <DataGridTextColumn Header="Plaka" Binding="{Binding Plate}" Width="1.3*"
+                                                ElementStyle="{StaticResource DesktopGridCellText}" />
+                            <DataGridTextColumn Header="Yön" Binding="{Binding Direction}" Width="0.8*"
+                                                ElementStyle="{StaticResource DesktopGridCellText}" />
+                            <DataGridTextColumn Header="Güven" Binding="{Binding Confidence, StringFormat={}{0}%}" Width="0.8*"
+                                                ElementStyle="{StaticResource DesktopGridCellText}" />
+                            <DataGridTextColumn Header="Sonuç" Binding="{Binding Result}" Width="1.6*"
+                                                ElementStyle="{StaticResource DesktopGridCellText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </controls:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

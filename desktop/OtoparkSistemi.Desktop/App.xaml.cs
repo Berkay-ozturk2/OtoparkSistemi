@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OtoparkSistemi.Desktop.Core.Api;
+using OtoparkSistemi.Desktop.Core.Camera;
 using OtoparkSistemi.Desktop.Core.Navigation;
 using OtoparkSistemi.Desktop.Core.ViewModels;
 using OtoparkSistemi.Desktop.Services;
@@ -38,6 +39,7 @@ public partial class App : Application
             var realtime = services.GetRequiredService<IRealtimeService>();
             var appStopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
             var useMock = builder.Configuration.GetValue("UseMock", true);
+            var cameraStream = services.GetService<MjpegStreamService>();
 
             LoginViewModel ShowLogin(string? error)
             {
@@ -48,7 +50,7 @@ public partial class App : Application
 
             void OpenWorkspace(User user)
             {
-                var shell = new ShellViewModel(user, useMock, api, realtime, error => ShowLogin(error), appStopping);
+                var shell = new ShellViewModel(user, useMock, api, realtime, error => ShowLogin(error), appStopping, cameraStream);
                 navigation.NavigateTo(shell);
                 shell.StartRealtime();
             }
