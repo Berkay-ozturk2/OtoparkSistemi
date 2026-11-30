@@ -2,7 +2,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OtoparkSistemi.Desktop.Core.Navigation;
-using OtoparkSistemi.Desktop.Core.ViewModels;
+using OtoparkSistemi.Desktop.ViewModels;
 
 namespace OtoparkSistemi.Desktop;
 
@@ -23,7 +23,7 @@ public partial class App : Application
             });
 
             builder.Services.AddSingleton<INavigationService, NavigationService>();
-            builder.Services.AddTransient<StartupViewModel>();
+            builder.Services.AddTransient<ThemePreviewViewModel>();
             builder.Services.AddSingleton<MainWindow>();
 
             _host = builder.Build();
@@ -31,7 +31,7 @@ public partial class App : Application
 
             var services = _host.Services;
             var navigation = services.GetRequiredService<INavigationService>();
-            navigation.NavigateTo(services.GetRequiredService<StartupViewModel>());
+            navigation.NavigateTo(services.GetRequiredService<ThemePreviewViewModel>());
 
             MainWindow = services.GetRequiredService<MainWindow>();
             MainWindow.Show();

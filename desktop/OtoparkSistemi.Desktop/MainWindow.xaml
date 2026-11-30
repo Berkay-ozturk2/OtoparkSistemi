@@ -1,16 +1,24 @@
 <Window x:Class="OtoparkSistemi.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
+        xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.ViewModels"
+        xmlns:views="clr-namespace:OtoparkSistemi.Desktop.Views"
         Title="Otopark Sistemi"
         AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource Self}}"
-        Width="1000"
-        Height="680"
+        Width="1080"
+        Height="760"
+        MinWidth="760"
+        MinHeight="480"
+        Background="{DynamicResource DesktopBackgroundBrush}"
+        Foreground="{DynamicResource DesktopTextBrush}"
+        FontFamily="{DynamicResource DesktopFontFamily}"
+        FontSize="14"
+        UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen"
         Language="tr-TR">
     <Window.Resources>
-        <DataTemplate DataType="{x:Type viewModels:StartupViewModel}">
-            <Grid />
+        <DataTemplate DataType="{x:Type viewModels:ThemePreviewViewModel}">
+            <views:ThemePreview />
         </DataTemplate>
     </Window.Resources>
 

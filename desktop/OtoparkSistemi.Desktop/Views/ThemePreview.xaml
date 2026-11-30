@@ -1,0 +1,113 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.ThemePreview"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="26" MaxWidth="1200">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,20">
+                <TextBlock Text="Tema önizlemesi" Style="{DynamicResource DesktopPageTitle}"
+                           AutomationProperties.HeadingLevel="Level1" />
+                <TextBlock Text="Masaüstü bileşenleri · Örnek veriler" Margin="0,4,0,0"
+                           Style="{DynamicResource DesktopCaption}" />
+            </StackPanel>
+
+            <controls:Card Grid.Row="1" Padding="12" VerticalAlignment="Top">
+                <StackPanel>
+                    <TextBlock Text="Menü" Style="{DynamicResource DesktopSectionTitle}" Margin="10,2,0,12"
+                               AutomationProperties.HeadingLevel="Level2" />
+                    <controls:SidebarItem Label="Canlı kroki" Icon="&#xE707;" GroupName="ThemePreviewMenu" IsSelected="True" />
+                    <controls:SidebarItem Label="Onay kuyruğu" Icon="&#xE73E;" GroupName="ThemePreviewMenu" Margin="0,4,0,0" />
+                    <controls:SidebarItem Label="Raporlar" Icon="&#xE9D9;" GroupName="ThemePreviewMenu" Margin="0,4,0,0" />
+                </StackPanel>
+            </controls:Card>
+
+            <StackPanel Grid.Row="1" Grid.Column="2">
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:StatTile Title="Boş cep" Value="14" Detail="24 toplam cep" Margin="0,0,10,0" />
+                    <controls:StatTile Grid.Column="1" Title="Dolu cep" Value="10" Detail="Anlık doluluk" Margin="0,0,10,0" />
+                    <controls:StatTile Grid.Column="2" Title="Onay kuyruğu" Value="3" Detail="Bekleyen plaka" />
+                </Grid>
+
+                <controls:Card Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="Örnek işlem" Style="{DynamicResource DesktopSectionTitle}"
+                                   AutomationProperties.HeadingLevel="Level2" />
+                        <Grid Margin="0,14,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1.3*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,10,0">
+                                <Label Content="_E-posta" Target="{Binding ElementName=EmailInput}"
+                                       Style="{DynamicResource DesktopFieldLabel}" />
+                                <TextBox x:Name="EmailInput" Text="gorevli@example.test" AutomationProperties.Name="E-posta" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                <Label Content="_Parola" Target="{Binding ElementName=PasswordInput}"
+                                       Style="{DynamicResource DesktopFieldLabel}" />
+                                <PasswordBox x:Name="PasswordInput" AutomationProperties.Name="Parola" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <Label Content="_Otopark" Target="{Binding ElementName=LotSelector}"
+                                       Style="{DynamicResource DesktopFieldLabel}" />
+                                <ComboBox x:Name="LotSelector" ItemsSource="{Binding ParkingLots}" SelectedIndex="0"
+                                          AutomationProperties.Name="Otopark" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel>
+                            <Button Content="Onayla" Style="{DynamicResource DesktopPrimaryButton}" Margin="0,0,8,6"
+                                    Command="{Binding SetPreviewStatusCommand}" CommandParameter="{x:Static controls:BadgeStatus.Occupied}"
+                                    ToolTip="Rozeti Dolu olarak günceller." />
+                            <Button Content="Beklet" Style="{DynamicResource DesktopSecondaryButton}" Margin="0,0,8,6"
+                                    Command="{Binding SetPreviewStatusCommand}" CommandParameter="{x:Static controls:BadgeStatus.PendingReview}" />
+                            <Button Content="Reddet" Style="{DynamicResource DesktopDangerButton}" Margin="0,0,14,6"
+                                    Command="{Binding SetPreviewStatusCommand}" CommandParameter="{x:Static controls:BadgeStatus.Free}" />
+                            <controls:StatusBadge Status="{Binding PreviewStatus}" Margin="0,0,0,6" />
+                        </WrapPanel>
+                    </StackPanel>
+                </controls:Card>
+
+                <controls:Card>
+                    <StackPanel>
+                        <TextBlock Text="Örnek park cepleri" Style="{DynamicResource DesktopSectionTitle}"
+                                   AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,12" />
+                        <DataGrid ItemsSource="{Binding Spaces}" AutoGenerateColumns="False"
+                                  IsReadOnly="True" CanUserAddRows="False" MaxHeight="198"
+                                  HeadersVisibility="Column" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="Örnek park cepleri">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Cep" Binding="{Binding Code}" Width="*"
+                                                    ElementStyle="{StaticResource DesktopGridCellText}" />
+                                <DataGridTextColumn Header="Bölge" Binding="{Binding Zone}" Width="1.4*"
+                                                    ElementStyle="{StaticResource DesktopGridCellText}" />
+                                <DataGridTemplateColumn Header="Durum" Width="1.8*" SortMemberPath="Status">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <controls:StatusBadge Status="{Binding Status}" Margin="8,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </controls:Card>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,16 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Controls.StatTile"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
+             x:Name="Root"
+             Focusable="False">
+    <controls:Card>
+        <StackPanel>
+            <TextBlock Text="{Binding Title, ElementName=Root}"
+                       Style="{DynamicResource DesktopCaption}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Value, ElementName=Root}"
+                       Style="{DynamicResource DesktopMetric}" Margin="0,3,0,2" />
+            <TextBlock Text="{Binding Detail, ElementName=Root}" Style="{DynamicResource DesktopCaption}" />
+        </StackPanel>
+    </controls:Card>
+</UserControl>
