@@ -21,9 +21,76 @@
     </script>
     <meta name="description" content="SharkPark - Görüntü İşleme Destekli Akıllı Otopark Sistemi" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Açılış ekranı ve yükleme animasyonu: React yüklenmeden önce gerekli olduğu için burada -->
+    <link rel="stylesheet" href="/src/components/loader/CarLoader.css" />
     <title>SharkPark | Akıllı Otopark Sistemi</title>
   </head>
   <body>
+    <!--
+      Açılış ekranı: React yüklenene kadar görünür, src/main.jsx ilk çizimden sonra soldurup kaldırır.
+      Araç: From Uiverse.io by vikas7754 - https://uiverse.io/vikas7754/wet-goose-61
+      MIT License, Copyright (c) https://codepen.io/jh3y/pen/mddgjzM, vikas7754 (Vikas)
+      Stiller: src/components/loader/CarLoader.css
+    -->
+    <div id="sp-splash" class="sp-splash" role="status" aria-label="SharkPark yükleniyor">
+      <img class="sp-splash__logo" src="/src/assets/brand/sharkpark-wordmark.png" alt="SharkPark" width="652" height="120" />
+      <div class="sp-loader" aria-hidden="true">
+        <div class="sp-scene">
+      <div class="sp-truck">
+        <div class="sp-truck__body">
+          <div class="sp-truck__body sp-truck__body--top">
+            <div class="sp-truck__window"><div class="sp-truck__window-glass"></div></div>
+          </div>
+          <div class="sp-truck__body sp-truck__body--mid"><div class="sp-truck__mid-body"></div></div>
+          <div class="sp-truck__body sp-truck__body--bottom">
+            <div class="sp-truck__underpanel"></div>
+            <div class="sp-truck__rear-bumper"></div>
+            <div class="sp-truck__side-skirt"></div>
+          </div>
+        </div>
+        <div class="sp-truck__wheel sp-truck__wheel--front">
+          <div class="sp-truck__wheel-arch"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--top"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--left"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--right"></div>
+          <div class="sp-wheel">
+            <div class="sp-wheel__rim">
+              <div style="--index: 0" class="sp-wheel__spoke"></div>
+              <div style="--index: 1" class="sp-wheel__spoke"></div>
+              <div style="--index: 2" class="sp-wheel__spoke"></div>
+              <div style="--index: 3" class="sp-wheel__spoke"></div>
+              <div style="--index: 4" class="sp-wheel__spoke"></div>
+              <div style="--index: 5" class="sp-wheel__spoke"></div>
+              <div style="--index: 6" class="sp-wheel__spoke"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sp-truck__wheel sp-truck__wheel--rear">
+          <div class="sp-truck__wheel-arch"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--top"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--left"></div>
+          <div class="sp-truck__wheel-arch-trim sp-truck__wheel-arch-trim--right"></div>
+          <div class="sp-wheel">
+            <div class="sp-wheel__rim">
+              <div style="--index: 0" class="sp-wheel__spoke"></div>
+              <div style="--index: 1" class="sp-wheel__spoke"></div>
+              <div style="--index: 2" class="sp-wheel__spoke"></div>
+              <div style="--index: 3" class="sp-wheel__spoke"></div>
+              <div style="--index: 4" class="sp-wheel__spoke"></div>
+              <div style="--index: 5" class="sp-wheel__spoke"></div>
+              <div style="--index: 6" class="sp-wheel__spoke"></div>
+            </div>
+          </div>
+        </div>
+        <div class="sp-truck__headlight"></div>
+        <div class="sp-truck__taillight"></div>
+        <div class="sp-truck__indicator"></div>
+        <div class="sp-truck__foglight"></div>
+      </div>
+          <div class="sp-road"></div>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

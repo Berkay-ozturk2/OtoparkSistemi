@@ -1,4 +1,6 @@
-/** Yükleme göstergesi. inline=true ise satır içi küçük spinner. */
+import CarLoader from './loader/CarLoader';
+
+/** Yükleme göstergesi: yolda giden araç + metin. inline=true ise satır içi küçük spinner (araç sığmaz). */
 export default function Loading({ text = 'Yükleniyor…', inline = false, className = '' }) {
   if (inline) {
     return (
@@ -9,9 +11,10 @@ export default function Loading({ text = 'Yükleniyor…', inline = false, class
     );
   }
   return (
-    <div className={`loading-block text-center text-secondary py-5 ${className}`} role="status">
-      <div className="spinner-border text-primary mb-3" style={{ width: '2.5rem', height: '2.5rem' }} aria-hidden="true" />
-      <div>{text}</div>
+    // Blok 250 ms sonra belirir (sp-loader--delayed): kısa yüklemelerde araç ve metin yanıp sönmez
+    <div className={`loading-block sp-loader--delayed d-flex flex-column align-items-center text-center text-secondary py-5 ${className}`} role="status">
+      <CarLoader width={160} delayed={false} />
+      <div className="mt-3">{text}</div>
     </div>
   );
 }
