@@ -106,13 +106,20 @@ public class ReservationsController(ReservationService reservations, AuditServic
 
     [HttpPost("quote")]
     public async Task<ActionResult<ReservationQuoteDto>> Quote([FromBody] ReservationQuoteRequest request, CancellationToken ct) =>
-        Ok(await reservations.QuoteAsync(request.LotCode, request.ZoneCode, request.SlotType, request.StartTime, request.EndTime, ct));
+        Ok(await reservations.QuoteAsync(request.LotCode, request.ZoneCode, request.SlotType, request.StartTime, request.EndTime, request.SlotCode, ct));
+
+    /// <summary>"Yerimi kendim seçeyim": bölgedeki ceplerin bu aralıkta seçilebilir olup olmadığı.</summary>
+    [HttpGet("slots")]
+    public async Task<ActionResult<List<ReservationSlotOptionDto>>> Slots([FromQuery] string? lotCode, [FromQuery] string? zoneCode,
+        [FromQuery] SlotType? slotType, [FromQuery] DateTime startTime, [FromQuery] DateTime endTime, CancellationToken ct) =>
+        Ok(await reservations.GetSlotOptionsAsync(lotCode, zoneCode, slotType, startTime, endTime, ct));
 
     [HttpPost]
     public async Task<ActionResult<ReservationDto>> Create([FromBody] CreateReservationRequest request, CancellationToken ct)
     {
         var dto = await reservations.CreateAsync(User.GetUserId(), request, ct);
-        await audit.LogAsync("Rezervasyon oluşturuldu", $"Rezervasyon #{dto.Id}, {dto.Plate}, otopark {dto.LotCode}, bölge {dto.ZoneCode} ({dto.SlotType}), {dto.Amount} TL", ct: ct);
+        await audit.LogAsync("Rezervasyon oluşturuldu",
+            $"Rezervasyon #{dto.Id}, {dto.Plate}, otopark {dto.LotCode}, bölge {dto.ZoneCode} ({dto.SlotType}), cep {dto.SlotCode} ({(dto.SlotChosen ? "sürücü seçti" : "otomatik")}), {dto.Amount} TL", ct: ct);
         return StatusCode(StatusCodes.Status201Created, dto);
     }
 

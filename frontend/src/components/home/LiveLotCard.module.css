@@ -1,0 +1,116 @@
+/* Seçili otopark canlı kartı: belirgin ince Powder Blue kenar + hafif cam (renkler tokens.css'ten) */
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 26rem;
+  margin-inline-start: auto;
+  padding: var(--ap-space-5);
+  border-radius: var(--ap-radius-lg);
+  border: 1px solid rgba(var(--ap-accent-rgb), 0.38);
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(var(--ap-accent-rgb), 0.07), transparent 65%),
+    var(--ap-glass-bg);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
+  box-shadow:
+    0 0 0 1px rgba(var(--ap-accent-rgb), 0.06),
+    0 0 28px -6px rgba(var(--ap-accent-rgb), 0.28),
+    var(--ap-glass-shadow);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card { background: var(--ap-glass-fallback); }
+}
+
+/* Otopark adı tam yazılır (kısaltılmaz), gerekirse alt satıra geçer */
+.name {
+  margin: 0 0 var(--ap-space-4);
+  font-size: 1rem;
+  font-weight: var(--ap-weight-semibold);
+  line-height: var(--ap-leading-tight);
+  color: var(--ap-text);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-6);
+}
+
+/* Sağda alt alta üç değer: büyük sayı + küçük etiket */
+.metrics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ap-space-3);
+  margin: 0;
+  min-width: 0;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+}
+.metric dd {
+  order: 1;
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: var(--ap-weight-bold);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ap-text);
+  white-space: nowrap;
+}
+.metric dt {
+  order: 2;
+  margin-top: 2px;
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-medium);
+  color: var(--ap-text-muted);
+  white-space: nowrap;
+}
+.metric .free {
+  font-size: 1.85rem;
+  font-weight: var(--ap-weight-black);
+  color: var(--ap-accent);
+}
+.metric .free.full { color: var(--ap-danger); }
+
+/* Alt kırılım: ince ayraç + tek satır (dar ekranda alt satıra sarar, taşmaz) */
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-1) var(--ap-space-5);
+  margin-top: var(--ap-space-3);
+  padding-top: var(--ap-space-2);
+  border-top: 1px solid var(--ap-hairline);
+  font-size: var(--ap-text-sm);
+  color: var(--ap-text-muted);
+}
+.breakItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.breakItem strong {
+  font-weight: var(--ap-weight-bold);
+  color: var(--ap-text);
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.dotOccupied { background: var(--ap-slot-occupied); }
+.dotReserved { background: var(--ap-slot-reserved); }
+
+@media (max-width: 991.98px) {
+  .card { max-width: none; margin-inline-start: 0; }
+}
+@media (max-width: 575.98px) {
+  .card { padding: var(--ap-space-4); }
+  .body { gap: var(--ap-space-5); }
+  .metric .free { font-size: 1.6rem; }
+  .metric dd { font-size: 1.2rem; }
+}

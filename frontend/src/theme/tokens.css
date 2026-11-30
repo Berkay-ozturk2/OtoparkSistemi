@@ -234,6 +234,10 @@
   --ap-cta-glow: rgba(224, 9, 31, 0.18);
   --ap-on-cta: #ffffff;
 
+  /* Rezervasyon bileti gölgesi (açık zeminde hafif; koyuda Uiverse'teki gibi derin) */
+  --ap-ticket-shadow: 0 16px 30px -10px rgba(8, 4, 2, 0.35), 0 0 0 1px rgba(8, 4, 2, 0.06);
+  --ap-ticket-drop: drop-shadow(0 4px 6px rgba(8, 4, 2, 0.12));
+
   /* Anlamsal durumlar (bildirim, rozet, olay akışı) */
   --ap-success: #047857;
   --ap-success-soft: #dcf5ec;
@@ -404,6 +408,9 @@
   --ap-cta-muted: #6b1a24;      /* devre dışı */
   --ap-cta-glow: rgba(224, 9, 31, 0.22);
   --ap-on-cta: #ffffff;
+
+  --ap-ticket-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --ap-ticket-drop: drop-shadow(0 0 10px rgba(0, 0, 0, 0.5));
 
   --ap-success: #10b981;
   --ap-success-soft: rgba(16, 185, 129, 0.14);

@@ -20,7 +20,6 @@ export function freeBadgeClass(free, total) {
  *  allowAll         : "Tüm otoparklar" seçeneği ekler (değer '')
  *  variant          : 'navbar' (koyu zemin) | 'light' (kart/sayfa içinde)
  *  includeInactive  : verilen `lots` listesini kullan (ör. yönetici listesi, pasifler dâhil)
- *  compact          : dar düğme (en çok ~220px): ad kısaltılır, dışarıda yalnızca doluluk rozeti; ayrıntılar listede
  */
 export default function LotSelector({
   value,
@@ -33,7 +32,6 @@ export default function LotSelector({
   className = '',
   align = 'end',
   label,
-  compact = false,
 }) {
   const ctx = useLot();
   const lots = lotsOverride || ctx.lots;
@@ -67,34 +65,23 @@ export default function LotSelector({
   const current = lots.find((l) => l.code === selected);
   const isAll = allowAll && !selected;
   const btnName = isAll ? allLabel : current?.name || selected || 'Otopark seçin';
-  const curRate = current
-    ? current.occupancyRate ?? (current.totalSlots ? 1 - (current.freeSlots ?? 0) / current.totalSlots : null)
-    : null;
 
   return (
-    <div className={`dropdown lot-selector lot-selector-${variant} ${compact ? styles.compact : ''} ${className}`} ref={ref}>
+    <div className={`dropdown lot-selector lot-selector-${variant} ${className}`} ref={ref}>
       <button
         type="button"
         className={`btn btn-${size} lot-selector-btn d-flex align-items-center gap-2 text-start`}
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((o) => !o)}
-        title={compact && current ? `${current.name} · ${current.freeSlots ?? '—'} boş yer` : 'Otopark seçin'}
+        title="Otopark seçin"
       >
         <i aria-hidden="true" className={`bi ${isAll ? 'bi-collection' : 'bi-buildings'} flex-shrink-0`} />
-        <span className={`d-flex flex-column lh-sm min-w-0 ${compact ? styles.nameWrap : ''}`}>
+        <span className="d-flex flex-column lh-sm min-w-0">
           {label && <span className="lot-selector-label">{label}</span>}
-          <span className={`fw-semibold text-truncate lot-selector-name ${compact ? styles.name : ''}`}>{btnName}</span>
+          <span className="fw-semibold text-truncate lot-selector-name">{btnName}</span>
         </span>
-        {compact && !isAll && current && curRate != null && (
-          <span
-            className={`badge rounded-pill flex-shrink-0 ${curRate >= 0.9 ? 'text-bg-danger' : curRate >= 0.6 ? 'text-bg-warning' : 'text-bg-success'}`}
-            title="Doluluk"
-          >
-            {formatPercent(curRate)}
-          </span>
-        )}
-        {!compact && !isAll && current && (
+        {!isAll && current && (
           <span className="d-inline-flex gap-1 flex-shrink-0">
             <span className={`badge rounded-pill ${freeBadgeClass(current.freeSlots, current.totalSlots)}`} title="Normal araçlar için boş yer">
               {current.freeSlots ?? '—'} boş

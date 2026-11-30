@@ -28,9 +28,3 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .menu { background: var(--ap-glass-fallback); }
 }
-
-/* Dar düğme (navbar): en çok ~220px, uzun ad "…" ile kısalır, yalnızca doluluk rozeti görünür */
-.compact { max-width: 220px; min-width: 0; }
-.compact :global(.lot-selector-btn) { width: 100%; white-space: nowrap; }
-.nameWrap { flex: 1 1 auto; }
-.compact .name { max-width: none; }

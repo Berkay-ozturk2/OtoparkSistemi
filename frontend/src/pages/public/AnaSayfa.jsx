@@ -4,18 +4,17 @@ import useParkingLive from '../../realtime/useParkingLive';
 import { getPublicTariffs } from '../../api/parking';
 import ParkingView from '../../components/ParkingView';
 import MeterBar from '../../components/MeterBar';
-import AnimatedNumber from '../../components/AnimatedNumber';
-import StatCard from '../../components/StatCard';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import LotCards from '../../components/LotCards';
 import LotSelector from '../../components/LotSelector';
+import HomeHero from '../../components/home/HomeHero';
 import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useAuth } from '../../auth/AuthContext';
 import { useLot } from '../../lot/LotContext';
-import { formatCurrency, formatDuration, formatPercent, formatTime } from '../../utils/format';
+import { formatCurrency, formatDuration, formatPercent } from '../../utils/format';
 
 /** UC-05: Boş park yeri durumunu görüntüle (herkese açık, SignalR ile anlık) */
 export default function AnaSayfa() {
@@ -40,64 +39,19 @@ export default function AnaSayfa() {
 
   return (
     <div>
-      {/* Üst bölüm */}
-      <section className="hero mb-4">
-        <div className="row g-4 align-items-center">
-          <div className="col-lg-6">
-            <div className="d-flex align-items-center gap-2 mb-2">
-              <LiveBadge status={hubStatus} />
-              {lastUpdate && <span className="small text-white-50">Son güncelleme: {formatTime(lastUpdate, true)}</span>}
-            </div>
-            <h1 className="display-6 mb-2">Görüntü İşleme Destekli Akıllı Otopark</h1>
-            <p className="lead mb-4">
-              Plakanız kameralarla otomatik okunur, bariyer kendiliğinden açılır. Boş yerleri anlık görün,
-              aracınızı bulun, ücretinizi çevrimiçi ödeyin.
-            </p>
-            <div className="d-flex flex-wrap gap-2">
-              <Link to="/aracim-nerede" className="btn btn-accent btn-lg">
-                <i aria-hidden="true" className="bi bi-geo-alt me-2" />
-                Aracım Nerede?
-              </Link>
-              <Link to="/ucret-ode" className="btn btn-outline-light btn-lg">
-                <i aria-hidden="true" className="bi bi-credit-card me-2" />
-                Ücret Öde
-              </Link>
-              <Link to={user?.role === 'Driver' ? '/surucu/rezervasyon' : '/giris'} className="btn btn-outline-light btn-lg">
-                <i aria-hidden="true" className="bi bi-calendar-check me-2" />
-                Rezervasyon
-              </Link>
-            </div>
-          </div>
-          <div className="col-lg-6">
-            <div className="row g-3 text-center text-lg-start">
-              <div className="col-6">
-                <div className="small text-uppercase text-white-50 fw-semibold text-truncate" title={lotName}>
-                  Boş yer{lotName ? ` · ${lotName}` : ''}
-                </div>
-                <div className="hero-free-count">{summary ? summary.free : '—'}</div>
-                <div className="small text-white-50">
-                  toplam {summary?.total ?? '—'} cep
-                  {summary?.disabledTotal > 0 && (
-                    <>
-                      {' · '}
-                      <span aria-hidden="true">♿</span> {summary.disabledFree ?? 0}/{summary.disabledTotal} engelli yeri boş
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="col-6">
-                <div className="small text-uppercase text-white-50 fw-semibold">Doluluk</div>
-                <div className="hero-occupancy">{summary ? <AnimatedNumber value={rate * 100} format={(v) => `%${Math.round(v)}`} /> : '—'}</div>
-                <MeterBar className="mt-3" value={rate} label="Genel doluluk" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Üst bölüm: başlık + aksiyonlar ve seçili otoparkın canlı kartı */}
+      <HomeHero
+        hubStatus={hubStatus}
+        lastUpdate={lastUpdate}
+        lotName={lotName}
+        summary={summary}
+        rate={rate}
+        reservationPath={user?.role === 'Driver' ? '/surucu/rezervasyon' : '/giris'}
+      />
 
       {/* Otoparklar */}
       <Reveal as="section" className="mb-4">
-        <div className="d-flex align-items-center justify-content-between mb-3">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-3">
           <h2 className="h5 mb-0">
             <i aria-hidden="true" className="bi bi-buildings me-2 text-accent" />
             Otoparklar
@@ -108,32 +62,6 @@ export default function AnaSayfa() {
       </Reveal>
 
       <ErrorAlert error={error} onRetry={reload} className="mb-4" />
-
-      {/* Özet kartları (seçili otopark) */}
-      <Reveal className="row g-3 mb-4" stagger={0.05}>
-        <RevealItem className="col-6 col-md-4 col-xl">
-          <StatCard icon="bi-grid-3x3-gap" label="Toplam Cep" value={summary?.total ?? '—'} variant="primary" loading={loading} />
-        </RevealItem>
-        <RevealItem className="col-6 col-md-4 col-xl">
-          <StatCard icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} sub="normal araçlar için" variant="success" loading={loading} />
-        </RevealItem>
-        <RevealItem className="col-6 col-md-4 col-xl">
-          <StatCard
-            icon="bi-person-wheelchair"
-            label="Engelli yeri boş"
-            value={summary ? `${summary.disabledFree ?? 0}/${summary.disabledTotal ?? 0}` : '—'}
-            sub="yalnızca izinli araçlar"
-            variant="info"
-            loading={loading}
-          />
-        </RevealItem>
-        <RevealItem className="col-6 col-md-6 col-xl">
-          <StatCard icon="bi-car-front-fill" label="Dolu" value={summary?.occupied ?? '—'} variant="danger" loading={loading} />
-        </RevealItem>
-        <RevealItem className="col-12 col-md-6 col-xl">
-          <StatCard icon="bi-bookmark-star" label="Rezerve" value={summary?.reserved ?? '—'} variant="warning" loading={loading} />
-        </RevealItem>
-      </Reveal>
 
       <Reveal className="row g-4" amount={0.1}>
         {/* Kroki */}

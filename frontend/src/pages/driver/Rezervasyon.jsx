@@ -6,6 +6,7 @@ import {
   getMyPermits,
   getMyReservations,
   getMyVehicles,
+  getReservationSlots,
   quoteReservation,
 } from '../../api/driver';
 import { getZones } from '../../api/parking';
@@ -21,6 +22,7 @@ import CardPaymentForm from '../../components/CardPaymentForm';
 import LotSelector from '../../components/LotSelector';
 import PlatePreview from '../../components/PlatePreview';
 import Stepper from '../../components/flow/Stepper';
+import ReservationTicket from '../../components/reservation/ReservationTicket';
 import SuccessCheck from '../../components/flow/SuccessCheck';
 import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useLot } from '../../lot/LotContext';
@@ -57,6 +59,14 @@ export default function Rezervasyon() {
   const [plate, setPlate] = useState('');
   const [start, setStart] = useState(toDateTimeInput(nextRoundHour(1)));
   const [end, setEnd] = useState(toDateTimeInput(nextRoundHour(3)));
+
+  // Park yeri: 'auto' → sistem atar (ücretsiz), 'choose' → sürücü seçer (yer seçim ücreti)
+  const [slotMode, setSlotMode] = useState('auto');
+  const [slotCode, setSlotCode] = useState('');
+  const [slotOptions, setSlotOptions] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState(null);
+  const [selectionFee, setSelectionFee] = useState(null);
 
   const [quote, setQuote] = useState(null);
   const [quoting, setQuoting] = useState(false);
@@ -133,7 +143,7 @@ export default function Rezervasyon() {
   const endIso = fromDateTimeInput(end);
   const durationMin = startIso && endIso ? (new Date(endIso) - new Date(startIso)) / 60000 : 0;
 
-  const formError = useMemo(() => {
+  const baseFormError = useMemo(() => {
     if (!zoneCode) return 'Bölge seçin.';
     if (slotType === 'Disabled' && !hasPermit) return 'Engelli park yeri için onaylı engelli izni gerekir.';
     if (slotType === 'Disabled' && selectedZone && !(selectedZone.disabledTotal > 0)) return 'Seçilen bölgede engelli park yeri yok.';
@@ -144,6 +154,36 @@ export default function Rezervasyon() {
     if (durationMin > 24 * 60) return 'Rezervasyon en fazla 24 saat olabilir.';
     return null;
   }, [zoneCode, startIso, endIso, durationMin, slotType, hasPermit, selectedZone]);
+  const formError = baseFormError || (slotMode === 'choose' && !slotCode ? 'Park yerinizi seçin.' : null);
+
+  // "Kendim seçeyim": bölge, tür ve zaman değişince seçilebilir cepler yeniden alınır
+  useEffect(() => {
+    setSlotsError(null);
+    if (slotMode !== 'choose' || baseFormError) {
+      setSlotOptions([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      setSlotsLoading(true);
+      try {
+        const list = await getReservationSlots({ lotCode: resLot, zoneCode, slotType, startTime: startIso, endTime: endIso });
+        if (cancelled) return;
+        const opts = Array.isArray(list) ? list : [];
+        setSlotOptions(opts);
+        // Seçili cep artık uygun değilse seçim kalkar
+        setSlotCode((cur) => (opts.some((o) => o.code === cur && o.available) ? cur : ''));
+      } catch (err) {
+        if (!cancelled) setSlotsError(err);
+      } finally {
+        if (!cancelled) setSlotsLoading(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [slotMode, resLot, zoneCode, slotType, startIso, endIso, baseFormError]);
 
   // Fiyat teklifi: form değiştikçe (kısa gecikmeyle) otomatik alınır
   useEffect(() => {
@@ -154,8 +194,18 @@ export default function Rezervasyon() {
     const t = setTimeout(async () => {
       setQuoting(true);
       try {
-        const q = await quoteReservation({ lotCode: resLot, zoneCode, slotType, startTime: startIso, endTime: endIso });
-        if (!cancelled) setQuote(q);
+        const q = await quoteReservation({
+          lotCode: resLot,
+          zoneCode,
+          slotType,
+          startTime: startIso,
+          endTime: endIso,
+          slotCode: slotMode === 'choose' ? slotCode : null,
+        });
+        if (!cancelled) {
+          setQuote(q);
+          if (q?.selectionFee != null) setSelectionFee(q.selectionFee);
+        }
       } catch (err) {
         if (!cancelled) setQuoteError(err);
       } finally {
@@ -166,7 +216,7 @@ export default function Rezervasyon() {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [resLot, zoneCode, slotType, startIso, endIso, formError]);
+  }, [resLot, zoneCode, slotType, startIso, endIso, slotMode, slotCode, formError]);
 
   const onCreate = async (e) => {
     e.preventDefault();
@@ -178,8 +228,17 @@ export default function Rezervasyon() {
     }
     setCreating(true);
     try {
-      const r = await createReservation({ plate: p, lotCode: resLot, zoneCode, slotType, startTime: startIso, endTime: endIso });
+      const r = await createReservation({
+        plate: p,
+        lotCode: resLot,
+        zoneCode,
+        slotType,
+        startTime: startIso,
+        endTime: endIso,
+        slotCode: slotMode === 'choose' ? slotCode : null,
+      });
       setReservations((list) => [r, ...list]);
+      setSlotCode('');
       setPaidResult(null);
       setPayError(null);
       setPayFor(r);
@@ -376,8 +435,94 @@ export default function Rezervasyon() {
                     </label>
                     <input id="rz-end" type="datetime-local" className="form-control" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
                   </div>
-                  {!formError && <div className="col-12 small text-secondary">Süre: {formatDuration(durationMin)}</div>}
+                  {!baseFormError && <div className="col-12 small text-secondary">Süre: {formatDuration(durationMin)}</div>}
                 </div>
+
+                {/* Park yeri: otomatik atama (ücretsiz) ya da kendi seçimi (yer seçim ücreti) */}
+                <fieldset className="mb-3">
+                  <legend className="form-label fw-semibold fs-6 mb-2">Park yeri</legend>
+                  <div className="row g-2" role="radiogroup">
+                    {[
+                      { key: 'auto', icon: 'bi-magic', title: 'Otomatik ata', note: 'Ücretsiz · uygun ilk yer ayrılır' },
+                      {
+                        key: 'choose',
+                        icon: 'bi-hand-index',
+                        title: 'Kendim seçeyim',
+                        note: selectionFee != null ? `+${formatCurrency(selectionFee)} yer seçim ücreti` : 'Ek ücretli',
+                      },
+                    ].map((o) => (
+                      <div className="col-sm-6" key={o.key}>
+                        <label
+                          className={`border rounded-3 p-2 px-3 d-flex align-items-start gap-2 h-100 ${slotMode === o.key ? 'border-2 border-info bg-accent-soft' : ''}`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <input
+                            type="radio"
+                            className="form-check-input mt-1"
+                            name="slotMode"
+                            value={o.key}
+                            checked={slotMode === o.key}
+                            onChange={() => setSlotMode(o.key)}
+                          />
+                          <span className="min-w-0">
+                            <span className="d-block fw-semibold">
+                              <i aria-hidden="true" className={`bi ${o.icon} me-1`} />
+                              {o.title}
+                            </span>
+                            <span className="d-block small text-secondary">{o.note}</span>
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+
+                  {slotMode === 'choose' && (
+                    <div className="mt-2">
+                      {baseFormError ? (
+                        <div className="small text-secondary">Yerleri görmek için bölge ve zaman aralığını tamamlayın.</div>
+                      ) : slotsLoading && slotOptions.length === 0 ? (
+                        <Loading inline text="Yerler yükleniyor…" />
+                      ) : slotsError ? (
+                        <div className="text-danger small">{slotsError.message}</div>
+                      ) : slotOptions.length === 0 ? (
+                        <div className="small text-secondary">Bu bölgede seçilebilecek {slotType === 'Disabled' ? 'engelli park yeri' : 'yer'} yok.</div>
+                      ) : (
+                        <>
+                          <div className="d-flex flex-wrap gap-2" role="radiogroup" aria-label="Park yeri seçin">
+                            {slotOptions.map((o) => {
+                              const selected = slotCode === o.code;
+                              return (
+                                <button
+                                  key={o.code}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={selected}
+                                  className={`btn btn-sm font-monospace ${selected ? 'btn-primary' : o.available ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
+                                  style={{ minWidth: '3.75rem' }}
+                                  disabled={!o.available}
+                                  title={o.available ? `${o.code} cebini seç` : `${o.code}: ${o.reason}`}
+                                  onClick={() => setSlotCode(o.code)}
+                                >
+                                  {o.type === 'Disabled' && <span aria-hidden="true">♿ </span>}
+                                  {o.code}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="small text-secondary mt-2">
+                            {slotCode ? (
+                              <>
+                                Seçilen yer: <strong>{slotCode}</strong>
+                              </>
+                            ) : (
+                              'Bir yer seçin. Soluk yerler bu aralıkta ayrılmış ya da şu an dolu.'
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </fieldset>
 
                 {/* Fiyat teklifi */}
                 <div className="border rounded-3 p-3 mb-3 bg-light">
@@ -398,6 +543,11 @@ export default function Rezervasyon() {
                           {quote.available ? 'Bu aralıkta yer müsait' : 'Bu aralıkta yer yok'}
                         </div>
                         {quote.message && <div className="small text-secondary">{quote.message}</div>}
+                        {quote.slotFee > 0 && (
+                          <div className="small text-secondary mt-1">
+                            Rezervasyon {formatCurrency(quote.baseAmount)} + yer seçimi {formatCurrency(quote.slotFee)}
+                          </div>
+                        )}
                       </div>
                       <div className="fs-3 fw-bold text-primary text-nowrap">{formatCurrency(quote.amount)}</div>
                     </div>
@@ -416,7 +566,7 @@ export default function Rezervasyon() {
                 </button>
                 <div className="small text-secondary mt-2">
                   <i aria-hidden="true" className="bi bi-info-circle me-1" />
-                  Ön ödenen tutar, çıkışta park ücretinizden düşülür.
+                  Ön ödenen rezervasyon tutarı, çıkışta park ücretinizden düşülür (yer seçim ücreti düşülmez).
                 </div>
               </form>
             </div>
@@ -434,85 +584,48 @@ export default function Rezervasyon() {
                 <i aria-hidden="true" className="bi bi-arrow-clockwise" />
               </button>
             </div>
-            <div className="card-body p-0">
+            <div className="card-body">
               {sorted.length === 0 ? (
                 <EmptyState icon="bi-calendar-x" title="Henüz rezervasyonunuz yok">
                   Soldaki formdan ilk rezervasyonunuzu oluşturabilirsiniz.
                 </EmptyState>
               ) : (
-                <div className="table-responsive">
-                  <table className="table table-hover">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Plaka</th>
-                        <th>Otopark / Bölge</th>
-                        <th>Zaman</th>
-                        <th className="text-end">Tutar</th>
-                        <th>Durum</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sorted.map((r) => {
-                        const st = reservationStatus(r.status);
-                        const cancellable = r.status === 'PendingPayment' || r.status === 'Confirmed';
-                        return (
-                          <tr key={r.id}>
-                            <td className="text-secondary">{r.id}</td>
-                            <td>
-                              <PlateBadge plate={r.plate} size="sm" />
-                            </td>
-                            <td>
-                              {(r.lotName || r.lotCode) && <div className="small text-secondary">{r.lotName || lotName(r.lotCode)}</div>}
-                              <span className="badge text-bg-primary me-1">{r.zoneCode}</span>
-                              {r.slotType === 'Disabled' && (
-                                <span className="badge badge-disabled me-1" title="Engelli park yeri">
-                                  <span aria-hidden="true">♿</span>
-                                </span>
-                              )}
-                              <span className="small d-none d-xl-inline">{r.zoneName}</span>
-                            </td>
-                            <td className="small text-nowrap">
-                              {formatDateTime(r.startTime)}
-                              <br />
-                              {formatDateTime(r.endTime)}
-                            </td>
-                            <td className="text-end fw-semibold">{formatCurrency(r.amount)}</td>
-                            <td>
-                              <span className={`badge text-bg-${st.variant}`}>{st.label}</span>
-                            </td>
-                            <td className="text-end text-nowrap">
-                              {r.status === 'PendingPayment' && (
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-accent me-1"
-                                  onClick={() => {
-                                    setPaidResult(null);
-                                    setPayError(null);
-                                    setPayFor(r);
-                                  }}
-                                >
-                                  Öde
-                                </button>
-                              )}
-                              {['PendingPayment', 'Confirmed', 'CheckedIn'].includes(r.status) && r.lotCode && (
-                                <Link className="btn btn-sm btn-outline-primary me-1" to={`/yol-tarifi?lot=${r.lotCode}`} title="Otoparka yol tarifi">
-                                  <i aria-hidden="true" className="bi bi-signpost-split me-1" />
-                                  Yol tarifi
-                                </Link>
-                              )}
-                              {cancellable && (
-                                <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setToCancel(r)}>
-                                  İptal
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className="row row-cols-1 row-cols-md-2 g-4 py-2">
+                  {sorted.map((r) => {
+                    const st = reservationStatus(r.status);
+                    const cancellable = r.status === 'PendingPayment' || r.status === 'Confirmed';
+                    const showRoute = ['PendingPayment', 'Confirmed', 'CheckedIn'].includes(r.status) && r.lotCode;
+                    return (
+                      <div className="col" key={r.id}>
+                        <ReservationTicket reservation={r} lotLabel={r.lotName || lotName(r.lotCode)} statusLabel={st.label}>
+                          {r.status === 'PendingPayment' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-accent"
+                              onClick={() => {
+                                setPaidResult(null);
+                                setPayError(null);
+                                setPayFor(r);
+                              }}
+                            >
+                              Öde
+                            </button>
+                          )}
+                          {showRoute && (
+                            <Link className="btn btn-sm btn-outline-primary" to={`/yol-tarifi?lot=${r.lotCode}`} title="Otoparka yol tarifi">
+                              <i aria-hidden="true" className="bi bi-signpost-split me-1" />
+                              Yol tarifi
+                            </Link>
+                          )}
+                          {cancellable && (
+                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setToCancel(r)}>
+                              İptal
+                            </button>
+                          )}
+                        </ReservationTicket>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -539,11 +652,26 @@ export default function Rezervasyon() {
                 </div>
                 <div className="small text-secondary">Bölge</div>
                 <div className="fw-semibold mb-2">{payFor.zoneName || payFor.zoneCode}</div>
+                {payFor.slotCode && (
+                  <>
+                    <div className="small text-secondary">Park yeri</div>
+                    <div className="fw-semibold mb-2">
+                      {payFor.slotCode}
+                      <span className="small fw-normal text-secondary"> · {payFor.slotChosen ? 'sizin seçiminiz' : 'otomatik atandı'}</span>
+                    </div>
+                  </>
+                )}
                 <div className="small text-secondary">Zaman aralığı</div>
                 <div className="fw-semibold mb-2">
                   {formatDateTime(payFor.startTime)} – {formatDateTime(payFor.endTime)}
                 </div>
                 <hr />
+                {payFor.slotChosen && payFor.slotSelectionFee > 0 && (
+                  <div className="d-flex justify-content-between small text-secondary mb-1">
+                    <span>Yer seçim ücreti</span>
+                    <span>{formatCurrency(payFor.slotSelectionFee)}</span>
+                  </div>
+                )}
                 <div className="d-flex justify-content-between align-items-center">
                   <span>Tutar</span>
                   <span className="fs-4 fw-bold text-primary">{formatCurrency(payFor.amount)}</span>

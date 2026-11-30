@@ -110,10 +110,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.SlotType).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.Amount).HasPrecision(10, 2);
+            e.Property(x => x.SlotSelectionFee).HasPrecision(10, 2);
             e.HasIndex(x => new { x.ZoneId, x.StartTime });
             e.HasIndex(x => x.Plate);
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Zone).WithMany().HasForeignKey(x => x.ZoneId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Slot).WithMany().HasForeignKey(x => x.SlotId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Payment>(e =>
@@ -172,6 +174,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.DailyMaxFee).HasPrecision(10, 2);
             e.Property(x => x.ReservationHourlyPrice).HasPrecision(10, 2);
+            e.Property(x => x.ReservationSlotSelectionFee).HasPrecision(10, 2);
         });
 
         modelBuilder.Entity<AuditLog>(e =>
