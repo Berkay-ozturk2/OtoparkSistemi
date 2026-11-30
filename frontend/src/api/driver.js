@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, qs } from './client';
 
 // Sürücü (rol: Driver)
 
@@ -19,14 +19,26 @@ export function getMyReservations() {
   return api.get('/api/reservations/my');
 }
 
-/** { lotCode, zoneCode, slotType, startTime, endTime } → { amount, available, message } */
-export function quoteReservation({ lotCode, zoneCode, slotType = 'Standard', startTime, endTime }) {
-  return api.post('/api/reservations/quote', { lotCode, zoneCode, slotType, startTime, endTime });
+/**
+ * { lotCode, zoneCode, slotType, startTime, endTime, slotCode? }
+ * → { amount, available, message, baseAmount, slotFee, selectionFee, slotCode }
+ * slotCode boşsa otomatik atama fiyatı; doluysa o cep + yer seçim ücreti.
+ */
+export function quoteReservation({ lotCode, zoneCode, slotType = 'Standard', startTime, endTime, slotCode = null }) {
+  return api.post('/api/reservations/quote', { lotCode, zoneCode, slotType, startTime, endTime, slotCode });
 }
 
-/** { plate, lotCode, zoneCode, slotType, startTime, endTime } → Reservation (status PendingPayment) */
-export function createReservation({ plate, lotCode, zoneCode, slotType = 'Standard', startTime, endTime }) {
-  return api.post('/api/reservations', { plate, lotCode, zoneCode, slotType, startTime, endTime });
+/**
+ * { plate, lotCode, zoneCode, slotType, startTime, endTime, slotCode? } → Reservation (status PendingPayment)
+ * slotCode boşsa cep otomatik atanır; doluysa o cep ayrılır ve yer seçim ücreti eklenir.
+ */
+export function createReservation({ plate, lotCode, zoneCode, slotType = 'Standard', startTime, endTime, slotCode = null }) {
+  return api.post('/api/reservations', { plate, lotCode, zoneCode, slotType, startTime, endTime, slotCode });
+}
+
+/** Yerimi kendim seçeyim: [{ id, code, type, available, reason }] */
+export function getReservationSlots({ lotCode, zoneCode, slotType = 'Standard', startTime, endTime }) {
+  return api.get(`/api/reservations/slots${qs({ lotCode, zoneCode, slotType, startTime, endTime })}`);
 }
 
 export function cancelReservation(id) {

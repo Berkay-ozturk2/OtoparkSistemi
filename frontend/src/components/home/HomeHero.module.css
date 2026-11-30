@@ -1,0 +1,105 @@
+/* Ana sayfa üst bölümü: kutusuz açık tuval, üstte kenarsız hafif ışık (renkler tokens.css'ten) */
+.hero {
+  position: relative;
+  isolation: isolate;
+  padding: var(--ap-space-2) 0 var(--ap-space-6);
+  margin-bottom: var(--ap-space-2);
+}
+
+/* Kenarsız ışık: sayfa zeminine karışan iki yumuşak radial geçiş (koyu modda Powder Blue) */
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--ap-space-6) * -1) calc(var(--ap-gutter) * -1) 0;
+  background:
+    radial-gradient(55% 75% at 22% 0%, rgba(var(--ap-accent-rgb), 0.11), transparent 70%),
+    radial-gradient(40% 65% at 82% 8%, rgba(var(--ap-accent-rgb), 0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
+  align-items: center;
+}
+
+/* Durum satırı: ince kenarlı küçük etiket (● Canlı · 14:57:54); renk/nabız global .live-on/.live-wait/.live-off */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--ap-border);
+  border-radius: var(--ap-radius-pill);
+  background: rgba(var(--ap-accent-rgb), 0.04);
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-semibold);
+}
+.time {
+  color: var(--ap-text-muted);
+  font-weight: var(--ap-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: var(--ap-space-4) 0 var(--ap-space-3);
+  font-size: clamp(1.85rem, 1.1rem + 1.75vw, 2.75rem);
+  font-weight: var(--ap-weight-black);
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  color: var(--ap-text);
+}
+
+.lead {
+  max-width: 28rem;
+  margin-bottom: var(--ap-space-5);
+  font-size: 1.05rem;
+  line-height: var(--ap-leading-normal);
+  color: var(--ap-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-3);
+}
+
+/* Tüm aksiyonlar aynı boy ve hizada; birincil = .btn-accent (Poppy Red), ikincil = ince kenarlı şeffaf */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  min-height: 2.875rem;
+  padding: 0.55rem 1.15rem;
+  font-weight: var(--ap-weight-semibold);
+  white-space: nowrap;
+}
+.ghost {
+  --bs-btn-color: var(--ap-text);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--ap-border-strong);
+  --bs-btn-hover-color: var(--ap-text);
+  --bs-btn-hover-bg: var(--ap-accent-soft);
+  --bs-btn-hover-border-color: rgba(var(--ap-accent-rgb), 0.45);
+  --bs-btn-active-color: var(--ap-text);
+  --bs-btn-active-bg: var(--ap-accent-soft);
+  --bs-btn-active-border-color: rgba(var(--ap-accent-rgb), 0.55);
+}
+
+@media (max-width: 991.98px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: var(--ap-space-5); }
+}
+/* Telefon: üç aksiyon tek satırda (ikincil düğmelerde simge gizlenir), başlık ve boşluklar sıkılaşır
+   ki "Otoparklar" ve ilk kartın üst kısmı ilk ekranda kalsın */
+@media (max-width: 575.98px) {
+  .hero { padding: 0 0 var(--ap-space-3); }
+  .title { margin: var(--ap-space-2) 0; font-size: 1.75rem; }
+  .lead { font-size: 0.95rem; margin-bottom: var(--ap-space-3); }
+  .actions { flex-wrap: nowrap; gap: var(--ap-space-2); }
+  .action { flex: 1 1 auto; justify-content: center; min-height: 2.625rem; padding: 0.45rem 0.6rem; font-size: 0.875rem; }
+  .ghost :global(.bi) { display: none; }
+  .grid { gap: var(--ap-space-4); }
+}

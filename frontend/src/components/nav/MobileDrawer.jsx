@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Link, NavLink } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { LogIn, LogOut, UserPlus, X } from 'lucide-react';
-import LotSelector from '../LotSelector';
 import ThemeToggle from '../ThemeToggle';
 import CountBadge from './CountBadge';
 import { userInitials } from './menuConfig';
@@ -65,8 +64,6 @@ export default function MobileDrawer({ open, onClose, menu, badges, user, isAuth
             </div>
 
             <div className={styles.body}>
-              <LotSelector variant="navbar" align="start" className="mb-3 w-100" />
-
               <LayoutGroup id="drawer">
                 <motion.ul className={styles.list} {...staggerContainer({ stagger: 0.035, delay: 0.08 })}>
                   {menu.map((item) =>

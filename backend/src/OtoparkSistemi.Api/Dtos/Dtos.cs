@@ -206,25 +206,48 @@ public record ReservationDto(
     DateTime EndTime,
     decimal Amount,
     ReservationStatus Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? SlotCode = null,
+    bool SlotChosen = false,
+    decimal SlotSelectionFee = 0m);
 
-/// <summary>lotCode verilmezse varsayılan otopark (GAZI), slotType verilmezse Standard.</summary>
+/// <summary>
+/// lotCode verilmezse varsayılan otopark (GAZI), slotType verilmezse Standard.
+/// SlotCode verilirse o cep için (yer seçim ücreti dâhil) fiyat verilir; boşsa otomatik atama.
+/// </summary>
 public record ReservationQuoteRequest(
     string? LotCode,
     string? ZoneCode,
     SlotType? SlotType,
     DateTime StartTime,
-    DateTime EndTime);
+    DateTime EndTime,
+    string? SlotCode = null);
 
-public record ReservationQuoteDto(decimal Amount, bool Available, string Message);
+/// <summary>
+/// Amount = BaseAmount + SlotFee (toplam). SelectionFee: ayarlardaki yer seçim ücreti (arayüzde "+₺X" için,
+/// otomatik atamada da döner). SlotCode: seçilen cep (seçim yoksa null).
+/// </summary>
+public record ReservationQuoteDto(
+    decimal Amount,
+    bool Available,
+    string Message,
+    decimal BaseAmount = 0m,
+    decimal SlotFee = 0m,
+    decimal SelectionFee = 0m,
+    string? SlotCode = null);
 
+/// <summary>SlotCode boşsa cep otomatik atanır; doluysa o cep ayrılır ve yer seçim ücreti eklenir.</summary>
 public record CreateReservationRequest(
     string? Plate,
     string? LotCode,
     string? ZoneCode,
     SlotType? SlotType,
     DateTime StartTime,
-    DateTime EndTime);
+    DateTime EndTime,
+    string? SlotCode = null);
+
+/// <summary>Rezervasyonda seçilebilecek cep: Available=false ise aralıkta başka rezervasyona ayrılmış ya da şu an dolu.</summary>
+public record ReservationSlotOptionDto(int Id, string Code, SlotType Type, bool Available, string? Reason);
 
 // ---------- Oturumlar ----------
 public record SessionDto(
@@ -424,11 +447,12 @@ public record SettingsDto(
     int FreeMinutes,
     decimal DailyMaxFee,
     decimal ReservationHourlyPrice,
-    int DataRetentionDays)
+    int DataRetentionDays,
+    decimal ReservationSlotSelectionFee = 0m)
 {
     public static SettingsDto From(SystemSettings s) =>
         new(s.ConfidenceThreshold, s.AbandonedThresholdHours, s.GracePeriodMinutes, s.FreeMinutes,
-            s.DailyMaxFee, s.ReservationHourlyPrice, s.DataRetentionDays);
+            s.DailyMaxFee, s.ReservationHourlyPrice, s.DataRetentionDays, s.ReservationSlotSelectionFee);
 }
 
 /// <summary>Kısmi güncelleme: gönderilmeyen alanlar değişmez.</summary>
@@ -439,7 +463,8 @@ public record UpdateSettingsRequest(
     int? FreeMinutes,
     decimal? DailyMaxFee,
     decimal? ReservationHourlyPrice,
-    int? DataRetentionDays);
+    int? DataRetentionDays,
+    decimal? ReservationSlotSelectionFee = null);
 
 public record AdminUserDto(int Id, string FullName, string Email, string Phone, UserRole Role, bool IsActive, DateTime CreatedAt)
 {

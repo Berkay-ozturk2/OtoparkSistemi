@@ -1,0 +1,352 @@
+/*
+  From Uiverse.io by zeeshan_2112 - https://uiverse.io/zeeshan_2112/shy-rattlesnake-3
+  MIT License, Copyright (c) zeeshan_2112 (zeeshan khan)
+
+  Rezervasyon bileti. Görünüm ve davranış Uiverse'teki gibi (çentikli bilet, delikli ayraç, kayan ızgara,
+  parlayan logo, üzerine gelince 3B eğim + parlama, basınca koçan kayar). Uyarlamalar:
+  - Bilet iki modda da koyu "komuta" yüzeyi (--ap-chrome-*); mor vurgu yerine Powder Blue (palet).
+  - Durum etiketi rengi duruma göre (data-tone): onaylı/aktif Powder Blue, ödeme bekliyor amber, kapanmış soluk.
+  - CLAUDE.md hareket kuralı: yalnızca transform/opacity canlandırılır. Kayan ızgara background-position yerine
+    translate, logo nabzı filter yerine opacity, parlama background-position yerine translateX, hover gölgesi
+    box-shadow geçişi yerine opaklığı değişen gölge katmanıyla yapılır (görünüm aynı).
+  - Yazı tipi projenin yazı tipi (Space Grotesk yüklü değil).
+*/
+.wrapper {
+  --t-bg: var(--ap-chrome-2);
+  --t-bg-light: var(--ap-chrome-3);
+  --t-accent: var(--ap-powder);
+  --t-accent-rgb: var(--ap-powder-rgb);
+  --t-accent-glow: rgba(var(--ap-powder-rgb), 0.5);
+  --t-text-main: #f7fafc;
+  --t-text-muted: #9aa8b6;
+  --t-grid: rgba(var(--ap-powder-rgb), 0.12);
+  font-size: 11px;
+  perspective: 1000px;
+  display: inline-block;
+}
+
+/* Durum etiketi tonu */
+.wrapper[data-tone='pending'] { --t-tone: var(--ap-warning-fill); }
+.wrapper[data-tone='active'] { --t-tone: var(--t-accent); }
+.wrapper[data-tone='done'] { --t-tone: var(--t-text-muted); }
+
+.ticket {
+  position: relative;
+  width: 22em;
+  color: var(--t-text-main);
+  font-family: var(--ap-font-sans);
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  border-radius: 1em; /* gölge bilet köşelerini izlesin */
+  box-shadow: var(--ap-ticket-shadow);
+  background: transparent;
+  filter: var(--ap-ticket-drop);
+}
+
+/* Hover gölgesi: ayrı katman, yalnızca opaklığı değişir */
+.hoverShadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 1em;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 20px 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1), -5px -5px 20px var(--t-accent-glow);
+  transition: opacity 0.6s ease;
+}
+
+.wrapper:hover .ticket {
+  transform: rotateX(5deg) rotateY(-10deg) scale(1.02);
+}
+.wrapper:hover .hoverShadow {
+  opacity: 1;
+}
+
+/* Parlama: biletin üstünden çapraz geçen ışık şeridi (translateX) */
+.shine {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: 1em;
+  overflow: hidden;
+  pointer-events: none;
+}
+.shine::after {
+  content: '';
+  position: absolute;
+  top: -75%;
+  left: -75%;
+  width: 250%;
+  height: 250%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    transparent 40%,
+    rgba(255, 255, 255, 0.1) 45%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.1) 55%,
+    transparent 60%,
+    transparent 100%
+  );
+  mix-blend-mode: overlay;
+  transform: translate(30%, 30%);
+  transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.wrapper:hover .shine::after {
+  transform: translate(-30%, -30%);
+}
+
+.main {
+  padding: 2em;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at bottom left, transparent 1em, var(--t-bg) 1.05em),
+    radial-gradient(circle at bottom right, transparent 1em, var(--t-bg) 1.05em);
+  background-size: 51% 100%;
+  background-position: bottom left, bottom right;
+  background-repeat: no-repeat;
+  border-top-left-radius: 1em;
+  border-top-right-radius: 1em;
+}
+
+/* Kayan ızgara: bir hücre (2em) kadar translate ile döngü — background-position canlandırılmaz */
+.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--t-grid) 1px, transparent 1px), linear-gradient(90deg, var(--t-grid) 1px, transparent 1px);
+  background-size: 2em 2em;
+  opacity: 0.6;
+  z-index: 0;
+  pointer-events: none;
+  transform: perspective(500px) rotateX(20deg) scale(1.5);
+  animation: gridScroll 10s linear infinite;
+}
+@keyframes gridScroll {
+  from { translate: 0 0; }
+  to { translate: 0 2em; }
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1em;
+  margin-bottom: 2em;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 900;
+  font-size: 1.2em;
+  letter-spacing: -0.05em;
+  color: #fff;
+}
+.logo svg {
+  width: 1.5em;
+  height: 1.5em;
+  fill: var(--t-accent);
+  filter: drop-shadow(0 0 6px var(--t-accent));
+  animation: logoPulse 3s ease-in-out infinite alternate;
+}
+@keyframes logoPulse {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+.type {
+  font-size: 0.6em;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--t-tone, var(--t-accent));
+  border: 1px solid var(--t-tone, var(--t-accent));
+  padding: 0.4em 0.8em;
+  border-radius: 99em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.title {
+  font-size: 2.5em;
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 0 0 0.2em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #fff 0%, var(--t-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  color: var(--t-text-muted);
+  font-size: 0.9em;
+  margin-bottom: 2.5em;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5em;
+  margin: 0 0 1em;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  min-width: 0;
+}
+.label {
+  font-size: 0.6em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--t-text-muted);
+}
+.value {
+  margin: 0;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--t-text-main);
+  font-variant-numeric: tabular-nums;
+}
+.valueNote {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 500;
+  color: var(--t-text-muted);
+}
+
+.perforation {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  transform: translateY(50%);
+  display: flex;
+  justify-content: space-between;
+  height: 1em;
+  align-items: center;
+  z-index: 2;
+}
+.perfLine {
+  flex-grow: 1;
+  height: 0;
+  border-top: 2px dashed rgba(255, 255, 255, 0.2);
+  margin: 0 1.5em;
+}
+
+.stub {
+  padding: 2em;
+  background: radial-gradient(circle at top left, transparent 1em, var(--t-bg-light) 1.05em),
+    radial-gradient(circle at top right, transparent 1em, var(--t-bg-light) 1.05em);
+  background-size: 51% 100%;
+  background-position: top left, top right;
+  background-repeat: no-repeat;
+  border-bottom-left-radius: 1em;
+  border-bottom-right-radius: 1em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  position: relative;
+}
+
+.barcodeContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.barcode {
+  width: 10em;
+  height: 3em;
+  background: repeating-linear-gradient(
+    90deg,
+    #fff 0,
+    #fff 2px,
+    transparent 2px,
+    transparent 4px,
+    #fff 4px,
+    #fff 5px,
+    transparent 5px,
+    transparent 8px,
+    #fff 8px,
+    #fff 12px,
+    transparent 12px,
+    transparent 15px,
+    #fff 15px,
+    #fff 16px,
+    transparent 16px,
+    transparent 18px
+  );
+  opacity: 0.8;
+}
+.barcodeId {
+  font-family: var(--ap-font-mono);
+  font-size: 0.7em;
+  color: var(--t-text-muted);
+  letter-spacing: 0.2em;
+  text-align: justify;
+}
+
+.admit {
+  text-align: right;
+}
+.admitText {
+  font-size: 0.7em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--t-text-muted);
+  white-space: nowrap;
+}
+.admitNum {
+  font-size: 3em;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--t-accent);
+  text-shadow: 0 0 15px var(--t-accent-glow);
+}
+.admitNote {
+  margin-top: 0.35em;
+  font-size: 0.65em;
+  color: var(--t-text-muted);
+  white-space: nowrap;
+}
+
+.wrapper:active .ticket {
+  transform: rotateX(15deg) rotateY(-5deg) scale(0.98);
+}
+.wrapper:active .stub {
+  transform: translateY(5px) rotateZ(2deg);
+  opacity: 0.8;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+/* Kapanmış (iptal/tamamlandı/süresi doldu) bilet soluk */
+.wrapper[data-tone='done'] .ticket {
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket,
+  .hoverShadow,
+  .shine::after,
+  .stub {
+    transition: none;
+  }
+  .main::after,
+  .logo svg {
+    animation: none;
+  }
+  .wrapper:hover .ticket,
+  .wrapper:active .ticket,
+  .wrapper:active .stub {
+    transform: none;
+  }
+}

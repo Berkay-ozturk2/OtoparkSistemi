@@ -174,7 +174,10 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
 
         var end = s.ExitTime ?? nowUtc;
         var gross = FeeCalculator.Calculate(end - s.EntryTime, ctx.Tariffs, ctx.Settings.FreeMinutes, ctx.Settings.DailyMaxFee);
-        var prepaid = s.Reservation != null && s.Reservation.PaidAt.HasValue ? s.Reservation.Amount : 0m;
+        // Ön ödeme park ücretinden düşülür; yer seçim ücreti ayrı bir hizmet bedelidir, düşülmez
+        var prepaid = s.Reservation != null && s.Reservation.PaidAt.HasValue
+            ? Math.Max(0m, s.Reservation.Amount - s.Reservation.SlotSelectionFee)
+            : 0m;
         var net = Math.Max(0m, gross - prepaid);
 
         var withinGrace = s.IsPaid
@@ -290,7 +293,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .Where(r => r.Status == ReservationStatus.Confirmed
                         && r.StartTime <= windowStart && r.EndTime > now
                         && zoneIds.Contains(r.ZoneId))
-            .Select(r => new { r.ZoneId, r.SlotType })
+            .Select(r => new { r.ZoneId, r.SlotType, r.SlotId })
             .ToListAsync(ct);
 
         var violationSlotIds = await db.Violations.AsNoTracking()
@@ -313,9 +316,14 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
                 reservedStandard: reservations.Count(r => r.ZoneId == zone.Id && r.SlotType == SlotType.Standard),
                 reservedDisabled: reservations.Count(r => r.ZoneId == zone.Id && r.SlotType == SlotType.Disabled));
 
-            // Ayrılmış cepleri, kameranın boş gördüğü ceplerin sonundan işaretle (öneri baştan seçer)
-            MarkReserved(state, SlotType.Standard);
-            MarkReserved(state, SlotType.Disabled);
+            // Ayrılmış cepler: cebi atanmış rezervasyonlarda o cep; cebi olmayan (eski) rezervasyonlar için
+            // kameranın boş gördüğü ceplerin sonundan (öneri baştan seçer)
+            var assigned = reservations
+                .Where(r => r.ZoneId == zone.Id && r.SlotId.HasValue)
+                .Select(r => r.SlotId!.Value)
+                .ToHashSet();
+            MarkReserved(state, SlotType.Standard, assigned);
+            MarkReserved(state, SlotType.Disabled, assigned);
 
             snap.Zones.Add(state);
         }
@@ -345,11 +353,17 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         disabled.Compute(reservedDisabled);
     }
 
-    private static void MarkReserved(ZoneState state, SlotType type)
+    private static void MarkReserved(ZoneState state, SlotType type, HashSet<int> assignedSlotIds)
     {
         var count = state.Counts(type).Reserved;
         if (count <= 0) return;
-        foreach (var slot in state.Slots.Where(s => s.IsActive && s.Type == type && !s.IsOccupied).Reverse().Take(count))
+        var free = state.Slots.Where(s => s.IsActive && s.Type == type && !s.IsOccupied).ToList();
+        // Önce rezervasyona atanmış cepler (sayım kadar)
+        foreach (var slot in free.Where(s => assignedSlotIds.Contains(s.Id)).Take(count))
+            state.ReservedSlotIds.Add(slot.Id);
+        // Kalan sayı (cebi olmayan eski rezervasyonlar): atanmamış boş ceplerin sonundan
+        var remaining = count - state.ReservedSlotIds.Count(id => free.Any(s => s.Id == id));
+        foreach (var slot in free.Where(s => !state.ReservedSlotIds.Contains(s.Id)).Reverse().Take(Math.Max(0, remaining)))
             state.ReservedSlotIds.Add(slot.Id);
     }
 

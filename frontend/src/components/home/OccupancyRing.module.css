@@ -1,0 +1,99 @@
+/* Doluluk halkası: iki yarım dairenin dönmesiyle dolan yay (yalnızca transform), Powder Blue ışıltılı */
+.ring {
+  --size: 8.5rem;
+  --thick: 0.6rem;
+  /* Halka maskesi: ortası boş (iki modda aynı biçim) */
+  --ring-mask: radial-gradient(farthest-side, transparent calc(100% - var(--thick)), #000 calc(100% - var(--thick) + 1px));
+  --arc-from: var(--ap-chart-2);
+  --arc-to: var(--ap-chart-1);
+  --arc-glow: rgba(var(--ap-accent-rgb), 0.45);
+
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+/* Kritik doluluk (%90+): yay Poppy Red */
+.critical {
+  --arc-from: var(--ap-cta-hover);
+  --arc-to: var(--ap-cta);
+  --arc-glow: var(--ap-cta-glow);
+}
+
+.track,
+.arc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  -webkit-mask: var(--ring-mask);
+  mask: var(--ring-mask);
+}
+.track {
+  background: rgba(var(--ap-accent-rgb), 0.14);
+}
+
+/* Işıltı maskelenmiş yayın dışında kalsın diye filtre kapsayıcıda */
+.glow {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 6px var(--arc-glow));
+}
+
+.half {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+}
+.halfRight { left: 50%; }
+.halfLeft { left: 0; }
+
+/* Her dolgu yarım dairedir; başlangıçta kendi yarısının dışında durur, merkez etrafında dönerek içeri girer */
+.fill {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, var(--arc-to), var(--arc-from));
+  will-change: transform;
+}
+.fillRight {
+  left: -100%;
+  border-radius: var(--size) 0 0 var(--size);
+  transform-origin: right center;
+}
+.fillLeft {
+  left: 100%;
+  border-radius: 0 var(--size) var(--size) 0;
+  transform-origin: left center;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pct {
+  font-size: 1.85rem;
+  font-weight: var(--ap-weight-black);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ap-text);
+}
+.caption {
+  margin-top: 4px;
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-medium);
+  color: var(--ap-text-muted);
+}
+
+@media (max-width: 575.98px) {
+  .ring { --size: 7rem; --thick: 0.5rem; }
+  .pct { font-size: 1.5rem; }
+}

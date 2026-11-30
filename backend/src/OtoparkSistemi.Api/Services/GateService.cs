@@ -199,6 +199,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         var windowStart = now.AddMinutes(ParkingService.ReservationEarlyArrivalMinutes);
         var reservation = await db.Reservations
             .Include(r => r.Zone)
+            .Include(r => r.Slot)
             .Where(r => r.Plate == plate
                         && r.Status == ReservationStatus.Confirmed
                         && r.StartTime <= windowStart
@@ -223,8 +224,9 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             };
             db.ParkingSessions.Add(reservedSession);
             var code = reservation.Zone?.Code;
-            string? reservedSlot = null;
-            if (reservation.SlotType == SlotType.Disabled)
+            // Rezervasyona cep atanmışsa (otomatik ya da sürücünün seçtiği) o cep; eski rezervasyonlarda engelli için ilk boş cep
+            string? reservedSlot = reservation.Slot?.Code;
+            if (reservedSlot == null && reservation.SlotType == SlotType.Disabled)
             {
                 var snap = await parking.GetLotSnapshotAsync(lot, ct);
                 var zoneState = snap.Zones.FirstOrDefault(z => z.Zone.Id == reservation.ZoneId);
@@ -238,11 +240,13 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                           .Select(x => x.Code)
                           .FirstOrDefault();
             }
-            var reservedMessage = reservedSlot != null
-                ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, engelli park yeri: {reservedSlot}"
-                : $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}";
+            var reservedMessage = reservedSlot == null
+                ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}"
+                : reservation.SlotType == SlotType.Disabled
+                    ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, engelli park yeri: {reservedSlot}"
+                    : $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, park yeriniz: {reservedSlot}";
             return new Outcome(GateDecision.Allowed, reservedMessage, reservedSession, code, 0m, true,
-                reservedSlot, hasPermit, SlotType: reservedSlot != null ? (SlotType?)SlotType.Disabled : null);
+                reservedSlot, hasPermit, SlotType: reservedSlot != null ? (SlotType?)reservation.SlotType : null);
         }
 
         var snapshot = await parking.GetLotSnapshotAsync(lot, ct);

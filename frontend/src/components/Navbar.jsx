@@ -5,7 +5,6 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { homePathForRole } from '../auth/roles';
 import { roleLabel } from '../utils/format';
-import LotSelector from './LotSelector';
 import ThemeToggle from './ThemeToggle';
 import useParkingHub from '../realtime/useParkingHub';
 import { getViolations } from '../api/operator';
@@ -257,7 +256,6 @@ export default function Navbar() {
           </LayoutGroup>
 
           <div className={styles.right}>
-            <LotSelector variant="navbar" compact />
             <ThemeToggle />
 
             {isAuthenticated ? (

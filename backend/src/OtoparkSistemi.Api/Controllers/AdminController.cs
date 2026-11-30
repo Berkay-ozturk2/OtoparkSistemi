@@ -97,6 +97,7 @@ public class AdminController(
         if (r.FreeMinutes is < 0 or > 1440) throw AppException.BadRequest("Ücretsiz süre 0-1440 dakika olmalıdır.");
         if (r.DailyMaxFee is < 0m) throw AppException.BadRequest("Günlük azami ücret negatif olamaz.");
         if (r.ReservationHourlyPrice is < 0m) throw AppException.BadRequest("Rezervasyon saatlik ücreti negatif olamaz.");
+        if (r.ReservationSlotSelectionFee is < 0m) throw AppException.BadRequest("Yer seçim ücreti negatif olamaz.");
         if (r.DataRetentionDays is < 1 or > 3650) throw AppException.BadRequest("Veri saklama süresi 1-3650 gün olmalıdır.");
 
         var s = await parking.GetSettingsAsync(ct);
@@ -106,6 +107,7 @@ public class AdminController(
         if (r.FreeMinutes.HasValue) s.FreeMinutes = r.FreeMinutes.Value;
         if (r.DailyMaxFee.HasValue) s.DailyMaxFee = r.DailyMaxFee.Value;
         if (r.ReservationHourlyPrice.HasValue) s.ReservationHourlyPrice = r.ReservationHourlyPrice.Value;
+        if (r.ReservationSlotSelectionFee.HasValue) s.ReservationSlotSelectionFee = r.ReservationSlotSelectionFee.Value;
         if (r.DataRetentionDays.HasValue) s.DataRetentionDays = r.DataRetentionDays.Value;
         s.UpdatedAt = Now;
         await db.SaveChangesAsync(ct);

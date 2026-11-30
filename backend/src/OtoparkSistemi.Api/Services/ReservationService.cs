@@ -5,6 +5,12 @@ using OtoparkSistemi.Api.Dtos;
 
 namespace OtoparkSistemi.Api.Services;
 
+/// <summary>
+/// Rezervasyon: bölge + zaman aralığı + cep.
+/// Cep oluştururken otomatik atanır (ücretsiz); sürücü kendisi seçerse ayarlardaki yer seçim ücreti eklenir.
+/// Kapasite kuralı korunur: bölgedeki uygun cep sayısı − çakışan rezervasyon sayısı &gt; 0 olmalı
+/// (bu özellikten önceki, cebi olmayan eski rezervasyonlar da kapasiteden düşer).
+/// </summary>
 public class ReservationService(AppDbContext db, ParkingService parking, TimeProvider clock)
 {
     public const int MaxDurationHours = 24;
@@ -12,26 +18,55 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
-    /// <summary>lotCode boşsa varsayılan otopark (GAZI); bilinmeyen otopark → 404. slotType boşsa Standard.</summary>
-    public async Task<ReservationQuoteDto> QuoteAsync(string? lotCode, string? zoneCode, SlotType? slotType, DateTime startTime, DateTime endTime, CancellationToken ct = default)
+    /// <summary>
+    /// lotCode boşsa varsayılan otopark (GAZI); bilinmeyen otopark → 404. slotType boşsa Standard.
+    /// slotCode verilirse o cep uygun mu bakılır ve fiyata yer seçim ücreti eklenir.
+    /// </summary>
+    public async Task<ReservationQuoteDto> QuoteAsync(string? lotCode, string? zoneCode, SlotType? slotType, DateTime startTime, DateTime endTime,
+        CancellationToken ct = default) =>
+        await QuoteAsync(lotCode, zoneCode, slotType, startTime, endTime, null, ct);
+
+    public async Task<ReservationQuoteDto> QuoteAsync(string? lotCode, string? zoneCode, SlotType? slotType, DateTime startTime, DateTime endTime,
+        string? slotCode, CancellationToken ct = default)
     {
         var lot = await parking.ResolveLotAsync(lotCode, ct);
+        var settings = await parking.GetSettingsAsync(ct);
+        var selectionFee = settings.ReservationSlotSelectionFee;
         var type = slotType ?? SlotType.Standard;
         var start = TimeHelper.AsUtc(startTime);
         var end = TimeHelper.AsUtc(endTime);
         var error = ValidateRange(start, end, Now);
-        if (error != null) return new ReservationQuoteDto(0m, false, error);
-        if (!lot.IsActive) return new ReservationQuoteDto(0m, false, "Bu otopark şu anda hizmet dışı.");
+        if (error != null) return new ReservationQuoteDto(0m, false, error, SelectionFee: selectionFee);
+        if (!lot.IsActive) return new ReservationQuoteDto(0m, false, "Bu otopark şu anda hizmet dışı.", SelectionFee: selectionFee);
 
         var zone = await FindZoneAsync(lot.Id, zoneCode, ct);
-        if (zone == null) return new ReservationQuoteDto(0m, false, "Bölge bulunamadı.");
+        if (zone == null) return new ReservationQuoteDto(0m, false, "Bölge bulunamadı.", SelectionFee: selectionFee);
 
-        var amount = await CalculateAmountAsync(start, end, ct);
+        var baseAmount = CalculateAmount(settings, start, end);
         var free = await AvailableCountAsync(zone.Id, type, start, end, ct);
         var kind = type == SlotType.Disabled ? "engelli park yeri" : "cep";
-        return free > 0
-            ? new ReservationQuoteDto(amount, true, $"{zone.Name} için seçilen aralıkta {free} {kind} ayrılabilir.")
-            : new ReservationQuoteDto(amount, false, $"Seçilen zaman aralığında bu bölgede ayrılabilir {kind} kalmadı.");
+
+        if (free <= 0)
+            return new ReservationQuoteDto(baseAmount, false, $"Seçilen zaman aralığında bu bölgede ayrılabilir {kind} kalmadı.",
+                baseAmount, 0m, selectionFee);
+
+        // Sürücünün seçtiği cep
+        if (!string.IsNullOrWhiteSpace(slotCode))
+        {
+            var (slot, reason) = await CheckChosenSlotAsync(zone, type, slotCode, start, end, ct);
+            if (slot == null)
+                return new ReservationQuoteDto(baseAmount + selectionFee, false, reason!, baseAmount, selectionFee, selectionFee, NormalizeCode(slotCode));
+            return new ReservationQuoteDto(baseAmount + selectionFee, true,
+                $"{slot.Code} cebi seçilen aralıkta sizin için ayrılabilir.", baseAmount, selectionFee, selectionFee, slot.Code);
+        }
+
+        // Otomatik atama
+        var auto = await PickAutoSlotAsync(zone.Id, type, start, end, ct);
+        return auto == null
+            ? new ReservationQuoteDto(baseAmount, false, $"Seçilen zaman aralığında bu bölgede ayrılabilir {kind} kalmadı.",
+                baseAmount, 0m, selectionFee)
+            : new ReservationQuoteDto(baseAmount, true,
+                $"{zone.Name} için seçilen aralıkta {free} {kind} ayrılabilir; cebiniz otomatik atanacak.", baseAmount, 0m, selectionFee);
     }
 
     public async Task<ReservationDto> CreateAsync(int userId, CreateReservationRequest req, CancellationToken ct = default)
@@ -61,12 +96,27 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         if (plateOverlap)
             throw AppException.Conflict("Bu plaka için seçilen aralıkla çakışan bir rezervasyon zaten var.");
 
+        var noCapacity = type == SlotType.Disabled
+            ? "Seçilen zaman aralığında bu bölgede ayrılabilir engelli park yeri kalmadı."
+            : "Seçilen zaman aralığında bu bölgede ayrılabilir cep kalmadı.";
         if (await AvailableCountAsync(zone.Id, type, start, end, ct) <= 0)
-            throw AppException.Conflict(type == SlotType.Disabled
-                ? "Seçilen zaman aralığında bu bölgede ayrılabilir engelli park yeri kalmadı."
-                : "Seçilen zaman aralığında bu bölgede ayrılabilir cep kalmadı.");
+            throw AppException.Conflict(noCapacity);
 
-        var amount = await CalculateAmountAsync(start, end, ct);
+        var settings = await parking.GetSettingsAsync(ct);
+        var chosen = !string.IsNullOrWhiteSpace(req.SlotCode);
+        ParkingSlot slot;
+        if (chosen)
+        {
+            var (picked, reason) = await CheckChosenSlotAsync(zone, type, req.SlotCode!, start, end, ct);
+            slot = picked ?? throw AppException.Conflict(reason!);
+        }
+        else
+        {
+            slot = await PickAutoSlotAsync(zone.Id, type, start, end, ct) ?? throw AppException.Conflict(noCapacity);
+        }
+
+        var selectionFee = chosen ? settings.ReservationSlotSelectionFee : 0m;
+        var amount = CalculateAmount(settings, start, end) + selectionFee;
         var reservation = new Reservation
         {
             UserId = userId,
@@ -74,10 +124,14 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
             ZoneId = zone.Id,
             Zone = zone,
             SlotType = type,
+            SlotId = slot.Id,
+            Slot = slot,
+            SlotChosen = chosen,
+            SlotSelectionFee = selectionFee,
             StartTime = start,
             EndTime = end,
             Amount = amount,
-            // Ücretsiz rezervasyon (saatlik ücret 0) doğrudan onaylanır
+            // Ücretsiz rezervasyon (saatlik ücret 0, yer seçimi yok) doğrudan onaylanır
             Status = amount > 0m ? ReservationStatus.PendingPayment : ReservationStatus.Confirmed,
             CreatedAt = Now
         };
@@ -86,10 +140,42 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         return ToDto(reservation);
     }
 
+    /// <summary>
+    /// "Yerimi kendim seçeyim" için bölgenin cepleri: türü uyan ve kullanımda olanlar, aralıkta uygun olup olmadıklarıyla.
+    /// </summary>
+    public async Task<List<ReservationSlotOptionDto>> GetSlotOptionsAsync(string? lotCode, string? zoneCode, SlotType? slotType,
+        DateTime startTime, DateTime endTime, CancellationToken ct = default)
+    {
+        var lot = await parking.ResolveLotAsync(lotCode, ct);
+        var zone = await FindZoneAsync(lot.Id, zoneCode, ct) ?? throw AppException.NotFound("Bölge bulunamadı.");
+        var type = slotType ?? SlotType.Standard;
+        var start = TimeHelper.AsUtc(startTime);
+        var end = TimeHelper.AsUtc(endTime);
+        var error = ValidateRange(start, end, Now);
+        if (error != null) throw AppException.BadRequest(error);
+
+        var taken = await TakenSlotIdsAsync(zone.Id, start, end, ct);
+        var soon = StartsSoon(start);
+        var slots = await db.ParkingSlots.AsNoTracking()
+            .Where(s => s.ZoneId == zone.Id && s.IsActive && s.Type == type)
+            .ToListAsync(ct);
+        return slots
+            .OrderBy(s => s.Code, StringComparer.Ordinal)
+            .Select(s =>
+            {
+                string? reason = taken.Contains(s.Id) ? "Bu aralıkta ayrılmış"
+                    : soon && s.IsOccupied ? "Şu an dolu"
+                    : null;
+                return new ReservationSlotOptionDto(s.Id, s.Code, s.Type, reason == null, reason);
+            })
+            .ToList();
+    }
+
     public async Task<List<ReservationDto>> GetMyAsync(int userId, CancellationToken ct = default)
     {
         var list = await db.Reservations.AsNoTracking()
             .Include(r => r.Zone).ThenInclude(z => z!.Lot)
+            .Include(r => r.Slot)
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.StartTime)
             .ToListAsync(ct);
@@ -99,6 +185,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
     public async Task<ReservationDto> CancelAsync(int userId, int reservationId, CancellationToken ct = default)
     {
         var r = await db.Reservations.Include(x => x.Zone).ThenInclude(z => z!.Lot)
+                    .Include(x => x.Slot)
                     .FirstOrDefaultAsync(x => x.Id == reservationId && x.UserId == userId, ct)
                 ?? throw AppException.NotFound("Rezervasyon bulunamadı.");
 
@@ -110,10 +197,11 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         return ToDto(r);
     }
 
-    /// <summary>Otopark bilgisi için r.Zone.Lot yüklenmiş olmalıdır.</summary>
+    /// <summary>Otopark bilgisi için r.Zone.Lot, cep kodu için r.Slot yüklenmiş olmalıdır.</summary>
     public static ReservationDto ToDto(Reservation r) =>
         new(r.Id, r.Plate, r.Zone?.Lot?.Code, r.Zone?.Lot?.Name, r.Zone?.Code ?? string.Empty, r.Zone?.Name ?? string.Empty,
-            r.SlotType, r.StartTime, r.EndTime, r.Amount, r.Status, r.CreatedAt);
+            r.SlotType, r.StartTime, r.EndTime, r.Amount, r.Status, r.CreatedAt,
+            r.Slot?.Code, r.SlotChosen, r.SlotSelectionFee);
 
     // ---------------- yardımcılar ----------------
 
@@ -126,20 +214,73 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         return null;
     }
 
+    private static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
+
     /// <summary>Bölge kodu otopark içinde benzersizdir.</summary>
     private async Task<Zone?> FindZoneAsync(int lotId, string? zoneCode, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(zoneCode)) return null;
-        var code = zoneCode.Trim().ToUpperInvariant();
+        var code = NormalizeCode(zoneCode);
         return await db.Zones.Include(z => z.Lot).FirstOrDefaultAsync(z => z.LotId == lotId && z.Code == code, ct);
     }
 
     /// <summary>Saat başı ücret × yukarı yuvarlanmış saat.</summary>
-    private async Task<decimal> CalculateAmountAsync(DateTime start, DateTime end, CancellationToken ct)
+    private static decimal CalculateAmount(SystemSettings settings, DateTime start, DateTime end)
     {
-        var settings = await parking.GetSettingsAsync(ct);
         var hours = Math.Max(1, (int)Math.Ceiling((end - start).TotalHours));
         return hours * settings.ReservationHourlyPrice;
+    }
+
+    /// <summary>
+    /// Rezervasyon yakında başlıyorsa (araç erken gelebileceği pencere içinde) şu an dolu olan cep atanmaz/seçilemez.
+    /// Daha ileri tarihli rezervasyonda bugünkü doluluk belirleyici değildir.
+    /// </summary>
+    private bool StartsSoon(DateTime start) => start <= Now.AddMinutes(ParkingService.ReservationEarlyArrivalMinutes);
+
+    /// <summary>Aralıkla çakışan (PendingPayment/Confirmed/CheckedIn) ve cebi atanmış rezervasyonların cepleri.</summary>
+    private async Task<HashSet<int>> TakenSlotIdsAsync(int zoneId, DateTime start, DateTime end, CancellationToken ct)
+    {
+        var ids = await db.Reservations
+            .Where(r => r.ZoneId == zoneId
+                        && r.SlotId != null
+                        && (r.Status == ReservationStatus.PendingPayment || r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn)
+                        && r.StartTime < end && r.EndTime > start)
+            .Select(r => r.SlotId!.Value)
+            .ToListAsync(ct);
+        return ids.ToHashSet();
+    }
+
+    /// <summary>Otomatik atama: aralıkta ayrılmamış, türü uyan, kullanımdaki cepler; önce şu an boş olanlar, sonra kod sırası.</summary>
+    private async Task<ParkingSlot?> PickAutoSlotAsync(int zoneId, SlotType type, DateTime start, DateTime end, CancellationToken ct)
+    {
+        var taken = await TakenSlotIdsAsync(zoneId, start, end, ct);
+        var soon = StartsSoon(start);
+        var candidates = await db.ParkingSlots
+            .Where(s => s.ZoneId == zoneId && s.IsActive && s.Type == type)
+            .ToListAsync(ct);
+        return candidates
+            .Where(s => !taken.Contains(s.Id) && !(soon && s.IsOccupied))
+            .OrderBy(s => s.IsOccupied)
+            .ThenBy(s => s.Code, StringComparer.Ordinal)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Sürücünün seçtiği cep: bu bölgede, bu türde, kullanımda ve aralıkta boş olmalı.</summary>
+    private async Task<(ParkingSlot? Slot, string? Reason)> CheckChosenSlotAsync(Zone zone, SlotType type, string slotCode,
+        DateTime start, DateTime end, CancellationToken ct)
+    {
+        var code = NormalizeCode(slotCode);
+        var slot = await db.ParkingSlots.FirstOrDefaultAsync(s => s.ZoneId == zone.Id && s.Code == code, ct);
+        if (slot == null) return (null, $"{code} cebi {zone.Name} bölgesinde bulunamadı.");
+        if (!slot.IsActive) return (null, $"{code} cebi kullanım dışı.");
+        if (slot.Type != type)
+            return (null, slot.Type == SlotType.Disabled
+                ? $"{code} engelli park yeridir; engelli park yeri seçeneğini açın."
+                : $"{code} engelli park yeri değil.");
+        var taken = await TakenSlotIdsAsync(zone.Id, start, end, ct);
+        if (taken.Contains(slot.Id)) return (null, $"{code} cebi seçilen aralıkta başka bir rezervasyona ayrılmış.");
+        if (StartsSoon(start) && slot.IsOccupied) return (null, $"{code} cebi şu an dolu; başka bir cep seçin.");
+        return (slot, null);
     }
 
     /// <summary>

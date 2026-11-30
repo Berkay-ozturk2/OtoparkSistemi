@@ -1,4 +1,5 @@
-const MAP = {
+/** Bağlantı durumu → sınıf ve metin (ana sayfa durum satırı da kullanır) */
+export const LIVE_STATUS = {
   connected: { cls: 'live-on', text: 'Canlı' },
   connecting: { cls: 'live-wait', text: 'Bağlanıyor…' },
   reconnecting: { cls: 'live-wait', text: 'Yeniden bağlanıyor…' },
@@ -7,7 +8,7 @@ const MAP = {
 
 /** SignalR bağlantı durumu rozeti */
 export default function LiveBadge({ status, className = '' }) {
-  const info = MAP[status] || MAP.disconnected;
+  const info = LIVE_STATUS[status] || LIVE_STATUS.disconnected;
   return (
     <span className={`live-badge ${info.cls} ${className}`} title="Anlık güncelleme (SignalR) durumu">
       <span className="live-dot" />

@@ -480,22 +480,7 @@ body {
 }
 
 /* ---------- Ana sayfa ---------- */
-.hero {
-  background: radial-gradient(circle at 85% 15%, rgba(var(--ap-accent-rgb), 0.35), transparent 45%),
-    linear-gradient(135deg, var(--ap-brand-strong) 0%, var(--ap-brand) 60%, var(--ap-brand-muted) 100%);
-  color: #fff;
-  border-radius: 1.25rem;
-  padding: 2rem;
-  box-shadow: 0 12px 34px rgba(var(--ap-shadow-rgb), 0.28);
-  position: relative;
-  overflow: hidden;
-}
-.hero h1 { font-weight: 800; }
-.hero .lead { color: rgba(255, 255, 255, 0.82); }
-.hero-occupancy { font-size: 3.2rem; font-weight: 800; line-height: 1; }
-.hero .progress { height: 12px; background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
-.hero .progress-bar { background: var(--ap-accent); }
-.hero-free-count { font-size: 4rem; font-weight: 800; line-height: 1; color: var(--ap-accent); }
+/* Ana sayfa üst bölümü: components/home/HomeHero.module.css + LiveLotCard.module.css */
 .rec-card {
   border-left: 6px solid var(--ap-accent) !important;
 }
@@ -634,9 +619,6 @@ body {
 
 /* ---------- Duyarlı ayarlar ---------- */
 @media (max-width: 575.98px) {
-  .hero { padding: 1.25rem; }
-  .hero-occupancy { font-size: 2.4rem; }
-  .hero-free-count { font-size: 3rem; }
   .stat-card .stat-value { font-size: 1.35rem; }
   .live-screen .stat-card .stat-value { font-size: 1.6rem; }
   .page-header h1 { font-size: 1.3rem; }
@@ -970,17 +952,6 @@ a { transition: color var(--ap-dur-2) var(--ap-ease); }
 .progress { background: var(--ap-border); }
 .progress-bar { transition: width 0.7s var(--ap-ease-out), background-color var(--ap-dur-2) var(--ap-ease); }
 
-/* ---------- Ana sayfa vitrini: Raven Black zemin, üstten Powder Blue ışık ---------- */
-.hero {
-  background: radial-gradient(120% 70% at 50% 0%, rgba(var(--ap-powder-rgb), 0.16), transparent 60%),
-    radial-gradient(circle at 88% 8%, rgba(var(--ap-powder-rgb), 0.14), transparent 42%),
-    linear-gradient(180deg, var(--ap-chrome-1) 0%, var(--ap-chrome-2) 70%, var(--ap-chrome-3) 100%);
-  border: 1px solid rgba(var(--ap-powder-rgb), 0.12);
-  box-shadow: var(--ap-shadow-lg);
-}
-.hero .progress { background: rgba(255, 255, 255, 0.14); }
-.hero .progress-bar, .hero .progress-bar.bg-success { background: var(--ap-accent-on-dark) !important; }
-.hero-free-count { color: var(--ap-accent-on-dark); }
 .rec-zone-letter { color: var(--ap-on-accent); box-shadow: 0 10px 22px -8px rgba(var(--ap-accent-rgb), 0.7); }
 .auth-side { color: var(--ap-white); background: radial-gradient(120% 60% at 50% 0%, rgba(var(--ap-powder-rgb), 0.18), transparent 60%), linear-gradient(160deg, var(--ap-chrome-1), var(--ap-chrome-3)); }
 .credit-card-preview { color: var(--ap-white); background: radial-gradient(120% 80% at 100% 0%, rgba(var(--ap-powder-rgb), 0.28), transparent 60%), linear-gradient(135deg, var(--ap-chrome-1) 0%, var(--ap-chrome-3) 100%); }
@@ -1057,7 +1028,7 @@ body, .app-footer, .form-control, .form-select, .dropdown-menu, .modal-content, 
 }
 
 /* Her iki modda koyu kalan yüzeylerde başlıklar beyaz */
-.hero, .auth-side, .credit-card-preview, .app-navbar { --bs-heading-color: var(--ap-white); }
+.auth-side, .credit-card-preview, .app-navbar { --bs-heading-color: var(--ap-white); }
 
 /* ---------- Aşama 3: 3D kroki + park yeri detay kartı ---------- */
 .pm3d {
@@ -1154,7 +1125,7 @@ summary:focus-visible, .nav-link:focus-visible, .btn-close:focus-visible, .dropd
 /* ---------- Web arayüz kuralları (aşama 6) ---------- */
 .modal, .event-feed { overscroll-behavior: contain; }
 .btn, a, button, [role='button'], .nav-link { touch-action: manipulation; }
-.stat-value, .table td, .hero-occupancy, .animated-number { font-variant-numeric: tabular-nums; }
+.stat-value, .table td, .animated-number { font-variant-numeric: tabular-nums; }
 h1, h2, h3, .h1, .h2, .h3, .display-6 { text-wrap: balance; }
 p, .lead { text-wrap: pretty; }
 tr[tabindex]:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: -2px; }

@@ -45,19 +45,27 @@ public static class SchemaGuard
     public static async Task AddMissingColumnsAsync(AppDbContext db, ILogger logger, CancellationToken ct = default)
     {
         var sqlite = db.Database.IsSqlite();
-        var columns = new[]
+        // (tablo, sütun, tür, varsayılan): varsayılan null ise sütun NULL olabilir; değilse NOT NULL DEFAULT ile eklenir
+        // (EF null olamayan alanı NULL okuyamaz; mevcut satırlar varsayılan değeri alır).
+        var columns = new (string Table, string Column, string Type, string? Default)[]
         {
-            ("ParkingLots", "Latitude", sqlite ? "REAL" : "double precision"),
-            ("ParkingLots", "Longitude", sqlite ? "REAL" : "double precision"),
+            ("ParkingLots", "Latitude", sqlite ? "REAL" : "double precision", null),
+            ("ParkingLots", "Longitude", sqlite ? "REAL" : "double precision", null),
             // Krokiden cep ataması: eski veritabanında FK kısıtı olmadan eklenir, ilişki EF tarafında çalışır.
-            ("ParkingSessions", "SlotId", sqlite ? "INTEGER" : "integer"),
+            ("ParkingSessions", "SlotId", sqlite ? "INTEGER" : "integer", null),
+            // Rezervasyona ayrılan cep (otomatik veya sürücünün seçtiği) + yer seçim ücreti
+            ("Reservations", "SlotId", sqlite ? "INTEGER" : "integer", null),
+            ("Reservations", "SlotChosen", sqlite ? "INTEGER" : "boolean", sqlite ? "0" : "false"),
+            ("Reservations", "SlotSelectionFee", sqlite ? "TEXT" : "numeric(10,2)", sqlite ? "'0.0'" : "0"),
+            ("Settings", "ReservationSlotSelectionFee", sqlite ? "TEXT" : "numeric(10,2)", sqlite ? "'15.0'" : "15"),
         };
-        foreach (var (table, column, type) in columns)
+        foreach (var (table, column, type, defaultSql) in columns)
         {
             if (await ColumnExistsAsync(db, table, column, ct)) continue;
-            // Tablo/sütun adları sabit listeden gelir (kullanıcı girdisi değildir)
+            var nullability = defaultSql == null ? "NULL" : $"NOT NULL DEFAULT {defaultSql}";
+            // Tablo/sütun adları ve varsayılanlar sabit listeden gelir (kullanıcı girdisi değildir)
 #pragma warning disable EF1002
-            await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {type} NULL", ct);
+            await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {type} {nullability}", ct);
 #pragma warning restore EF1002
             logger.LogInformation("Veritabanına sütun eklendi: {Table}.{Column} (veriler korundu)", table, column);
         }

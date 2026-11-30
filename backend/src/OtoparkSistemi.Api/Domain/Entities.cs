@@ -145,6 +145,20 @@ public class Reservation
 
     /// <summary>Standard kapasiteden mi, engelli kapasiteden mi ayrıldığı.</summary>
     public SlotType SlotType { get; set; } = SlotType.Standard;
+
+    /// <summary>
+    /// Rezervasyona ayrılan cep. Oluştururken otomatik atanır ya da sürücü kendisi seçer.
+    /// Bu özellikten önceki eski rezervasyonlarda boş olabilir (yalnız bölge kapasitesinden düşer).
+    /// </summary>
+    public int? SlotId { get; set; }
+    public ParkingSlot? Slot { get; set; }
+
+    /// <summary>true: cebi sürücü seçti (yer seçim ücreti alınır); false: sistem otomatik atadı.</summary>
+    public bool SlotChosen { get; set; }
+
+    /// <summary>Yer seçim ücreti (Amount'a dâhildir; çıkışta park ücretinden düşülmez).</summary>
+    public decimal SlotSelectionFee { get; set; }
+
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
     public decimal Amount { get; set; }
@@ -249,6 +263,9 @@ public class SystemSettings
     public int FreeMinutes { get; set; } = 15;
     public decimal DailyMaxFee { get; set; } = 100m;
     public decimal ReservationHourlyPrice { get; set; } = 20m;
+
+    /// <summary>Rezervasyonda cebini kendisi seçen sürücüden alınan ek ücret (otomatik atama ücretsiz).</summary>
+    public decimal ReservationSlotSelectionFee { get; set; } = 15m;
     public int DataRetentionDays { get; set; } = 30;
 
     /// <summary>Veritabanı şema sürümü (EnsureCreated ile oluşturulan eski şemayı tespit etmek için).</summary>
