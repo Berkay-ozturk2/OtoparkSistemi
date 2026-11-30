@@ -69,6 +69,67 @@ Ayrıntılı adımlar: **[docs/DEMO_TEST_REHBERI.md](docs/DEMO_TEST_REHBERI.md)*
 
 Test kartı (sandbox): `5528 7900 0000 0008`, SKT 12/30, CVC 123.
 
+## Yeni bilgisayarda kurulum (ekip üyeleri için)
+
+Projeyi kendi bilgisayarınızda ilk kez çalıştıracaksanız bu adımları sırayla izleyin.
+Her bilgisayarda **bir kez** yapılır; sonra yalnızca `2_baslat.bat` yeterli.
+
+### Adım 1 — Programları kurun
+Python 3.10–3.12, Node.js 22 LTS ve .NET 10 SDK (linkler yukarıdaki "Gerekenler" tablosunda).
+Kurduktan sonra açık terminalleri kapatıp yeniden açın.
+
+### Adım 2 — Repoyu klonlayın
+GitHub Desktop'ta *File › Clone repository* → `Berkay-ozturk2/OtoparkSistemi`, ya da:
+```
+git clone https://github.com/Berkay-ozturk2/OtoparkSistemi.git
+cd OtoparkSistemi
+git checkout main
+```
+
+### Adım 3 — `scripts\1_kurulum.bat` dosyasına çift tıklayın
+Bu betik her şeyi kendisi yapar:
+- Python sanal ortamını (`vision-service\.venv`) kurar ve paketleri indirir (ilk seferde birkaç dakika sürer),
+- `vision-service\.env` dosyasını `.env.example`'dan **otomatik oluşturur** — içine bir şey yazmanız gerekmez,
+- backend paketlerini (`dotnet restore`) ve arayüz paketlerini (`npm install`) indirir.
+
+### Adım 4 — 3D araç modellerini üretin (polycars)
+Bu modeller lisans gereği repoda **yoktur**; her bilgisayarda üretilir. Atlanırsa uygulama çalışır,
+ancak **3D tanıtım sayfası açılmaz** ve krokide araç görselleri çıkmaz.
+1. `polycars.zip` dosyasını Berkay'dan **özelden** isteyin ve Masaüstüne `polycars` klasörü olarak çıkarın.
+   Klasörün içinde doğrudan `Beatall.fbx`, `cone.fbx` gibi dosyalar ve `Exports` klasörü görünmeli
+   (`polycars\polycars\...` gibi iç içe çıktıysa içteki klasörü kullanın).
+   Lisans gereği zip'i veya içindeki dosyaları GitHub'a, grup sohbetine ya da herkese açık bir yere koymayın.
+2. `frontend` klasöründe çalıştırın:
+   ```
+   node scripts/convert-polycars.mjs "C:\Users\<kullanici-adiniz>\Desktop\polycars"
+   ```
+   Çıktı `frontend\public\models\polycars\` altına yazılır (bu klasör `.gitignore`'dadır, commitlemeyin).
+
+### Adım 5 — Çalıştırın
+`scripts\2_baslat.bat` → üç pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
+Giriş bilgileri yukarıdaki tabloda.
+
+Kendiliğinden oluşan dosyalar (bir şey yapmanız gerekmez):
+- `otopark.db` — backend ilk açılışta veritabanını ve örnek kullanıcıları oluşturur.
+- `yolov8n.pt` — görüntü servisi ilk açılışta bu modeli internetten indirir.
+
+### Her `git pull` sonrası
+Başkası yeni bir paket eklemiş olabilir. Pull'dan sonra hata alırsanız `scripts\1_kurulum.bat`'ı
+yeniden çalıştırın (zaten kurulu olanları atlar) ya da yalnızca arayüz için `frontend` klasöründe `npm install`.
+
+### Sık karşılaşılan hatalar
+| Hata | Çözüm |
+|---|---|
+| `Failed to resolve import "motion/react"` (veya başka bir paket adı) | Paket kurulmamış: `frontend` klasöründe `npm install`, sonra `npm run dev` |
+| Paket kurulduğu hâlde aynı hata | Vite önbelleği: `npm run dev -- --force` |
+| `Python bulunamadı` | Python 3.10–3.12 kurun; Windows Store'daki sahte "python" kısayolu çalışmaz |
+| `.NET SDK bulunamadı` | .NET 10 SDK kurun (yalnızca .NET 8 varsa `backend/README.md`'ye bakın) |
+| 3D tanıtım sayfası boş / "polycars modelleri bulunamadı" | Adım 4'ü yapın |
+| Port kullanımda (5080, 8000, 5173) | Önceki pencereleri kapatın ve `2_baslat.bat`'ı yeniden çalıştırın |
+
+**Commitlemeyin:** `.env`, `otopark.db`, `node_modules`, `.venv`, `frontend/public/models/polycars/`.
+Bunlar `.gitignore`'da; GitHub Desktop'ta görünürlerse işaretlerini kaldırın.
+
 ## Kameraları bağlama
 
 1. `vision-service/config/cameras.yaml` içinde kaynakları yazın (webcam `0`, RTSP adresi veya video dosyası)
