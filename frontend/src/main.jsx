@@ -28,3 +28,18 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// Açılış ekranı (index.html #sp-splash): uygulama ilk kez çizildikten sonra yumuşakça kaldırılır.
+// Çok hızlı yüklemede bir anlık yanıp sönmesin diye sayfa açılışından itibaren en az SPLASH_MIN_MS görünür.
+const SPLASH_MIN_MS = 600;
+const splash = document.getElementById('sp-splash');
+if (splash) {
+  const remove = () => splash.remove();
+  setTimeout(() => {
+    requestAnimationFrame(() => {
+      splash.classList.add('is-done');
+      splash.addEventListener('transitionend', remove, { once: true });
+      setTimeout(remove, 800); // geçiş olayı gelmezse (ör. hareket azaltma açık)
+    });
+  }, Math.max(0, SPLASH_MIN_MS - performance.now()));
+}
