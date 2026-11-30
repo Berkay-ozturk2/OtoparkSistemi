@@ -31,9 +31,14 @@ internal sealed class SignalRRealtimeService(Uri hubAddress, IAccessTokenStore t
         connection.On<GateBroadcast>("GateEvent", gate => Publish(gate.ToUpdate()));
         connection.On<ReviewQueueChanged>("ReviewQueueChanged", Publish);
         connection.On<CameraAgent[]>("AgentsUpdated", agents => Publish(new AgentsChanged(agents)));
+        connection.Reconnecting += _ =>
+        {
+            Publish(new RealtimeConnectionChanged(RealtimeState.Reconnecting));
+            return Task.CompletedTask;
+        };
         connection.Reconnected += _ =>
         {
-            Publish(new RealtimeReconnected());
+            Publish(new RealtimeConnectionChanged(RealtimeState.Connected));
             return Task.CompletedTask;
         };
         connection.Closed += exception =>
@@ -46,8 +51,10 @@ internal sealed class SignalRRealtimeService(Uri hubAddress, IAccessTokenStore t
         try
         {
             await connection.StartAsync(ct).ConfigureAwait(false);
+            Publish(new RealtimeConnectionChanged(RealtimeState.Connected));
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (exception is HttpRequestException or System.IO.IOException
+            or System.Net.WebSockets.WebSocketException or InvalidOperationException or TimeoutException)
         {
             throw new ApiException(HttpStatusCode.ServiceUnavailable, "Otopark canlı akışına bağlanılamadı.", exception);
         }

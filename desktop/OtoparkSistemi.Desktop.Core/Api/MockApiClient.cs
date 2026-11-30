@@ -5,7 +5,9 @@ namespace OtoparkSistemi.Desktop.Core.Api;
 public sealed partial class MockApiClient : IApiClient
 {
     private const string LotCode = "GAZI";
-    private const string DemoPassword = "Test123!";
+    public const string DemoPassword = "Test123!";
+    public const string AdminEmail = "admin@otopark.local";
+    public const string OperatorEmail = "operator@otopark.local";
     private readonly object _sync = new();
     private readonly TimeProvider _clock;
     private readonly ParkingLot _lot = new(1, LotCode, "Gazi Teknoloji Fakültesi Otoparkı", null, "Örnek otopark",
@@ -46,8 +48,8 @@ public sealed partial class MockApiClient : IApiClient
         var now = Now;
         _accounts = new Dictionary<int, Account>
         {
-            [1] = new(new(1, "Örnek Yönetici", "admin@otopark.local", "", UserRole.Admin, true, now), DemoPassword),
-            [2] = new(new(2, "Örnek Görevli", "operator@otopark.local", "", UserRole.Operator, true, now), DemoPassword),
+            [1] = new(new(1, "Örnek Yönetici", AdminEmail, "", UserRole.Admin, true, now), DemoPassword),
+            [2] = new(new(2, "Örnek Görevli", OperatorEmail, "", UserRole.Operator, true, now), DemoPassword),
             [3] = new(new(3, "İkinci Görevli", "operator2@otopark.local", "", UserRole.Operator, true, now), DemoPassword)
         };
         _spots = Enumerable.Range(1, 24).Select(id =>
@@ -86,7 +88,7 @@ public sealed partial class MockApiClient : IApiClient
             if (account is null || !account.Profile.IsActive || account.Password != password)
                 throw new ApiException(HttpStatusCode.Unauthorized, "E-posta veya parola hatalı.");
             if (account.Profile.Role is not (UserRole.Admin or UserRole.Operator))
-                throw new ApiException(HttpStatusCode.Forbidden, "Masaüstü uygulamasına yalnızca görevli ve yönetici giriş yapabilir.");
+                throw new ApiException(HttpStatusCode.Forbidden, User.StaffOnlyMessage);
             _currentUserId = account.Profile.Id;
             Audit("Oturum açıldı");
             return ToUser(account.Profile);

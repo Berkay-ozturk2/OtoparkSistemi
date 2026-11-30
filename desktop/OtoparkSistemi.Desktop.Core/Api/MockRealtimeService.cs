@@ -20,7 +20,9 @@ public sealed class MockRealtimeService : IRealtimeService
             throw new InvalidOperationException("Örnek canlı akış zaten çalışıyor.");
         try
         {
+            ct.ThrowIfCancellationRequested();
             using var timer = new PeriodicTimer(_interval);
+            yield return new RealtimeConnectionChanged(RealtimeState.Connected);
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
                 foreach (var update in _api.AdvanceSimulation(ct))

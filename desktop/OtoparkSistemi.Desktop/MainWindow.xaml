@@ -1,7 +1,7 @@
 <Window x:Class="OtoparkSistemi.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.ViewModels"
+        xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
         xmlns:views="clr-namespace:OtoparkSistemi.Desktop.Views"
         Title="Otopark Sistemi"
         AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource Self}}"
@@ -17,8 +17,11 @@
         WindowStartupLocation="CenterScreen"
         Language="tr-TR">
     <Window.Resources>
-        <DataTemplate DataType="{x:Type viewModels:ThemePreviewViewModel}">
-            <views:ThemePreview />
+        <DataTemplate DataType="{x:Type viewModels:LoginViewModel}">
+            <views:LoginView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type viewModels:ShellViewModel}">
+            <views:ShellView />
         </DataTemplate>
     </Window.Resources>
 

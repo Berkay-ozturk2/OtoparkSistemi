@@ -1,9 +1,11 @@
 using System.Windows;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OtoparkSistemi.Desktop.Core.Api;
 using OtoparkSistemi.Desktop.Core.Navigation;
+using OtoparkSistemi.Desktop.Core.ViewModels;
 using OtoparkSistemi.Desktop.Services;
-using OtoparkSistemi.Desktop.ViewModels;
 
 namespace OtoparkSistemi.Desktop;
 
@@ -25,7 +27,6 @@ public partial class App : Application
 
             builder.Services.AddDesktopClients(builder.Configuration);
             builder.Services.AddSingleton<INavigationService, NavigationService>();
-            builder.Services.AddTransient<ThemePreviewViewModel>();
             builder.Services.AddSingleton<MainWindow>();
 
             _host = builder.Build();
@@ -33,10 +34,30 @@ public partial class App : Application
 
             var services = _host.Services;
             var navigation = services.GetRequiredService<INavigationService>();
-            navigation.NavigateTo(services.GetRequiredService<ThemePreviewViewModel>());
+            var api = services.GetRequiredService<IApiClient>();
+            var realtime = services.GetRequiredService<IRealtimeService>();
+            var appStopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+            var useMock = builder.Configuration.GetValue("UseMock", true);
+
+            LoginViewModel ShowLogin(string? error)
+            {
+                var login = new LoginViewModel(api, useMock, OpenWorkspace, appStopping) { ErrorMessage = error };
+                navigation.NavigateTo(login);
+                return login;
+            }
+
+            void OpenWorkspace(User user)
+            {
+                var shell = new ShellViewModel(user, useMock, api, realtime, error => ShowLogin(error), appStopping);
+                navigation.NavigateTo(shell);
+                shell.StartRealtime();
+            }
+
+            var initialLogin = ShowLogin(null);
 
             MainWindow = services.GetRequiredService<MainWindow>();
             MainWindow.Show();
+            await initialLogin.RestoreSessionAsync();
         }
         catch (Exception exception)
         {

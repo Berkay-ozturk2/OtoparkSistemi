@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using OtoparkSistemi.Desktop.Core.Api;
+using OtoparkSistemi.Desktop.Core.ViewModels;
 
 namespace OtoparkSistemi.Desktop.Tests;
 
@@ -93,6 +94,39 @@ public class ApiClientTests
         var layout = await api.GetLayoutAsync("GAZI");
         Assert.Equal(-1, Assert.Single(layout.Lot.Floors).FloorNumber);
         Assert.Equal(SlotType.Disabled, Assert.Single(layout.Slots).Type);
+    }
+
+    [Fact]
+    public async Task StartupRestoresAValidRememberedStaffSession()
+    {
+        var store = new TestTokenStore();
+        store.Save("remembered-token", true);
+        using var http = CreateHttp((request, _) =>
+        {
+            Assert.Equal("/api/auth/me", request.RequestUri!.AbsolutePath);
+            Assert.Equal("remembered-token", request.Headers.Authorization?.Parameter);
+            return Task.FromResult(Json(HttpStatusCode.OK, Profile("Admin")));
+        });
+        User? restored = null;
+        var login = new LoginViewModel(new ApiClient(http, store), false, user => restored = user);
+
+        await login.RestoreSessionAsync();
+
+        Assert.Equal(UserRole.Admin, restored?.Role);
+        Assert.Null(login.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task LoginExplainsWhenTheApiCannotBeReached()
+    {
+        using var http = CreateHttp((_, _) => throw new HttpRequestException("Bağlantı reddedildi"));
+        var login = new LoginViewModel(new ApiClient(http, new TestTokenStore()), false,
+            _ => Assert.Fail("Giriş ekranı açık kalmalı.")) { Email = "gorevli@example.test" };
+
+        await login.SubmitAsync("test-password");
+
+        Assert.Equal("Otopark sunucusuna bağlanılamadı.", login.ErrorMessage);
+        Assert.False(login.IsBusy);
     }
 
     private static object Profile(string role) => new

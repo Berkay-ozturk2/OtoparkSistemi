@@ -213,7 +213,7 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     private static User RequireDesktopRole(User? user) =>
         user?.Role is UserRole.Admin or UserRole.Operator
             ? user
-            : throw new ApiException(HttpStatusCode.Forbidden, "Masaüstü uygulamasına yalnızca görevli ve yönetici giriş yapabilir.");
+            : throw new ApiException(HttpStatusCode.Forbidden, User.StaffOnlyMessage);
 
     private static string FormatLimit(int value) => value.ToString(CultureInfo.InvariantCulture);
     private static string? FormatDate(DateTimeOffset? value) => value?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
