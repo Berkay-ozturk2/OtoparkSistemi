@@ -1,0 +1,230 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace OtoparkSistemi.Desktop.Core.Api;
+
+public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiClient
+{
+    private const string Auth = "api/auth/";
+    private const string Parking = "api/parking/";
+    private const string Operator = "api/operator/";
+    private const string Admin = "api/admin/";
+
+    public static void ConfigureJson(JsonSerializerOptions options) =>
+        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        ConfigureJson(options);
+        return options;
+    }
+
+    private static readonly JsonSerializerOptions Json = CreateJsonOptions();
+
+    public async Task<User> LoginAsync(string email, string password, bool rememberMe = false, CancellationToken ct = default)
+    {
+        var result = await ReadAsync<LoginResponse>(HttpMethod.Post, Auth + "login", ct,
+            new { email = email.Trim(), password }, authenticated: false).ConfigureAwait(false);
+        var user = RequireDesktopRole(result.User);
+        if (string.IsNullOrWhiteSpace(result.Token))
+            throw new ApiException(HttpStatusCode.BadGateway, "Sunucu oturum anahtarı göndermedi.");
+
+        ct.ThrowIfCancellationRequested();
+        tokens.Save(result.Token, rememberMe);
+        return user;
+    }
+
+    public async Task<User> GetMeAsync(CancellationToken ct = default) =>
+        RequireDesktopRole(await GetAsync<User>(Auth + "me", ct).ConfigureAwait(false));
+
+    public void Logout() => tokens.Clear();
+
+    public Task<IReadOnlyList<ParkingLotSummary>> GetLotsAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<ParkingLotSummary>>(Parking + "lots", ct, authenticated: false);
+
+    public Task<ParkingLayout> GetLayoutAsync(string lotCode, CancellationToken ct = default) =>
+        GetAsync<ParkingLayout>(Parking + $"lots/{Uri.EscapeDataString(lotCode)}/layout", ct, authenticated: false);
+
+    public Task<ParkingSummary> GetSummaryAsync(string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<ParkingSummary>(Query(Parking + "summary", ("lot", lotCode)), ct, authenticated: false);
+
+    public Task<ParkingSpot> OverrideSpotAsync(string spotCode, bool occupied, string? lotCode = null, CancellationToken ct = default) =>
+        ReadAsync<ParkingSpot>(HttpMethod.Post, Query(Operator + $"slots/{Uri.EscapeDataString(spotCode)}/override", ("lot", lotCode)),
+            ct, new { occupied });
+
+    public Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<PlateReadEvent>>(Query(Operator + "review-queue", ("lot", lotCode)), ct);
+
+    public Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default) =>
+        ReadAsync<GateResult>(HttpMethod.Post, Operator + $"review-queue/{id}/resolve", ct, new { correctedPlate, approve });
+
+    public Task<GateResult> ManualPassageAsync(GateType gate, string plate, string? lotCode = null, CancellationToken ct = default) =>
+        ReadAsync<GateResult>(HttpMethod.Post, Operator + (gate == GateType.Entry ? "manual-entry" : "manual-exit"),
+            ct, new { plate, lotCode });
+
+    public Task<IReadOnlyList<GateEvent>> GetGateEventsAsync(string? lotCode = null, int limit = 50, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<GateEvent>>(Query(Operator + "gate-events", ("lot", lotCode), ("limit", FormatLimit(limit))), ct);
+
+    public Task<IReadOnlyList<ParkingSession>> GetActiveSessionsAsync(string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<ParkingSession>>(Query(Operator + "sessions/active", ("lot", lotCode)), ct);
+
+    public Task<Payment> TakeCashPaymentAsync(int sessionId, CancellationToken ct = default) =>
+        ReadAsync<Payment>(HttpMethod.Post, Operator + $"sessions/{sessionId}/cash-payment", ct);
+
+    public Task<IReadOnlyList<CameraAgent>> GetAgentsAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<CameraAgent>>(Operator + "agents", ct);
+
+    public Task<IReadOnlyList<Tariff>> GetTariffsAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<Tariff>>(Admin + "tariffs", ct);
+
+    public Task<Tariff> SaveTariffAsync(int? id, SaveTariff tariff, CancellationToken ct = default) =>
+        id.HasValue ? ReadAsync<Tariff>(HttpMethod.Put, Admin + $"tariffs/{id}", ct, tariff)
+                    : ReadAsync<Tariff>(HttpMethod.Post, Admin + "tariffs", ct, tariff);
+
+    public Task DeleteTariffAsync(int id, CancellationToken ct = default) => DeleteAsync(Admin + $"tariffs/{id}", ct);
+
+    public Task<IReadOnlyList<AdminUser>> GetUsersAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<AdminUser>>(Admin + "users", ct);
+
+    public Task<AdminUser> CreateUserAsync(CreateUser user, CancellationToken ct = default) =>
+        ReadAsync<AdminUser>(HttpMethod.Post, Admin + "users", ct, user);
+
+    public Task<AdminUser> UpdateUserAsync(int id, UpdateUser user, CancellationToken ct = default) =>
+        ReadAsync<AdminUser>(HttpMethod.Put, Admin + $"users/{id}", ct, user);
+
+    public Task DeleteUserAsync(int id, CancellationToken ct = default) => DeleteAsync(Admin + $"users/{id}", ct);
+
+    public Task<IReadOnlyList<AbandonedVehicle>> GetAbandonedVehiclesAsync(string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<AbandonedVehicle>>(Query(Admin + "abandoned", ("lot", lotCode)), ct);
+
+    public Task<OccupancyReport> GetOccupancyReportAsync(DateTimeOffset? from = null, DateTimeOffset? to = null,
+        string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<OccupancyReport>(Query(Admin + "reports/occupancy", ("lot", lotCode), ("from", FormatDate(from)), ("to", FormatDate(to))), ct);
+
+    public Task<RevenueReport> GetRevenueReportAsync(DateTimeOffset? from = null, DateTimeOffset? to = null,
+        ReportPeriod groupBy = ReportPeriod.Day, string? lotCode = null, CancellationToken ct = default) =>
+        GetAsync<RevenueReport>(Query(Admin + "reports/revenue", ("lot", lotCode), ("from", FormatDate(from)), ("to", FormatDate(to)),
+            ("groupBy", groupBy.ToString().ToLowerInvariant())), ct);
+
+    public Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int limit = 100, CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<AuditLog>>(Query(Admin + "audit-logs", ("limit", FormatLimit(limit))), ct);
+
+    public Task<IReadOnlyList<PrivacyRequest>> GetPrivacyRequestsAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<PrivacyRequest>>(Admin + "privacy-requests", ct);
+
+    public Task<PrivacyRequest> UpdatePrivacyRequestAsync(int id, PrivacyRequestStatus status, string? note, CancellationToken ct = default) =>
+        ReadAsync<PrivacyRequest>(HttpMethod.Put, Admin + $"privacy-requests/{id}", ct, new { status, note });
+
+    private Task<T> GetAsync<T>(string path, CancellationToken ct, bool authenticated = true) =>
+        ReadAsync<T>(HttpMethod.Get, path, ct, authenticated: authenticated);
+
+    private async Task<T> ReadAsync<T>(HttpMethod method, string path, CancellationToken ct, object? body = null, bool authenticated = true)
+    {
+        using var response = await SendAsync(method, path, ct, body, authenticated).ConfigureAwait(false);
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(Json, ct).ConfigureAwait(false)
+                ?? throw new ApiException(HttpStatusCode.BadGateway, "Sunucu boş bir yanıt gönderdi.");
+        }
+        catch (JsonException exception)
+        {
+            throw new ApiException(HttpStatusCode.BadGateway, "Sunucu yanıtı okunamadı.", exception);
+        }
+        catch (NotSupportedException exception)
+        {
+            throw new ApiException(HttpStatusCode.BadGateway, "Sunucu yanıtının biçimi desteklenmiyor.", exception);
+        }
+    }
+
+    private async Task DeleteAsync(string path, CancellationToken ct)
+    {
+        using var response = await SendAsync(HttpMethod.Delete, path, ct).ConfigureAwait(false);
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken ct, object? body = null,
+        bool authenticated = true)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var request = new HttpRequestMessage(method, path);
+        var token = authenticated ? tokens.Read() : null;
+        if (authenticated)
+        {
+            if (string.IsNullOrEmpty(token))
+                throw new ApiException(HttpStatusCode.Unauthorized, "Devam etmek için giriş yapın.");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+        if (body is not null)
+            request.Content = JsonContent.Create(body, options: Json);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await http.SendAsync(request, ct).ConfigureAwait(false);
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new ApiException(HttpStatusCode.ServiceUnavailable, "Otopark sunucusuna bağlanılamadı.", exception);
+        }
+        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested)
+        {
+            throw new ApiException(HttpStatusCode.GatewayTimeout, "Sunucunun yanıt süresi aşıldı.", exception);
+        }
+
+        if (response.IsSuccessStatusCode)
+            return response;
+
+        using (response)
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized && token is not null)
+            {
+                tokens.Clear(token);
+                throw new ApiException(response.StatusCode, "Oturumunuz sona erdi. Yeniden giriş yapın.");
+            }
+
+            var message = response.StatusCode switch
+            {
+                HttpStatusCode.Unauthorized => "E-posta veya parola hatalı.",
+                HttpStatusCode.Forbidden => "Bu işlem için yetkiniz yok.",
+                _ when (int)response.StatusCode >= 500 => "Otopark sunucusunda bir hata oluştu.",
+                _ => await ReadErrorAsync(response, ct).ConfigureAwait(false) ?? "İstek gerçekleştirilemedi."
+            };
+            throw new ApiException(response.StatusCode, message);
+        }
+    }
+
+    private static async Task<string?> ReadErrorAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            var error = await response.Content.ReadFromJsonAsync<ErrorResponse>(Json, ct).ConfigureAwait(false);
+            return string.IsNullOrWhiteSpace(error?.Message) ? null : error.Message;
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static User RequireDesktopRole(User? user) =>
+        user?.Role is UserRole.Admin or UserRole.Operator
+            ? user
+            : throw new ApiException(HttpStatusCode.Forbidden, "Masaüstü uygulamasına yalnızca görevli ve yönetici giriş yapabilir.");
+
+    private static string FormatLimit(int value) => value.ToString(CultureInfo.InvariantCulture);
+    private static string? FormatDate(DateTimeOffset? value) => value?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
+
+    private static string Query(string path, params (string Name, string? Value)[] filters)
+    {
+        var query = string.Join("&", filters.Where(filter => !string.IsNullOrWhiteSpace(filter.Value))
+            .Select(filter => $"{filter.Name}={Uri.EscapeDataString(filter.Value!)}"));
+        return query.Length == 0 ? path : $"{path}?{query}";
+    }
+
+    private sealed record LoginResponse(string Token, User User);
+    private sealed record ErrorResponse(string Message);
+}

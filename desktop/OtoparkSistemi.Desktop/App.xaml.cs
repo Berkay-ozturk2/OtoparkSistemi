@@ -2,6 +2,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OtoparkSistemi.Desktop.Core.Navigation;
+using OtoparkSistemi.Desktop.Services;
 using OtoparkSistemi.Desktop.ViewModels;
 
 namespace OtoparkSistemi.Desktop;
@@ -22,6 +23,7 @@ public partial class App : Application
                 ContentRootPath = AppContext.BaseDirectory
             });
 
+            builder.Services.AddDesktopClients(builder.Configuration);
             builder.Services.AddSingleton<INavigationService, NavigationService>();
             builder.Services.AddTransient<ThemePreviewViewModel>();
             builder.Services.AddSingleton<MainWindow>();
