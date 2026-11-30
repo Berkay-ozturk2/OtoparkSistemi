@@ -47,7 +47,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _realtime = realtime;
         _showLogin = showLogin;
         _session = CancellationTokenSource.CreateLinkedTokenSource(appStopping);
-        Camera = new CameraViewModel(api, cameraStream);
+        Camera = new CameraViewModel(api, cameraStream, useMock, _session.Token);
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([new("Gösterge Paneli", "\uE80F"), ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);

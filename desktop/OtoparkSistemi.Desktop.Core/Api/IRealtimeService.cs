@@ -9,7 +9,9 @@ public abstract record ParkingUpdate;
 
 public sealed record SlotsChanged(IReadOnlyList<ParkingSpot> Slots) : ParkingUpdate;
 public sealed record SummaryChanged(ParkingSummary Summary) : ParkingUpdate;
-public sealed record GateChanged(GateEvent Event, GateResult Result, BarrierCommand Barrier) : ParkingUpdate;
+public sealed record GateChanged(
+    GateEvent Event, GateResult Result, BarrierCommand Barrier, DateTimeOffset ReceivedAt,
+    DateTimeOffset? CapturedAt = null) : ParkingUpdate;
 public sealed record ReviewQueueChanged(int PendingCount, string? LotCode) : ParkingUpdate;
 public sealed record AgentsChanged(IReadOnlyList<CameraAgent> Agents) : ParkingUpdate;
 public enum RealtimeState { Connecting, Connected, Reconnecting, Disconnected }

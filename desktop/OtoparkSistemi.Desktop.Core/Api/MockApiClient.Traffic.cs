@@ -130,8 +130,9 @@ public sealed partial class MockApiClient
         return ToGateUpdate(gateEvent, new(id, GateDecision.PendingReview, message, null, null, 0m, null, false, LotCode, null));
     }
 
-    private static GateChanged ToGateUpdate(GateEvent gateEvent, GateResult result) =>
-        new(gateEvent, result, new(result.EventId, gateEvent.Gate, result.LotCode, result.Decision == GateDecision.Allowed));
+    private GateChanged ToGateUpdate(GateEvent gateEvent, GateResult result) =>
+        new(gateEvent, result, new(result.EventId, gateEvent.Gate, result.LotCode, result.Decision == GateDecision.Allowed),
+            Now, gateEvent.CreatedAt.AddMilliseconds(-120));
 
     private static string NormalizePlate(string value)
     {

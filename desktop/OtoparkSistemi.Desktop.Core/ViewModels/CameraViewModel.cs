@@ -5,7 +5,8 @@ using OtoparkSistemi.Desktop.Core.Camera;
 
 namespace OtoparkSistemi.Desktop.Core.ViewModels;
 
-public sealed partial class CameraViewModel(IApiClient api, MjpegStreamService? stream) : ObservableObject
+public sealed partial class CameraViewModel(
+    IApiClient api, MjpegStreamService? stream, bool useMock, CancellationToken session) : ObservableObject
 {
     private const int HistoryLimit = 10;
     private readonly Dictionary<string, CameraReading> _latestByCamera = new(StringComparer.Ordinal);
@@ -25,6 +26,7 @@ public sealed partial class CameraViewModel(IApiClient api, MjpegStreamService? 
     private string? _dataError;
 
     public MjpegStreamService? Stream { get; } = stream;
+    public BarrierPanelViewModel Barriers { get; } = new(api, useMock, session);
     public CameraReading? LastReading => SelectedCamera is { } camera
         ? _latestByCamera.GetValueOrDefault(camera.Id)
         : null;
@@ -74,6 +76,7 @@ public sealed partial class CameraViewModel(IApiClient api, MjpegStreamService? 
                 SetCameras(agents.Agents);
                 break;
             case GateChanged gate:
+                Barriers.Receive(gate);
                 AddReadings([CameraReading.From(gate.Event, gate.Result.Fee)]);
                 break;
         }
@@ -82,13 +85,19 @@ public sealed partial class CameraViewModel(IApiClient api, MjpegStreamService? 
     private void SetCameras(IReadOnlyList<CameraAgent> agents)
     {
         var cameras = agents.Where(agent => agent.Type is "Gate" or "Occupancy")
-            .Select(agent => new CameraChoice(agent.Id, CameraName(agent.Id, agent.Type == "Occupancy")))
+            .Select(agent => new CameraChoice(agent.Id, CameraName(agent.Id, agent.Type == "Occupancy"), agent.LotCode))
             .ToArray();
         if (Cameras.SequenceEqual(cameras))
             return;
         var selectedId = SelectedCamera?.Id;
         Cameras = cameras;
         SelectedCamera = cameras.FirstOrDefault(camera => camera.Id == selectedId) ?? cameras.FirstOrDefault();
+    }
+
+    partial void OnSelectedCameraChanged(CameraChoice? value)
+    {
+        if (value is not null)
+            Barriers.SelectLot(value.LotCode);
     }
 
     private void AddReadings(IEnumerable<CameraReading?> readings)
@@ -122,7 +131,7 @@ public sealed partial class CameraViewModel(IApiClient api, MjpegStreamService? 
     }
 }
 
-public sealed record CameraChoice(string Id, string Label);
+public sealed record CameraChoice(string Id, string Label, string? LotCode);
 
 public enum ReadingOutcome { Open, Pending, Payment, Denied }
 

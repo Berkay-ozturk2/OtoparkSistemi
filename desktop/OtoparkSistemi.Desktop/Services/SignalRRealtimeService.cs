@@ -28,7 +28,7 @@ internal sealed class SignalRRealtimeService(Uri hubAddress, IAccessTokenStore t
 
         connection.On<ParkingSpot[]>("SlotsUpdated", slots => Publish(new SlotsChanged(slots)));
         connection.On<ParkingSummary>("SummaryUpdated", summary => Publish(new SummaryChanged(summary)));
-        connection.On<GateBroadcast>("GateEvent", gate => Publish(gate.ToUpdate()));
+        connection.On<GateBroadcast>("GateEvent", gate => Publish(gate.ToUpdate(DateTimeOffset.UtcNow)));
         connection.On<ReviewQueueChanged>("ReviewQueueChanged", Publish);
         connection.On<CameraAgent[]>("AgentsUpdated", agents => Publish(new AgentsChanged(agents)));
         connection.Reconnecting += _ =>
@@ -69,12 +69,13 @@ internal sealed class SignalRRealtimeService(Uri hubAddress, IAccessTokenStore t
     private sealed record GateBroadcast(
         int Id, string CameraId, GateType Gate, string Plate, double Confidence, GateDecision Decision,
         string Message, bool IsManual, DateTimeOffset CreatedAt, int? SessionId, string? SuggestedZone,
-        decimal Fee, string BarrierState, string? LotCode, bool IsDisabledPermit, string? SuggestedSlot, SlotType? SlotType)
+        decimal Fee, string BarrierState, string? LotCode, bool IsDisabledPermit, string? SuggestedSlot, SlotType? SlotType,
+        DateTimeOffset? CapturedAt = null)
     {
-        public GateChanged ToUpdate() => new(
+        public GateChanged ToUpdate(DateTimeOffset receivedAt) => new(
             new GateEvent(Id, CameraId, Gate, Plate, Confidence, Decision, Message, IsManual, CreatedAt, LotCode,
                 IsDisabledPermit, SuggestedZone),
             new GateResult(Id, Decision, Message, SessionId, SuggestedZone, Fee, SuggestedSlot, IsDisabledPermit, LotCode, SlotType),
-            new BarrierCommand(Id, Gate, LotCode, BarrierState == "AÇIK"));
+            new BarrierCommand(Id, Gate, LotCode, BarrierState == "AÇIK"), receivedAt, CapturedAt);
     }
 }

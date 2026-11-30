@@ -13,6 +13,7 @@ public interface IApiClient
     Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default);
     Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default);
     Task<GateResult> ManualPassageAsync(GateType gate, string plate, string? lotCode = null, CancellationToken ct = default);
+    Task OpenSimulatedBarrierAsync(GateType gate, string reason, string? lotCode = null, CancellationToken ct = default);
     Task<IReadOnlyList<GateEvent>> GetGateEventsAsync(string? lotCode = null, int limit = 50, CancellationToken ct = default);
     Task<IReadOnlyList<ParkingSession>> GetActiveSessionsAsync(string? lotCode = null, CancellationToken ct = default);
     Task<Payment> TakeCashPaymentAsync(int sessionId, CancellationToken ct = default);

@@ -161,6 +161,22 @@ public sealed partial class MockApiClient : IApiClient
             return result;
         }, UserRole.Operator, lotCode);
 
+    public async Task OpenSimulatedBarrierAsync(GateType gate, string reason, string? lotCode = null, CancellationToken ct = default) =>
+        await Access(ct, () =>
+        {
+            var direction = gate switch
+            {
+                GateType.Entry => "Giriş",
+                GateType.Exit => "Çıkış",
+                _ => throw BadRequest("Geçerli bir bariyer seçin.")
+            };
+            if (string.IsNullOrWhiteSpace(reason))
+                throw BadRequest("Bariyeri açmak için bir gerekçe yazın.");
+            if (reason.Trim().Length > 240)
+                throw BadRequest("Açma gerekçesi en fazla 240 karakter olabilir.");
+            return Audit("Örnek bariyer manuel açıldı", $"{LotCode} · {direction} · {reason.Trim()}");
+        }, UserRole.Operator, lotCode).ConfigureAwait(false);
+
     public Task<IReadOnlyList<GateEvent>> GetGateEventsAsync(string? lotCode = null, int limit = 50, CancellationToken ct = default) =>
         Access<IReadOnlyList<GateEvent>>(ct, () => _gateEvents.AsEnumerable().Reverse().Take(Math.Clamp(limit, 1, 500)).ToArray(),
             UserRole.Operator, lotCode);

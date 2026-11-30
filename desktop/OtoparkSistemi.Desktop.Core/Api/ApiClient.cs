@@ -67,6 +67,10 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
         ReadAsync<GateResult>(HttpMethod.Post, Operator + (gate == GateType.Entry ? "manual-entry" : "manual-exit"),
             ct, new { plate, lotCode });
 
+    public Task OpenSimulatedBarrierAsync(GateType gate, string reason, string? lotCode = null, CancellationToken ct = default) =>
+        Task.FromException(new ApiException(HttpStatusCode.NotImplemented,
+            "Sunucu, gerekçeli manuel bariyer açmayı desteklemiyor."));
+
     public Task<IReadOnlyList<GateEvent>> GetGateEventsAsync(string? lotCode = null, int limit = 50, CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<GateEvent>>(Query(Operator + "gate-events", ("lot", lotCode), ("limit", FormatLimit(limit))), ct);
 
