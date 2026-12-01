@@ -140,13 +140,13 @@ public sealed partial class DashboardViewModel(
                 $"{item.LotCode} · {item.SlotCode}", item.DetectedAt, DashboardDestination.Map, "Krokiye git")))
             .Concat(overdue.Select(item => new DashboardAlert("Süresi aşılmış araç",
                 $"{item.Plate} · {item.OverdueHours:0.#} saat aşım", now.AddHours(-item.OverdueHours),
-                DashboardDestination.Map, "Krokiye git")))
+                DashboardDestination.Abandoned, "Araç listesine git")))
             .OrderByDescending(item => item.At).Take(5).ToArray();
         if (!Alerts.Select(item => (item.Title, item.Detail)).SequenceEqual(latest.Select(item => (item.Title, item.Detail))))
             Alerts = latest;
     }
 }
 
-public enum DashboardDestination { Queue, Map }
+public enum DashboardDestination { Queue, Map, Abandoned }
 public sealed record DashboardHour(int Hour, double Percent);
 public sealed record DashboardAlert(string Title, string Detail, DateTimeOffset At, DashboardDestination Destination, string Action);

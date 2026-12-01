@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -31,12 +30,10 @@ public partial class ReportsView : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         _exporting = true;
         ExportFeedback.Text = "Rapor hazırlanıyor…";
-        var temporary = dialog.FileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             var bytes = await Task.Run(() => pdf ? ReportPdf.Create(snapshot) : snapshot.CreateCsv());
-            await File.WriteAllBytesAsync(temporary, bytes);
-            File.Move(temporary, dialog.FileName, overwrite: true);
+            await ExportFile.WriteAsync(dialog.FileName, bytes);
             ExportFeedback.Text = $"{extension.ToUpperInvariant()} kaydedildi.";
         }
         catch (Exception)
@@ -45,8 +42,6 @@ public partial class ReportsView : UserControl
         }
         finally
         {
-            try { File.Delete(temporary); }
-            catch (Exception exception) when (exception is UnauthorizedAccessException or IOException) { }
             _exporting = false;
         }
     }

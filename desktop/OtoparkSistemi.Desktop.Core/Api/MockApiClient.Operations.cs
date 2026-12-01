@@ -15,7 +15,8 @@ public sealed partial class MockApiClient
             var spot = Array.Find(_spots, item => item.Id == id) ?? throw Missing("Park cebi");
             var vehicle = _sessions.Find(item => item.Status == SessionStatus.Active
                 && _assignedSpots.TryGetValue(item.Id, out var spotId) && spotId == id);
-            return new SpotDetail(id, spot.Code, vehicle?.Id, vehicle?.Plate, vehicle?.EntryTime, vehicle?.IsDisabledPermit);
+            return new SpotDetail(id, spot.Code, vehicle?.Id, vehicle?.Plate, vehicle?.EntryTime,
+                vehicle?.IsDisabledPermit, vehicle is not null && IsAbandoned(vehicle));
         }, UserRole.Operator);
 
     public Task<IReadOnlyList<ParkingViolation>> GetOpenViolationsAsync(CancellationToken ct = default) =>

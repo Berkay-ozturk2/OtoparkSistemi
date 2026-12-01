@@ -11,6 +11,11 @@ public sealed partial class MockApiClient
                 ? new List<ParkingSpot>()
                 : new List<ParkingSpot> { SetOccupied(23, !sensor.IsOccupied) };
             var updates = new List<ParkingUpdate>();
+            if (CurrentUser()?.Role == UserRole.Operator && _abandonedNotices.Count > 0)
+            {
+                updates.AddRange(_abandonedNotices.Values);
+                _abandonedNotices.Clear();
+            }
             if (CurrentUser() is not null)
             {
                 if (_simulatedPlate is string plate)

@@ -35,6 +35,11 @@ public interface IApiClient
     Task<AdminUser> UpdateUserAsync(int id, UpdateUser user, CancellationToken ct = default);
     Task DeleteUserAsync(int id, CancellationToken ct = default);
     Task<IReadOnlyList<AbandonedVehicle>> GetAbandonedVehiclesAsync(string? lotCode = null, CancellationToken ct = default);
+    Task<int> GetAbandonedThresholdAsync(CancellationToken ct = default);
+    Task<int> SaveAbandonedThresholdAsync(int hours, CancellationToken ct = default);
+    Task NotifyAbandonedAsync(int sessionId, CancellationToken ct = default);
+    Task CloseAbandonedAsync(int sessionId, CancellationToken ct = default);
+    Task<ParkingSpot> UpdateSpotTypeAsync(int id, SlotType type, CancellationToken ct = default);
     Task<OccupancyReport> GetOccupancyReportAsync(DateTimeOffset? from = null, DateTimeOffset? to = null,
         string? lotCode = null, CancellationToken ct = default);
     Task<RevenueReport> GetRevenueReportAsync(DateTimeOffset? from = null, DateTimeOffset? to = null,

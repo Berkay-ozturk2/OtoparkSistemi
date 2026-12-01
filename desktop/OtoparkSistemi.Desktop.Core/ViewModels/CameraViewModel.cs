@@ -10,7 +10,7 @@ public sealed partial class CameraViewModel(
 {
     private const int HistoryLimit = 10;
     private readonly Dictionary<string, CameraReading> _latestByCamera = new(StringComparer.Ordinal);
-    private bool _receivedAgents;
+    private int _agentUpdateVersion;
 
     [ObservableProperty]
     private IReadOnlyList<CameraChoice> _cameras = [];
@@ -35,10 +35,11 @@ public sealed partial class CameraViewModel(
 
     private async Task LoadCamerasAsync(CancellationToken ct)
     {
+        var version = _agentUpdateVersion;
         try
         {
             var agents = await api.GetAgentsAsync(ct);
-            if (!_receivedAgents && !ct.IsCancellationRequested)
+            if (version == _agentUpdateVersion && !ct.IsCancellationRequested)
                 SetCameras(agents);
         }
         catch (ApiException exception)
@@ -72,7 +73,7 @@ public sealed partial class CameraViewModel(
         switch (update)
         {
             case AgentsChanged agents:
-                _receivedAgents = true;
+                _agentUpdateVersion++;
                 SetCameras(agents.Agents);
                 break;
             case GateChanged gate:

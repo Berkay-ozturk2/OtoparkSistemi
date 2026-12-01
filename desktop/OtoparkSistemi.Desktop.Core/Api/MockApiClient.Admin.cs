@@ -83,10 +83,10 @@ public sealed partial class MockApiClient
 
     public Task<IReadOnlyList<AbandonedVehicle>> GetAbandonedVehiclesAsync(string? lotCode = null, CancellationToken ct = default) =>
         Access<IReadOnlyList<AbandonedVehicle>>(ct, () => _sessions.Where(s => s.Status == SessionStatus.Active
-                && s.EntryTime < Now.AddHours(-24)).OrderBy(s => s.EntryTime).Select(WithFee)
+                && IsAbandoned(s)).OrderBy(s => s.EntryTime).Select(WithFee)
             .Select(s => new AbandonedVehicle(s.Id, s.Plate, s.LotCode, s.LotName, s.ZoneCode, s.EntryTime, s.ExitTime,
                 s.DurationMinutes, s.Fee, s.PaidAmount, s.IsPaid, s.Status, s.IsDisabledPermit,
-                Math.Round((Now - s.EntryTime).TotalHours - 24, 1))).ToArray(), UserRole.Admin, lotCode);
+                Math.Round((Now - s.EntryTime).TotalHours - _abandonedThreshold, 1))).ToArray(), UserRole.Admin, lotCode);
 
     public Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int limit = 100, CancellationToken ct = default) =>
         Access<IReadOnlyList<AuditLog>>(ct, () => _audit.AsEnumerable().Reverse().Take(Math.Clamp(limit, 1, 1000)).ToArray(), UserRole.Admin);

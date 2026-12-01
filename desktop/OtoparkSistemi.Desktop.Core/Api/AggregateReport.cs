@@ -51,10 +51,10 @@ public sealed class AggregateReport(DateOnly from, DateOnly through, bool isMock
         foreach (var item in Revenue.ByMethod)
             AddRow("Ödeme dağılımı", item.Method == PaymentMethod.Cash ? "Nakit" : "Kart",
                 item.Amount.ToString("0.00", Turkish), "TL");
-        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return CsvText.Encode(csv);
 
         void AddRow(string section, string label, string value, string unit) =>
-            csv.AppendJoin(';', Escape(section), Escape(label), Escape(value), Escape(unit)).Append("\r\n");
+            CsvText.AddRow(csv, section, label, value, unit);
     }
 
     private static string Number(double value) => value.ToString("0.##", Turkish);
@@ -62,14 +62,6 @@ public sealed class AggregateReport(DateOnly from, DateOnly through, bool isMock
     private static string ShortDate(string value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
         DateTimeStyles.None, out var date) ? date.ToString("dd.MM", Turkish) : value;
 
-    private static string Escape(string value)
-    {
-        var leading = value.TrimStart();
-        if (leading.Length > 0 && "=+@-".Contains(leading[0])
-            && !decimal.TryParse(value, NumberStyles.Number, Turkish, out _))
-            value = "'" + value;
-        return $"\"{value.Replace("\"", "\"\"")}\"";
-    }
 }
 
 public sealed record ReportMetric(string Label, string Amount, double Percent);

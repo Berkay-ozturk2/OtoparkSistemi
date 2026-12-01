@@ -86,7 +86,27 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <TextBlock Text="{Binding SelectedPage.Label}" Style="{DynamicResource DesktopPageTitle}" />
+            <StackPanel>
+                <TextBlock Text="{Binding SelectedPage.Label}" Style="{DynamicResource DesktopPageTitle}" />
+                <Border Background="{DynamicResource DesktopReviewSurfaceBrush}" CornerRadius="7"
+                        Margin="0,9,0,0" Padding="10,5">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding OperatorNotice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Kapat" Command="{Binding DismissNoticeCommand}"
+                                Style="{DynamicResource DesktopSecondaryButton}" Margin="8,0,0,0" />
+                        <TextBlock Text="{Binding OperatorNotice}" Foreground="{DynamicResource DesktopReviewTextBrush}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
             <controls:Card Grid.Row="1" Margin="0,18,0,0">
                 <controls:Card.Style>
                     <Style TargetType="controls:Card" BasedOn="{StaticResource {x:Type controls:Card}}">
@@ -131,6 +151,18 @@
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type viewModels:ReportsViewModel}">
                         <views:ReportsView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:AbandonedViewModel}">
+                        <views:AbandonedView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:LotStructureViewModel}">
+                        <views:LotStructureView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:AuditLogViewModel}">
+                        <views:AuditLogView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:PrivacyViewModel}">
+                        <views:PrivacyView />
                     </DataTemplate>
                 </ContentControl.Resources>
             </ContentControl>

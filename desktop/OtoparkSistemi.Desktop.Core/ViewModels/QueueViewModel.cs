@@ -74,8 +74,9 @@ public sealed partial class QueueViewModel(IApiClient api, bool useMock, Cancell
             if (Selected is not { } item) return;
             var plate = approve ? NormalizePlate(Plate) : null;
             if (approve && plate is null) { Error = InvalidPlate; return; }
-            if (!approve && string.IsNullOrWhiteSpace(Reason)) { Error = "Reddetmek için bir gerekçe yazın."; return; }
-            var result = await api.ResolveReviewAsync(item.Id, approve, plate, SessionToken, approve ? null : Reason.Trim());
+            if (UseMock && !approve && string.IsNullOrWhiteSpace(Reason)) { Error = "Reddetmek için bir gerekçe yazın."; return; }
+            var result = await api.ResolveReviewAsync(item.Id, approve, plate, SessionToken,
+                UseMock && !approve ? Reason.Trim() : null);
             Items = Items.Where(row => row.Id != item.Id).ToArray();
             Selected = null;
             Message = result.Message;

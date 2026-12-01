@@ -38,7 +38,7 @@ public partial class App : Application
             var api = services.GetRequiredService<IApiClient>();
             var realtime = services.GetRequiredService<IRealtimeService>();
             var appStopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
-            var useMock = builder.Configuration.GetValue("UseMock", true);
+            var useMock = builder.Configuration.GetValue("UseMock", false);
             var cameraStream = services.GetService<MjpegStreamService>();
 
             LoginViewModel ShowLogin(string? error)

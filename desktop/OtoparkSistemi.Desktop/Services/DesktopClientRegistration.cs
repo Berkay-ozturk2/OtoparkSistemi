@@ -10,7 +10,7 @@ internal static class DesktopClientRegistration
 {
     public static void AddDesktopClients(this IServiceCollection services, IConfiguration configuration)
     {
-        if (configuration.GetValue("UseMock", true))
+        if (configuration.GetValue("UseMock", false))
         {
             services.AddSingleton<MockApiClient>();
             services.AddSingleton<IApiClient>(provider => provider.GetRequiredService<MockApiClient>());

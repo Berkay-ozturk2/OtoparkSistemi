@@ -133,19 +133,15 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
     private async Task MarkOverdueAsync(string lot)
     {
         if (!useMock && role != UserRole.Admin) return;
-        IReadOnlyList<ParkingSession> sessions = useMock
-            ? await api.GetActiveSessionsAsync(lot, SessionToken)
-            : await api.GetAbandonedVehiclesAsync(lot, SessionToken);
-        var cutoff = DateTimeOffset.UtcNow.AddHours(-24);
-        var overdue = sessions.Where(item => !useMock || item.EntryTime < cutoff).Select(item => item.Id).ToHashSet();
-        if (overdue.Count == 0) return;
+        var overdue = useMock ? null : (await api.GetAbandonedVehiclesAsync(lot, SessionToken)).Select(item => item.Id).ToHashSet();
+        if (overdue?.Count == 0) return;
         var occupied = _tiles.Values.Where(tile => tile.Spot.IsOccupied).ToArray();
         var marked = new System.Collections.Concurrent.ConcurrentBag<SpotTile>();
         await Parallel.ForEachAsync(occupied, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = SessionToken },
             async (tile, ct) =>
             {
                 var detail = await api.GetSpotDetailAsync(tile.Spot.Id, ct);
-                if (detail.SessionId is int id && overdue.Contains(id)) marked.Add(tile);
+                if (useMock ? detail.IsOverdue : detail.SessionId is int id && overdue!.Contains(id)) marked.Add(tile);
             });
         foreach (var tile in marked)
             tile.IsOverdue = tile.Spot.IsOccupied;

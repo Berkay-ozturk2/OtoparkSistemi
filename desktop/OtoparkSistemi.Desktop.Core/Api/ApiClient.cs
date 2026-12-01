@@ -178,6 +178,24 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     public Task<IReadOnlyList<AbandonedVehicle>> GetAbandonedVehiclesAsync(string? lotCode = null, CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<AbandonedVehicle>>(Query(Admin + "abandoned", ("lot", lotCode)), ct);
 
+    public async Task<int> GetAbandonedThresholdAsync(CancellationToken ct = default) =>
+        (await GetAsync<AbandonedSettings>(Admin + "settings", ct).ConfigureAwait(false)).AbandonedThresholdHours;
+
+    public async Task<int> SaveAbandonedThresholdAsync(int hours, CancellationToken ct = default) =>
+        (await ReadAsync<AbandonedSettings>(HttpMethod.Put, Admin + "settings", ct,
+            new { abandonedThresholdHours = hours }).ConfigureAwait(false)).AbandonedThresholdHours;
+
+    public Task NotifyAbandonedAsync(int sessionId, CancellationToken ct = default) =>
+        Task.FromException(new ApiException(HttpStatusCode.NotImplemented, "Sunucu operatör bildirimi uç noktası sunmuyor."));
+
+    public Task CloseAbandonedAsync(int sessionId, CancellationToken ct = default) =>
+        Task.FromException(new ApiException(HttpStatusCode.NotImplemented, "Sunucu terk edilmiş araç oturumunu doğrudan kapatmayı desteklemiyor."));
+
+    public Task<ParkingSpot> UpdateSpotTypeAsync(int id, SlotType type, CancellationToken ct = default) =>
+        ReadAsync<ParkingSpot>(HttpMethod.Put, Admin + $"slots/{id}", ct, new { type });
+
+    private sealed record AbandonedSettings(int AbandonedThresholdHours);
+
     public Task<OccupancyReport> GetOccupancyReportAsync(DateTimeOffset? from = null, DateTimeOffset? to = null,
         string? lotCode = null, CancellationToken ct = default) =>
         GetAsync<OccupancyReport>(Query(Admin + "reports/occupancy", ("lot", lotCode), ("from", FormatDate(from)), ("to", FormatDate(to))), ct);
