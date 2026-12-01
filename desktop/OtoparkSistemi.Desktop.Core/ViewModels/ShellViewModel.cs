@@ -8,6 +8,7 @@ namespace OtoparkSistemi.Desktop.Core.ViewModels;
 public sealed partial class ShellViewModel : ObservableObject
 {
     private static readonly StaffPage DashboardPage = new("Gösterge Paneli", "\uE80F");
+    private static readonly StaffPage TariffsPage = new("Tarifeler", "\uE8C7");
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
     private static readonly StaffPage QueuePage = new("Onay Kuyruğu", "\uE9D5");
     private static readonly StaffPage ManualPage = new("Manuel İşlem", "\uE70F");
@@ -20,7 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static readonly StaffPage[] AdminPages =
     [
-        new("Tarifeler", "\uE8C7"), new("Kullanıcılar", "\uE716"), new("Raporlar", "\uE9D9"),
+        TariffsPage, new("Kullanıcılar", "\uE716"), new("Raporlar", "\uE9D9"),
         new("Terk Edilmiş Araçlar", "\uE7BA"), new("Otopark Yapısı", "\uE80F"),
         new("Denetim Logu", "\uE9F9"), new("KVKK Talepleri", "\uE72E")
     ];
@@ -57,8 +58,11 @@ public sealed partial class ShellViewModel : ObservableObject
         Map = new MapViewModel(api, user.Role, useMock, _session.Token);
         Recent = new RecentViewModel(api, useMock, _session.Token);
         if (user.Role == UserRole.Admin)
+        {
             Dashboard = new DashboardViewModel(api, _session.Token, target =>
                 SelectedPage = target == DashboardDestination.Queue ? QueuePage : MapPage);
+            Tariffs = new TariffViewModel(api, useMock, _session.Token);
+        }
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([DashboardPage, ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);
@@ -75,6 +79,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public MapViewModel Map { get; }
     public RecentViewModel Recent { get; }
     public DashboardViewModel? Dashboard { get; }
+    public TariffViewModel? Tariffs { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
         var page when page == CameraPage => Camera,
@@ -83,6 +88,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var page when page == MapPage => Map,
         var page when page == RecentPage => Recent,
         var page when page == DashboardPage => Dashboard,
+        var page when page == TariffsPage => Tariffs,
         _ => null
     };
 
@@ -93,6 +99,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value == MapPage) _ = Map.ActivateAsync();
         if (value == RecentPage) _ = Recent.RefreshAsync();
         if (value == DashboardPage && Dashboard is { } dashboard) _ = dashboard.RefreshAsync();
+        if (value == TariffsPage && Tariffs is { } tariffs) _ = tariffs.EnsureLoadedAsync();
     }
 
     public string ConnectionLabel => ConnectionState switch

@@ -46,6 +46,8 @@ public sealed partial class MockApiClient : IApiClient
     {
         _clock = clock ?? TimeProvider.System;
         var now = Now;
+        _tariffEffectiveFrom = TariffToday;
+        _tariffHistory.Add(new(now, _tariffEffectiveFrom, "Başlangıç tarifesi", null, DescribeTariff(CurrentTariffs())));
         _accounts = new Dictionary<int, Account>
         {
             [1] = new(new(1, "Örnek Yönetici", AdminEmail, "", UserRole.Admin, true, now), DemoPassword),
@@ -247,6 +249,7 @@ public sealed partial class MockApiClient : IApiClient
         lock (_sync)
         {
             ct.ThrowIfCancellationRequested();
+            ActivateDueTariffs();
             if (requiredRole is not null)
                 RequireUser(adminOnly: requiredRole == UserRole.Admin);
             if (!string.IsNullOrWhiteSpace(lotCode) && !string.Equals(lotCode.Trim(), LotCode, StringComparison.OrdinalIgnoreCase))

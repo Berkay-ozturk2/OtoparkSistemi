@@ -117,6 +117,53 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
 
     public Task DeleteTariffAsync(int id, CancellationToken ct = default) => DeleteAsync(Admin + $"tariffs/{id}", ct);
 
+    public async Task<TariffConfiguration> GetTariffConfigurationAsync(CancellationToken ct = default)
+    {
+        var tariffs = GetTariffsAsync(ct);
+        var settings = GetAsync<TariffSettings>(Admin + "settings", ct);
+        await Task.WhenAll(tariffs, settings).ConfigureAwait(false);
+        var rules = await settings.ConfigureAwait(false);
+        return new(await tariffs.ConfigureAwait(false), rules.DailyMaxFee, rules.FreeMinutes, null);
+    }
+
+    public async Task SaveTariffConfigurationAsync(TariffConfiguration baseline, TariffConfiguration draft, CancellationToken ct = default)
+    {
+        TariffPricing.Validate(draft);
+        if (draft.EffectiveFrom is not null)
+            throw TariffPricing.Invalid("Sunucu tarife geçerlilik tarihi kabul etmiyor.");
+        var current = await GetTariffConfigurationAsync(ct).ConfigureAwait(false);
+        if (current.DailyMaxFee != baseline.DailyMaxFee || !current.Slices.SequenceEqual(baseline.Slices))
+            throw new ApiException(HttpStatusCode.Conflict, "Tarifeler başka bir oturumda değişti. Güncel tarifeleri yükleyin.");
+
+        try
+        {
+            foreach (var slice in draft.Slices)
+            {
+                if (current.Slices.Contains(slice)) continue;
+                await SaveTariffAsync(slice.Id > 0 ? slice.Id : null,
+                    new SaveTariff(slice.Name, slice.MinMinutes, slice.MaxMinutes, slice.Price, slice.IsActive), ct).ConfigureAwait(false);
+            }
+            if (draft.DailyMaxFee != current.DailyMaxFee)
+                await ReadAsync<TariffSettings>(HttpMethod.Put, Admin + "settings", ct,
+                    new { dailyMaxFee = draft.DailyMaxFee }).ConfigureAwait(false);
+            var retained = draft.Slices.Select(slice => slice.Id).ToHashSet();
+            foreach (var removed in current.Slices.Where(slice => !retained.Contains(slice.Id)))
+                await DeleteTariffAsync(removed.Id, ct).ConfigureAwait(false);
+        }
+        catch (ApiException exception)
+        {
+            throw new ApiException(exception.StatusCode,
+                $"{exception.Message} Sunucu bazı değişiklikleri kaydetmiş olabilir. Tekrar kaydetmeden önce güncel tarifeleri yükleyin.", exception);
+        }
+    }
+
+    public async Task<IReadOnlyList<TariffHistoryEntry>> GetTariffHistoryAsync(CancellationToken ct = default) =>
+        (await GetAuditLogsAsync(1000, ct).ConfigureAwait(false))
+            .Where(entry => entry.Action.StartsWith("Tarife ", StringComparison.OrdinalIgnoreCase))
+            .Select(entry => new TariffHistoryEntry(entry.CreatedAt, null, entry.Action, entry.UserEmail, entry.Details ?? "")).ToArray();
+
+    private sealed record TariffSettings(decimal DailyMaxFee, int FreeMinutes);
+
     public Task<IReadOnlyList<AdminUser>> GetUsersAsync(CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<AdminUser>>(Admin + "users", ct);
 

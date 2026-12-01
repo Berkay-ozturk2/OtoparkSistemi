@@ -27,6 +27,9 @@ public interface IApiClient
     Task<IReadOnlyList<Tariff>> GetTariffsAsync(CancellationToken ct = default);
     Task<Tariff> SaveTariffAsync(int? id, SaveTariff tariff, CancellationToken ct = default);
     Task DeleteTariffAsync(int id, CancellationToken ct = default);
+    Task<TariffConfiguration> GetTariffConfigurationAsync(CancellationToken ct = default);
+    Task SaveTariffConfigurationAsync(TariffConfiguration baseline, TariffConfiguration draft, CancellationToken ct = default);
+    Task<IReadOnlyList<TariffHistoryEntry>> GetTariffHistoryAsync(CancellationToken ct = default);
     Task<IReadOnlyList<AdminUser>> GetUsersAsync(CancellationToken ct = default);
     Task<AdminUser> CreateUserAsync(CreateUser user, CancellationToken ct = default);
     Task<AdminUser> UpdateUserAsync(int id, UpdateUser user, CancellationToken ct = default);

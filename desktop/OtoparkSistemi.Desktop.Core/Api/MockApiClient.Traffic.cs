@@ -62,9 +62,7 @@ public sealed partial class MockApiClient
     private ParkingSession WithFee(ParkingSession session)
     {
         var minutes = Math.Max(0, (int)((session.ExitTime ?? Now) - session.EntryTime).TotalMinutes);
-        var tariff = _tariffs.Values.Where(t => t.IsActive && minutes >= t.MinMinutes && minutes < t.MaxMinutes)
-            .OrderBy(t => t.MinMinutes).FirstOrDefault();
-        var fee = minutes < 15 ? 0m : tariff?.Price ?? 100m;
+        var fee = TariffPricing.Calculate((session.ExitTime ?? Now) - session.EntryTime, _tariffs.Values, FreeMinutes, _dailyMaxFee);
         return session with { DurationMinutes = minutes, Fee = fee, IsPaid = session.PaidAmount >= fee };
     }
 
