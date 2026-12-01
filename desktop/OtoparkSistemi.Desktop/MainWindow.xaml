@@ -4,6 +4,7 @@
         xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
         xmlns:views="clr-namespace:OtoparkSistemi.Desktop.Views"
         Title="Otopark Sistemi"
+        Icon="Assets/OtoparkSistemi.ico"
         AutomationProperties.Name="{Binding Title, RelativeSource={RelativeSource Self}}"
         Width="1080"
         Height="760"

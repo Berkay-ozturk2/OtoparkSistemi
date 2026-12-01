@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,10 +21,15 @@ public partial class App : Application
 
         try
         {
+            // Tek dosyalı yayında BaseDirectory, gömülü bağımlılıkların açıldığı klasördür.
+            var processPath = Environment.ProcessPath;
+            var contentRoot = string.Equals(Path.GetFileName(processPath), "dotnet.exe", StringComparison.OrdinalIgnoreCase)
+                ? AppContext.BaseDirectory
+                : Path.GetDirectoryName(processPath) ?? AppContext.BaseDirectory;
             var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
             {
                 Args = e.Args,
-                ContentRootPath = AppContext.BaseDirectory
+                ContentRootPath = contentRoot
             });
 
             builder.Services.AddDesktopClients(builder.Configuration);
