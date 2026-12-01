@@ -18,6 +18,11 @@ public sealed partial class MockApiClient
             return new SpotDetail(id, spot.Code, vehicle?.Id, vehicle?.Plate, vehicle?.EntryTime, vehicle?.IsDisabledPermit);
         }, UserRole.Operator);
 
+    public Task<IReadOnlyList<ParkingViolation>> GetOpenViolationsAsync(CancellationToken ct = default) =>
+        Access<IReadOnlyList<ParkingViolation>>(ct, () => _spots.Where(spot => spot.HasViolation && spot.IsOccupied)
+            .Select(spot => new ParkingViolation(spot.Id, spot.LotCode, _lot.Name, spot.Code, spot.UpdatedAt)).ToArray(),
+            UserRole.Operator);
+
     public Task<IReadOnlyList<RecentOperation>> GetRecentOperationsAsync(CancellationToken ct = default) =>
         Access<IReadOnlyList<RecentOperation>>(ct, () => _sessions.Select(session =>
         {

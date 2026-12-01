@@ -57,8 +57,8 @@ public sealed partial class MockApiClient : IApiClient
             var zone = _zones[(id - 1) / 12];
             var number = (id - 1) % 12 + 1;
             return new ParkingSpot(id, $"{zone.Code}{number:00}", LotCode, zone.Code, zone.Floor,
-                id is 1 or 12 or 13 ? SlotType.Disabled : SlotType.Standard, id is 2 or 15, id == 14,
-                false, true, now, 80 + (number - 1) * 70, zone.Code == "A" ? 120 : 380, 55, 110);
+                id is 1 or 12 or 13 ? SlotType.Disabled : SlotType.Standard, id is 2 or 13 or 15, id == 14,
+                id == 13, true, now, 80 + (number - 1) * 70, zone.Code == "A" ? 120 : 380, 55, 110);
         }).ToArray();
         _sessions =
         [

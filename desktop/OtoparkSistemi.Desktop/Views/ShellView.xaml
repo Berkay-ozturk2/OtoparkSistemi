@@ -120,6 +120,9 @@
                     <DataTemplate DataType="{x:Type viewModels:RecentViewModel}">
                         <views:RecentView />
                     </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:DashboardViewModel}">
+                        <views:DashboardView />
+                    </DataTemplate>
                 </ContentControl.Resources>
             </ContentControl>
         </Grid>

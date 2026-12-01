@@ -25,6 +25,7 @@ public sealed record ParkingSpot(
     bool IsReserved, bool HasViolation, bool IsActive, DateTimeOffset UpdatedAt, int MapX, int MapY, int MapW, int MapH);
 public sealed record ParkingLayout(ParkingLot Lot, IReadOnlyList<Zone> Zones, IReadOnlyList<ParkingSpot> Slots);
 public sealed record SpotDetail(int Id, string Code, int? SessionId, string? Plate, DateTimeOffset? EntryTime, bool? IsDisabledPermit);
+public sealed record ParkingViolation(int Id, string LotCode, string LotName, string SlotCode, DateTimeOffset DetectedAt);
 public enum OperationSource { Camera, Manual, Unknown }
 public sealed record RecentOperation(
     string Plate, DateTimeOffset OccurredAt, DateTimeOffset? EntryTime, DateTimeOffset? ExitTime,

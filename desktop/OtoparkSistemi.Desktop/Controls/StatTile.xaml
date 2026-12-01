@@ -8,8 +8,9 @@
         <StackPanel>
             <TextBlock Text="{Binding Title, ElementName=Root}"
                        Style="{DynamicResource DesktopCaption}" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Value, ElementName=Root}"
-                       Style="{DynamicResource DesktopMetric}" Margin="0,3,0,2" />
+            <Viewbox Height="43" HorizontalAlignment="Left" StretchDirection="DownOnly" Margin="0,3,0,2">
+                <TextBlock Text="{Binding Value, ElementName=Root}" Style="{DynamicResource DesktopMetric}" />
+            </Viewbox>
             <TextBlock Text="{Binding Detail, ElementName=Root}" Style="{DynamicResource DesktopCaption}" />
         </StackPanel>
     </controls:Card>

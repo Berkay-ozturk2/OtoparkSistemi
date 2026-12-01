@@ -53,6 +53,9 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     public Task<SpotDetail> GetSpotDetailAsync(int id, CancellationToken ct = default) =>
         GetAsync<SpotDetail>(Operator + $"slots/{id}/detail", ct);
 
+    public Task<IReadOnlyList<ParkingViolation>> GetOpenViolationsAsync(CancellationToken ct = default) =>
+        GetAsync<IReadOnlyList<ParkingViolation>>(Operator + "violations?status=Open", ct);
+
     public async Task<IReadOnlyList<RecentOperation>> GetRecentOperationsAsync(CancellationToken ct = default)
     {
         var events = await GetGateEventsAsync(limit: 500, ct: ct).ConfigureAwait(false);

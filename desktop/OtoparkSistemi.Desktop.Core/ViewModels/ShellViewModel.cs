@@ -7,6 +7,7 @@ namespace OtoparkSistemi.Desktop.Core.ViewModels;
 
 public sealed partial class ShellViewModel : ObservableObject
 {
+    private static readonly StaffPage DashboardPage = new("Gösterge Paneli", "\uE80F");
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
     private static readonly StaffPage QueuePage = new("Onay Kuyruğu", "\uE9D5");
     private static readonly StaffPage ManualPage = new("Manuel İşlem", "\uE70F");
@@ -55,8 +56,11 @@ public sealed partial class ShellViewModel : ObservableObject
         Manual = new ManualViewModel(api, useMock, _session.Token);
         Map = new MapViewModel(api, user.Role, useMock, _session.Token);
         Recent = new RecentViewModel(api, useMock, _session.Token);
+        if (user.Role == UserRole.Admin)
+            Dashboard = new DashboardViewModel(api, _session.Token, target =>
+                SelectedPage = target == DashboardDestination.Queue ? QueuePage : MapPage);
         Pages = user.Role == UserRole.Admin
-            ? Array.AsReadOnly<StaffPage>([new("Gösterge Paneli", "\uE80F"), ..OperatorPages, ..AdminPages])
+            ? Array.AsReadOnly<StaffPage>([DashboardPage, ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);
         SelectedPage = Pages[0];
     }
@@ -70,6 +74,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public ManualViewModel Manual { get; }
     public MapViewModel Map { get; }
     public RecentViewModel Recent { get; }
+    public DashboardViewModel? Dashboard { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
         var page when page == CameraPage => Camera,
@@ -77,6 +82,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var page when page == ManualPage => Manual,
         var page when page == MapPage => Map,
         var page when page == RecentPage => Recent,
+        var page when page == DashboardPage => Dashboard,
         _ => null
     };
 
@@ -86,6 +92,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value == ManualPage) _ = Manual.LoadAsync();
         if (value == MapPage) _ = Map.ActivateAsync();
         if (value == RecentPage) _ = Recent.RefreshAsync();
+        if (value == DashboardPage && Dashboard is { } dashboard) _ = dashboard.RefreshAsync();
     }
 
     public string ConnectionLabel => ConnectionState switch
@@ -97,7 +104,8 @@ public sealed partial class ShellViewModel : ObservableObject
     };
 
     public void StartRealtime() => _watchTask ??= Task.WhenAll(
-        WatchRealtimeAsync(_session.Token), Camera.LoadAsync(_session.Token), Queue.RefreshAsync());
+        WatchRealtimeAsync(_session.Token), Camera.LoadAsync(_session.Token), Queue.RefreshAsync(),
+        Dashboard?.RunClockAsync(() => SelectedPage == DashboardPage) ?? Task.CompletedTask);
 
     private async Task WatchRealtimeAsync(CancellationToken ct)
     {
@@ -113,6 +121,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (update is RealtimeConnectionChanged { State: RealtimeState.Connected } && SelectedPage == MapPage)
                     _ = Map.ActivateAsync();
                 Camera.Receive(update);
+                if (SelectedPage == DashboardPage) Dashboard?.Receive(update);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

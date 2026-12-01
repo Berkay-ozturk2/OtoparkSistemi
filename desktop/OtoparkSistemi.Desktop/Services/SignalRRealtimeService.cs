@@ -30,6 +30,8 @@ internal sealed class SignalRRealtimeService(Uri hubAddress, IAccessTokenStore t
         connection.On<ParkingSummary>("SummaryUpdated", summary => Publish(new SummaryChanged(summary)));
         connection.On<GateBroadcast>("GateEvent", gate => Publish(gate.ToUpdate(DateTimeOffset.UtcNow)));
         connection.On<ReviewQueueChanged>("ReviewQueueChanged", Publish);
+        connection.On<System.Text.Json.JsonElement>("ViolationDetected", _ => Publish(new ViolationChanged()));
+        connection.On<System.Text.Json.JsonElement>("ViolationResolved", _ => Publish(new ViolationChanged()));
         connection.On<CameraAgent[]>("AgentsUpdated", agents => Publish(new AgentsChanged(agents)));
         connection.Reconnecting += _ =>
         {

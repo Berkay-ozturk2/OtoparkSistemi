@@ -13,6 +13,7 @@ public sealed record GateChanged(
     GateEvent Event, GateResult Result, BarrierCommand Barrier, DateTimeOffset ReceivedAt,
     DateTimeOffset? CapturedAt = null) : ParkingUpdate;
 public sealed record ReviewQueueChanged(int PendingCount, string? LotCode) : ParkingUpdate;
+public sealed record ViolationChanged : ParkingUpdate;
 public sealed record AgentsChanged(IReadOnlyList<CameraAgent> Agents) : ParkingUpdate;
 public enum RealtimeState { Connecting, Connected, Reconnecting, Disconnected }
 public sealed record RealtimeConnectionChanged(RealtimeState State) : ParkingUpdate;
