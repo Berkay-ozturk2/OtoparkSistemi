@@ -8,10 +8,12 @@ namespace OtoparkSistemi.Desktop.Core.ViewModels;
 public sealed partial class ShellViewModel : ObservableObject
 {
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
+    private static readonly StaffPage QueuePage = new("Onay Kuyruğu", "\uE9D5");
+    private static readonly StaffPage ManualPage = new("Manuel İşlem", "\uE70F");
     private static readonly StaffPage[] OperatorPages =
     [
-        CameraPage, new("Onay Kuyruğu", "\uE9D5"), new("Canlı Kroki", "\uE707"),
-        new("Manuel İşlem", "\uE70F"), new("Son İşlemler", "\uE81C")
+        CameraPage, QueuePage, new("Canlı Kroki", "\uE707"),
+        ManualPage, new("Son İşlemler", "\uE81C")
     ];
 
     private static readonly StaffPage[] AdminPages =
@@ -28,7 +30,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private Task? _watchTask;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActiveCameraPage))]
+    [NotifyPropertyChangedFor(nameof(ActiveTool))]
     private StaffPage? _selectedPage;
 
     [ObservableProperty]
@@ -48,6 +50,8 @@ public sealed partial class ShellViewModel : ObservableObject
         _showLogin = showLogin;
         _session = CancellationTokenSource.CreateLinkedTokenSource(appStopping);
         Camera = new CameraViewModel(api, cameraStream, useMock, _session.Token);
+        Queue = new QueueViewModel(api, useMock, _session.Token);
+        Manual = new ManualViewModel(api, useMock, _session.Token);
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([new("Gösterge Paneli", "\uE80F"), ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);
@@ -59,7 +63,21 @@ public sealed partial class ShellViewModel : ObservableObject
     public string RoleLabel => User.Role == UserRole.Admin ? "Yönetici" : "Görevli";
     public IReadOnlyList<StaffPage> Pages { get; }
     public CameraViewModel Camera { get; }
-    public CameraViewModel? ActiveCameraPage => SelectedPage == CameraPage ? Camera : null;
+    public QueueViewModel Queue { get; }
+    public ManualViewModel Manual { get; }
+    public ObservableObject? ActiveTool => SelectedPage switch
+    {
+        var page when page == CameraPage => Camera,
+        var page when page == QueuePage => Queue,
+        var page when page == ManualPage => Manual,
+        _ => null
+    };
+
+    partial void OnSelectedPageChanged(StaffPage? value)
+    {
+        if (value == QueuePage) _ = Queue.RefreshAsync();
+        if (value == ManualPage) _ = Manual.LoadAsync();
+    }
 
     public string ConnectionLabel => ConnectionState switch
     {
@@ -70,7 +88,7 @@ public sealed partial class ShellViewModel : ObservableObject
     };
 
     public void StartRealtime() => _watchTask ??= Task.WhenAll(
-        WatchRealtimeAsync(_session.Token), Camera.LoadAsync(_session.Token));
+        WatchRealtimeAsync(_session.Token), Camera.LoadAsync(_session.Token), Queue.RefreshAsync());
 
     private async Task WatchRealtimeAsync(CancellationToken ct)
     {
@@ -80,6 +98,8 @@ public sealed partial class ShellViewModel : ObservableObject
             {
                 if (update is RealtimeConnectionChanged connection)
                     ConnectionState = connection.State;
+                if (update is ReviewQueueChanged or RealtimeConnectionChanged { State: RealtimeState.Connected })
+                    _ = Queue.RefreshAsync();
                 Camera.Receive(update);
             }
         }

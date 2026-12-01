@@ -205,4 +205,25 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <Style x:Key="DesktopOperatorForm" TargetType="Grid">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Busy}" Value="True">
+                <Setter Property="IsEnabled" Value="False" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="DesktopOperatorError" TargetType="TextBlock">
+        <Setter Property="Text" Value="{Binding Error}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource DesktopOccupiedTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource DesktopOccupiedSurfaceBrush}" />
+        <Setter Property="Padding" Value="9,7" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Setter Property="AutomationProperties.LiveSetting" Value="Assertive" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

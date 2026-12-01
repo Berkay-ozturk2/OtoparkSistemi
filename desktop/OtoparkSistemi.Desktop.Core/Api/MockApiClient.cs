@@ -131,7 +131,7 @@ public sealed partial class MockApiClient : IApiClient
     public Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default) =>
         Access<IReadOnlyList<PlateReadEvent>>(ct, () => _reviews.ToArray(), UserRole.Operator, lotCode);
 
-    public Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default) =>
+    public Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default, string? reason = null) =>
         Access(ct, () =>
         {
             var review = _reviews.Find(item => item.Id == id) ?? throw Missing("Onay kaydı");
@@ -149,7 +149,8 @@ public sealed partial class MockApiClient : IApiClient
                 result = new(review.GateEventId, GateDecision.Denied, message, null, null, 0m, null, false, LotCode, null);
             }
             _reviews.Remove(review);
-            Audit(approve ? "Onay kaydı sonuçlandırıldı" : "Onay kaydı reddedildi", $"Kayıt #{id}");
+            Audit(approve ? "Onay kaydı sonuçlandırıldı" : "Onay kaydı reddedildi",
+                string.IsNullOrWhiteSpace(reason) ? $"Kayıt #{id}" : $"Kayıt #{id} · {reason.Trim()}");
             return result;
         }, UserRole.Operator);
 
@@ -186,6 +187,32 @@ public sealed partial class MockApiClient : IApiClient
             .OrderByDescending(s => s.EntryTime).Select(WithFee).ToArray(), UserRole.Operator, lotCode);
 
     public Task<Payment> TakeCashPaymentAsync(int sessionId, CancellationToken ct = default) =>
+        TakeCounterPaymentAsync(sessionId, PaymentMethod.Cash, ct);
+
+    public Task<Payment> TakePosPaymentAsync(int sessionId, CancellationToken ct = default) =>
+        TakeCounterPaymentAsync(sessionId, PaymentMethod.Card, ct);
+
+    public async Task AssignSpotAsync(int spotId, string plate, CancellationToken ct = default) =>
+        await Access(ct, () =>
+        {
+            var index = Array.FindIndex(_spots, s => s.Id == spotId && s.IsActive);
+            if (index < 0)
+                throw Missing("Park cebi");
+            var normalized = NormalizePlate(plate);
+            var session = _sessions.Find(s => s.Status == SessionStatus.Active && s.Plate == normalized) ?? throw Missing("Aktif park oturumu");
+            var spot = _spots[index];
+            if (spot.Type == SlotType.Disabled && !session.IsDisabledPermit)
+                throw new ApiException(HttpStatusCode.UnprocessableEntity, "Geçerli engelli izni olmayan araç engelli park yerine atanamaz.");
+            if (_assignedSpots.Any(pair => pair.Value == spotId && pair.Key != session.Id))
+                throw new ApiException(HttpStatusCode.Conflict, "Seçili cep başka bir araca atanmış.");
+            if (_assignedSpots.TryGetValue(session.Id, out var previous) && previous != spotId)
+                SetOccupied(Array.FindIndex(_spots, s => s.Id == previous), false);
+            _assignedSpots[session.Id] = spotId;
+            SetOccupied(index, true);
+            return Audit("Araç cebe atandı", $"{normalized} · {spot.Code}");
+        }, UserRole.Operator).ConfigureAwait(false);
+
+    private Task<Payment> TakeCounterPaymentAsync(int sessionId, PaymentMethod method, CancellationToken ct) =>
         Access(ct, () =>
         {
             var index = _sessions.FindIndex(s => s.Id == sessionId && s.Status == SessionStatus.Active);
@@ -196,10 +223,11 @@ public sealed partial class MockApiClient : IApiClient
             if (amount == 0m)
                 throw BadRequest("Bu oturum için tahsil edilecek ücret yok.");
             var id = _nextPaymentId++;
-            _payments.Add(new(PaymentMethod.Cash, amount, Now));
+            _payments.Add(new(method, amount, Now));
             _sessions[index] = session with { PaidAmount = session.PaidAmount + amount, IsPaid = true };
-            Audit("Gişe ödemesi alındı", $"Oturum #{sessionId}");
-            return new Payment(id, PaymentStatus.Success, amount, "Örnek nakit ödeme kaydedildi.", $"ornek-{id}");
+            var label = method == PaymentMethod.Cash ? "nakit" : "POS";
+            Audit("Gişe ödemesi alındı", $"Oturum #{sessionId} · {label}");
+            return new Payment(id, PaymentStatus.Success, amount, $"Örnek {label} ödeme kaydedildi.", $"ornek-{id}");
         }, UserRole.Operator);
 
     public Task<IReadOnlyList<CameraAgent>> GetAgentsAsync(CancellationToken ct = default) =>

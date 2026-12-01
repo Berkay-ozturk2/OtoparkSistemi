@@ -4,7 +4,8 @@
              xmlns:api="clr-namespace:OtoparkSistemi.Desktop.Core.Api;assembly=OtoparkSistemi.Desktop.Core"
              xmlns:viewModels="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
              xmlns:views="clr-namespace:OtoparkSistemi.Desktop.Views"
-             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls">
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
+             Loaded="ConnectQueueSound" Unloaded="DisconnectQueueSound">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -91,7 +92,7 @@
                     <Style TargetType="controls:Card" BasedOn="{StaticResource {x:Type controls:Card}}">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding ActiveCameraPage}" Value="{x:Null}">
+                            <DataTrigger Binding="{Binding ActiveTool}" Value="{x:Null}">
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -101,11 +102,17 @@
                            Foreground="{DynamicResource DesktopMutedTextBrush}" HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
             </controls:Card>
-            <ContentControl Grid.Row="1" Content="{Binding ActiveCameraPage}" Margin="0,14,0,0"
+            <ContentControl Grid.Row="1" Content="{Binding ActiveTool}" Margin="0,14,0,0"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <ContentControl.Resources>
                     <DataTemplate DataType="{x:Type viewModels:CameraViewModel}">
                         <views:CameraView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:QueueViewModel}">
+                        <views:QueueView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:ManualViewModel}">
+                        <views:ManualView />
                     </DataTemplate>
                 </ContentControl.Resources>
             </ContentControl>

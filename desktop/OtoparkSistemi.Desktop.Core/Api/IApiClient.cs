@@ -11,12 +11,14 @@ public interface IApiClient
     Task<ParkingSummary> GetSummaryAsync(string? lotCode = null, CancellationToken ct = default);
     Task<ParkingSpot> OverrideSpotAsync(string spotCode, bool occupied, string? lotCode = null, CancellationToken ct = default);
     Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default);
-    Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default);
+    Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default, string? reason = null);
     Task<GateResult> ManualPassageAsync(GateType gate, string plate, string? lotCode = null, CancellationToken ct = default);
     Task OpenSimulatedBarrierAsync(GateType gate, string reason, string? lotCode = null, CancellationToken ct = default);
     Task<IReadOnlyList<GateEvent>> GetGateEventsAsync(string? lotCode = null, int limit = 50, CancellationToken ct = default);
     Task<IReadOnlyList<ParkingSession>> GetActiveSessionsAsync(string? lotCode = null, CancellationToken ct = default);
     Task<Payment> TakeCashPaymentAsync(int sessionId, CancellationToken ct = default);
+    Task<Payment> TakePosPaymentAsync(int sessionId, CancellationToken ct = default);
+    Task AssignSpotAsync(int spotId, string plate, CancellationToken ct = default);
     Task<IReadOnlyList<CameraAgent>> GetAgentsAsync(CancellationToken ct = default);
 
     Task<IReadOnlyList<Tariff>> GetTariffsAsync(CancellationToken ct = default);

@@ -60,7 +60,7 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     public Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<PlateReadEvent>>(Query(Operator + "review-queue", ("lot", lotCode)), ct);
 
-    public Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default) =>
+    public Task<GateResult> ResolveReviewAsync(int id, bool approve, string? correctedPlate = null, CancellationToken ct = default, string? reason = null) =>
         ReadAsync<GateResult>(HttpMethod.Post, Operator + $"review-queue/{id}/resolve", ct, new { correctedPlate, approve });
 
     public Task<GateResult> ManualPassageAsync(GateType gate, string plate, string? lotCode = null, CancellationToken ct = default) =>
@@ -79,6 +79,15 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
 
     public Task<Payment> TakeCashPaymentAsync(int sessionId, CancellationToken ct = default) =>
         ReadAsync<Payment>(HttpMethod.Post, Operator + $"sessions/{sessionId}/cash-payment", ct);
+
+    public Task<Payment> TakePosPaymentAsync(int sessionId, CancellationToken ct = default) =>
+        Task.FromException<Payment>(new ApiException(HttpStatusCode.NotImplemented, "Sunucu gişede POS kaydını desteklemiyor."));
+
+    public async Task AssignSpotAsync(int spotId, string plate, CancellationToken ct = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post, Operator + $"slots/{spotId}/assign", ct, new { plate })
+            .ConfigureAwait(false);
+    }
 
     public Task<IReadOnlyList<CameraAgent>> GetAgentsAsync(CancellationToken ct = default) =>
         GetAsync<IReadOnlyList<CameraAgent>>(Operator + "agents", ct);
