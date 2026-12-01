@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />
     <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <ProjectReference Include="..\OtoparkSistemi.Desktop.Core\OtoparkSistemi.Desktop.Core.csproj" />
   </ItemGroup>
 

@@ -129,6 +129,9 @@
                     <DataTemplate DataType="{x:Type viewModels:UsersViewModel}">
                         <views:UsersView />
                     </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:ReportsViewModel}">
+                        <views:ReportsView />
+                    </DataTemplate>
                 </ContentControl.Resources>
             </ContentControl>
         </Grid>

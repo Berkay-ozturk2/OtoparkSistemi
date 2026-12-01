@@ -8,6 +8,7 @@ namespace OtoparkSistemi.Desktop.Core.ViewModels;
 public sealed partial class ShellViewModel : ObservableObject
 {
     private static readonly StaffPage DashboardPage = new("Gösterge Paneli", "\uE80F");
+    private static readonly StaffPage ReportsPage = new("Raporlar", "\uE9D9");
     private static readonly StaffPage TariffsPage = new("Tarifeler", "\uE8C7");
     private static readonly StaffPage UsersPage = new("Kullanıcılar", "\uE716");
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
@@ -22,7 +23,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static readonly StaffPage[] AdminPages =
     [
-        TariffsPage, UsersPage, new("Raporlar", "\uE9D9"),
+        TariffsPage, UsersPage, ReportsPage,
         new("Terk Edilmiş Araçlar", "\uE7BA"), new("Otopark Yapısı", "\uE80F"),
         new("Denetim Logu", "\uE9F9"), new("KVKK Talepleri", "\uE72E")
     ];
@@ -64,6 +65,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 SelectedPage = target == DashboardDestination.Queue ? QueuePage : MapPage);
             Tariffs = new TariffViewModel(api, useMock, _session.Token);
             Users = new UsersViewModel(api, user.Id, _session.Token);
+            Reports = new ReportsViewModel(api, useMock, _session.Token);
         }
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([DashboardPage, ..OperatorPages, ..AdminPages])
@@ -83,6 +85,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public DashboardViewModel? Dashboard { get; }
     public TariffViewModel? Tariffs { get; }
     public UsersViewModel? Users { get; }
+    public ReportsViewModel? Reports { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
         var page when page == CameraPage => Camera,
@@ -93,6 +96,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var page when page == DashboardPage => Dashboard,
         var page when page == TariffsPage => Tariffs,
         var page when page == UsersPage => Users,
+        var page when page == ReportsPage => Reports,
         _ => null
     };
 
@@ -105,6 +109,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value == DashboardPage && Dashboard is { } dashboard) _ = dashboard.RefreshAsync();
         if (value == TariffsPage && Tariffs is { } tariffs) _ = tariffs.EnsureLoadedAsync();
         if (value == UsersPage && Users is { } users) _ = users.EnsureLoadedAsync();
+        if (value == ReportsPage && Reports is { } reports) _ = reports.EnsureLoadedAsync();
     }
 
     public string ConnectionLabel => ConnectionState switch
