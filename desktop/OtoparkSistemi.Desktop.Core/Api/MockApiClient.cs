@@ -208,6 +208,8 @@ public sealed partial class MockApiClient : IApiClient
             if (_assignedSpots.TryGetValue(session.Id, out var previous) && previous != spotId)
                 SetOccupied(Array.FindIndex(_spots, s => s.Id == previous), false);
             _assignedSpots[session.Id] = spotId;
+            var origin = _sessionOrigin.GetValueOrDefault(session.Id);
+            _sessionOrigin[session.Id] = (spot.Code, origin.Source, origin.Actor);
             SetOccupied(index, true);
             return Audit("Araç cebe atandı", $"{normalized} · {spot.Code}");
         }, UserRole.Operator).ConfigureAwait(false);

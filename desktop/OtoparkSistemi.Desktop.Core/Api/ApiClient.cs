@@ -50,6 +50,19 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     public Task<ParkingLayout> GetLayoutAsync(string lotCode, CancellationToken ct = default) =>
         GetAsync<ParkingLayout>(Parking + $"lots/{Uri.EscapeDataString(lotCode)}/layout", ct, authenticated: false);
 
+    public Task<SpotDetail> GetSpotDetailAsync(int id, CancellationToken ct = default) =>
+        GetAsync<SpotDetail>(Operator + $"slots/{id}/detail", ct);
+
+    public async Task<IReadOnlyList<RecentOperation>> GetRecentOperationsAsync(CancellationToken ct = default)
+    {
+        var events = await GetGateEventsAsync(limit: 500, ct: ct).ConfigureAwait(false);
+        return events.Where(item => item.Decision == GateDecision.Allowed).Select(item =>
+            new RecentOperation(item.Plate, item.CreatedAt, item.Gate == GateType.Entry ? item.CreatedAt : null,
+                item.Gate == GateType.Exit ? item.CreatedAt : null, null, null,
+                item.IsManual ? OperationSource.Manual : OperationSource.Camera, null,
+                item.Gate == GateType.Entry ? "Giriş" : "Çıkış")).ToArray();
+    }
+
     public Task<ParkingSummary> GetSummaryAsync(string? lotCode = null, CancellationToken ct = default) =>
         GetAsync<ParkingSummary>(Query(Parking + "summary", ("lot", lotCode)), ct, authenticated: false);
 

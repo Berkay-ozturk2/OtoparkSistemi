@@ -8,6 +8,8 @@ public interface IApiClient
 
     Task<IReadOnlyList<ParkingLotSummary>> GetLotsAsync(CancellationToken ct = default);
     Task<ParkingLayout> GetLayoutAsync(string lotCode, CancellationToken ct = default);
+    Task<SpotDetail> GetSpotDetailAsync(int id, CancellationToken ct = default);
+    Task<IReadOnlyList<RecentOperation>> GetRecentOperationsAsync(CancellationToken ct = default);
     Task<ParkingSummary> GetSummaryAsync(string? lotCode = null, CancellationToken ct = default);
     Task<ParkingSpot> OverrideSpotAsync(string spotCode, bool occupied, string? lotCode = null, CancellationToken ct = default);
     Task<IReadOnlyList<PlateReadEvent>> GetReviewQueueAsync(string? lotCode = null, CancellationToken ct = default);

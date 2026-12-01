@@ -10,10 +10,11 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
     private static readonly StaffPage QueuePage = new("Onay Kuyruğu", "\uE9D5");
     private static readonly StaffPage ManualPage = new("Manuel İşlem", "\uE70F");
+    private static readonly StaffPage MapPage = new("Canlı Kroki", "\uE707");
+    private static readonly StaffPage RecentPage = new("Son İşlemler", "\uE81C");
     private static readonly StaffPage[] OperatorPages =
     [
-        CameraPage, QueuePage, new("Canlı Kroki", "\uE707"),
-        ManualPage, new("Son İşlemler", "\uE81C")
+        CameraPage, QueuePage, MapPage, ManualPage, RecentPage
     ];
 
     private static readonly StaffPage[] AdminPages =
@@ -52,6 +53,8 @@ public sealed partial class ShellViewModel : ObservableObject
         Camera = new CameraViewModel(api, cameraStream, useMock, _session.Token);
         Queue = new QueueViewModel(api, useMock, _session.Token);
         Manual = new ManualViewModel(api, useMock, _session.Token);
+        Map = new MapViewModel(api, user.Role, useMock, _session.Token);
+        Recent = new RecentViewModel(api, useMock, _session.Token);
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([new("Gösterge Paneli", "\uE80F"), ..OperatorPages, ..AdminPages])
             : Array.AsReadOnly(OperatorPages);
@@ -65,11 +68,15 @@ public sealed partial class ShellViewModel : ObservableObject
     public CameraViewModel Camera { get; }
     public QueueViewModel Queue { get; }
     public ManualViewModel Manual { get; }
+    public MapViewModel Map { get; }
+    public RecentViewModel Recent { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
         var page when page == CameraPage => Camera,
         var page when page == QueuePage => Queue,
         var page when page == ManualPage => Manual,
+        var page when page == MapPage => Map,
+        var page when page == RecentPage => Recent,
         _ => null
     };
 
@@ -77,6 +84,8 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (value == QueuePage) _ = Queue.RefreshAsync();
         if (value == ManualPage) _ = Manual.LoadAsync();
+        if (value == MapPage) _ = Map.ActivateAsync();
+        if (value == RecentPage) _ = Recent.RefreshAsync();
     }
 
     public string ConnectionLabel => ConnectionState switch
@@ -100,6 +109,9 @@ public sealed partial class ShellViewModel : ObservableObject
                     ConnectionState = connection.State;
                 if (update is ReviewQueueChanged or RealtimeConnectionChanged { State: RealtimeState.Connected })
                     _ = Queue.RefreshAsync();
+                if (update is SlotsChanged slots) Map.Receive(slots);
+                if (update is RealtimeConnectionChanged { State: RealtimeState.Connected } && SelectedPage == MapPage)
+                    _ = Map.ActivateAsync();
                 Camera.Receive(update);
             }
         }

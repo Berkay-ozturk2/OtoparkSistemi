@@ -91,6 +91,8 @@ public sealed partial class MockApiClient
                 session = NewSession(_nextSessionId++, plate, changed.ZoneCode, now);
                 _sessions.Add(session);
                 _assignedSpots.Add(session.Id, changed.Id);
+                _sessionOrigin[session.Id] = (changed.Code, isManual ? OperationSource.Manual : OperationSource.Camera,
+                    isManual ? CurrentUser()?.Email : null);
                 decision = GateDecision.Allowed;
                 message = $"Giriş onaylandı. Önerilen cep {changed.Code}.";
             }
@@ -102,6 +104,8 @@ public sealed partial class MockApiClient
         else
         {
             _sessions[sessionIndex] = session with { Status = SessionStatus.Completed, ExitTime = now };
+            if (isManual)
+                _sessionOrigin[session.Id] = (_sessionOrigin.GetValueOrDefault(session.Id).Spot, OperationSource.Manual, CurrentUser()?.Email);
             if (_assignedSpots.Remove(session.Id, out var spotId))
                 changed = SetOccupied(spotId - 1, false);
             decision = GateDecision.Allowed;
