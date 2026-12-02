@@ -7,6 +7,7 @@
   --arc-from: var(--ap-chart-2);
   --arc-to: var(--ap-chart-1);
   --arc-glow: rgba(var(--ap-accent-rgb), 0.45);
+  --track: rgba(var(--ap-accent-rgb), 0.14);
 
   position: relative;
   flex: none;
@@ -29,7 +30,7 @@
   mask: var(--ring-mask);
 }
 .track {
-  background: rgba(var(--ap-accent-rgb), 0.14);
+  background: var(--track);
 }
 
 /* Işıltı maskelenmiş yayın dışında kalsın diye filtre kapsayıcıda */
@@ -96,4 +97,18 @@
 @media (max-width: 575.98px) {
   .ring { --size: 7rem; --thick: 0.5rem; }
   .pct { font-size: 1.5rem; }
+}
+
+/* Küçük boy (vitrin cam şeridi): ince yay, net boş iz, yalnızca yüzde; "Doluluk" yazısı dışarıda */
+.compact {
+  --size: 3.25rem;
+  --thick: 0.3rem;
+  --track: var(--ap-strip-ring-track);
+}
+.compact .glow { filter: drop-shadow(0 0 4px var(--arc-glow)); }
+.compact .pct { font-size: 0.875rem; font-weight: var(--ap-weight-bold); letter-spacing: 0; }
+.compact .caption { display: none; }
+@media (max-width: 575.98px) {
+  .ring.compact { --size: 3rem; --thick: 0.28rem; }
+  .compact .pct { font-size: 0.8125rem; }
 }

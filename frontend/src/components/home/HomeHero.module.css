@@ -1,28 +1,61 @@
-/* Ana sayfa üst bölümü: kutusuz açık tuval, üstte kenarsız hafif ışık (renkler tokens.css'ten) */
+/* Ana sayfa üst bölümü: sinematik vitrin. Her iki modda koyu kalan "komuta" yüzeyi
+   (bileşende data-bs-theme="dark"; renkler tokens.css'ten). 3D arka plan: HeroStage.
+   Dış kart kenarlığı/gölgesi yok. Vitrinin kendi zemini yok: koyu sahne (HeroStage) kenarlarda maskeyle
+   saydamlaşır, altından sayfa zemini görünür → açık modda da sert siyah kutu yerine yumuşak geçiş.
+   --hero-edge: erime genişliği; her zaman yatay iç boşluktan küçüktür (yazı opak bölgede kalır).
+   Açık modda erime kapalıdır (--ap-hero-fade: 0): vitrin keskin kenarlıklı, gölgeli bir karttır. */
+
+/* Çerçeve vitrinin (data-bs-theme="dark") dışında durur: token'ları sayfanın asıl temasından okur
+   ve erime çarpanını içeriye --hero-fade olarak devreder. */
+.frame {
+  --hero-fade: var(--ap-hero-fade);
+
+  margin-bottom: var(--ap-space-8);
+  border: 1px solid var(--ap-hero-frame-border);
+  border-radius: var(--ap-radius-xl);
+  box-shadow: var(--ap-hero-frame-shadow);
+  overflow: hidden;
+}
+
 .hero {
+  --hero-edge: calc(clamp(0.75rem, 0.4rem + 2.2vw, 3rem) * var(--hero-fade, 1));
+
   position: relative;
   isolation: isolate;
-  padding: var(--ap-space-2) 0 var(--ap-space-6);
-  margin-bottom: var(--ap-space-2);
+  display: flex;
+  min-height: clamp(34rem, 25rem + 28vh, 44rem);
+  padding: clamp(1.5rem, 0.9rem + 2.6vw, 3.25rem);
+  /* şerit + altında CC BY atfı, ikisi de erime bölgesinin üstünde kalır */
+  padding-bottom: calc(var(--hero-edge) + 1.5rem);
+  border-radius: calc(var(--ap-radius-xl) - 1px);
+  background: transparent;
+  color: var(--ap-text);
+  overflow: hidden;
 }
 
-/* Kenarsız ışık: sayfa zeminine karışan iki yumuşak radial geçiş (koyu modda Powder Blue) */
-.hero::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--ap-space-6) * -1) calc(var(--ap-gutter) * -1) 0;
-  background:
-    radial-gradient(55% 75% at 22% 0%, rgba(var(--ap-accent-rgb), 0.11), transparent 70%),
-    radial-gradient(40% 65% at 82% 8%, rgba(var(--ap-accent-rgb), 0.08), transparent 70%);
+/* İçerik 3D sahnenin üstünde; boş alanlar tıklamayı engellemesin (imleç paralaksı sahneye ulaşsın).
+   Üst satır: sol başlık bloğu (sağı arabaya açık); alt satır: tam genişlik cam HUD şeridi. */
+.grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: var(--ap-space-6);
   pointer-events: none;
 }
-
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
-  gap: clamp(1.5rem, 1rem + 2.5vw, 3.5rem);
-  align-items: center;
+.copy,
+.side {
+  pointer-events: auto;
+}
+.copy {
+  align-self: center;
+  max-width: 34rem;
+}
+/* Canlı şerit en altta: araba üstünde sağ-ortada serbest kalır */
+.side {
+  align-self: end;
 }
 
 /* Durum satırı: ince kenarlı küçük etiket (● Canlı · 14:57:54); renk/nabız global .live-on/.live-wait/.live-off */
@@ -33,7 +66,9 @@
   padding: 3px 10px 3px 8px;
   border: 1px solid var(--ap-border);
   border-radius: var(--ap-radius-pill);
-  background: rgba(var(--ap-accent-rgb), 0.04);
+  background: color-mix(in srgb, var(--ap-chrome-1) 55%, transparent);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur));
+  backdrop-filter: blur(var(--ap-glass-blur));
   font-size: var(--ap-text-xs);
   font-weight: var(--ap-weight-semibold);
 }
@@ -44,20 +79,26 @@
 }
 
 .title {
-  margin: var(--ap-space-4) 0 var(--ap-space-3);
-  font-size: clamp(1.85rem, 1.1rem + 1.75vw, 2.75rem);
+  margin: var(--ap-space-5) 0 var(--ap-space-4);
+  font-size: clamp(2.1rem, 1.1rem + 2.6vw, 3.6rem);
   font-weight: var(--ap-weight-black);
-  line-height: 1.06;
-  letter-spacing: -0.028em;
+  line-height: 1.02;
+  letter-spacing: -0.032em;
   color: var(--ap-text);
+  text-wrap: balance;
+}
+/* İkinci satır Powder Blue (koyu zeminde 14:1) */
+.titleAccent {
+  display: block;
+  color: var(--ap-accent-on-dark);
 }
 
 .lead {
-  max-width: 28rem;
-  margin-bottom: var(--ap-space-5);
-  font-size: 1.05rem;
+  max-width: 27rem;
+  margin-bottom: var(--ap-space-6);
+  font-size: 1.075rem;
   line-height: var(--ap-leading-normal);
-  color: var(--ap-text-muted);
+  color: var(--ap-chrome-text);
 }
 
 .actions {
@@ -67,7 +108,7 @@
   gap: var(--ap-space-3);
 }
 
-/* Tüm aksiyonlar aynı boy ve hizada; birincil = .btn-accent (Poppy Red), ikincil = ince kenarlı şeffaf */
+/* Tüm aksiyonlar aynı boy ve hizada; birincil = .btn-accent (Poppy Red), ikincil = ince kenarlı cam */
 .action {
   display: inline-flex;
   align-items: center;
@@ -79,7 +120,7 @@
 }
 .ghost {
   --bs-btn-color: var(--ap-text);
-  --bs-btn-bg: transparent;
+  --bs-btn-bg: color-mix(in srgb, var(--ap-chrome-1) 40%, transparent);
   --bs-btn-border-color: var(--ap-border-strong);
   --bs-btn-hover-color: var(--ap-text);
   --bs-btn-hover-bg: var(--ap-accent-soft);
@@ -87,19 +128,35 @@
   --bs-btn-active-color: var(--ap-text);
   --bs-btn-active-bg: var(--ap-accent-soft);
   --bs-btn-active-border-color: rgba(var(--ap-accent-rgb), 0.55);
+  -webkit-backdrop-filter: blur(var(--ap-glass-blur));
+  backdrop-filter: blur(var(--ap-glass-blur));
 }
 
+/* Tablet ve telefon: yazı üstte, araba ortada görünür, canlı kart en altta */
 @media (max-width: 991.98px) {
-  .grid { grid-template-columns: minmax(0, 1fr); gap: var(--ap-space-5); }
+  .hero { min-height: 0; }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .copy { align-self: start; max-width: none; }
+  /* Arabanın göründüğü boşluk */
+  .side { margin-top: clamp(13rem, 42vw, 20rem); }
 }
-/* Telefon: üç aksiyon tek satırda (ikincil düğmelerde simge gizlenir), başlık ve boşluklar sıkılaşır
-   ki "Otoparklar" ve ilk kartın üst kısmı ilk ekranda kalsın */
+/* Telefon: üç aksiyon tek satırda (ikincil düğmelerde simge gizlenir), başlık ve boşluklar sıkılaşır */
 @media (max-width: 575.98px) {
-  .hero { padding: 0 0 var(--ap-space-3); }
-  .title { margin: var(--ap-space-2) 0; font-size: 1.75rem; }
-  .lead { font-size: 0.95rem; margin-bottom: var(--ap-space-3); }
+  .frame {
+    margin-inline: calc(var(--ap-space-2) * -1);
+    margin-bottom: var(--ap-space-5);
+  }
+  .hero {
+    --hero-edge: calc(var(--ap-space-3) * var(--hero-fade, 1));
+    /* alt boşluk: CC BY atfı şeridin altında kalsın */
+    padding: var(--ap-space-5) var(--ap-space-3) calc(var(--hero-edge) + 1.5rem);
+  }
+  .title { margin: var(--ap-space-3) 0 var(--ap-space-2); font-size: 2rem; }
+  .lead { font-size: 0.95rem; margin-bottom: var(--ap-space-4); }
   .actions { flex-wrap: nowrap; gap: var(--ap-space-2); }
-  .action { flex: 1 1 auto; justify-content: center; min-height: 2.625rem; padding: 0.45rem 0.6rem; font-size: 0.875rem; }
+  .action { flex: 1 1 auto; justify-content: center; min-height: 2.625rem; padding: 0.45rem 0.5rem; font-size: 0.8125rem; }
   .ghost :global(.bi) { display: none; }
-  .grid { gap: var(--ap-space-4); }
 }

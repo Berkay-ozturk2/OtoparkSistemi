@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useParkingLive from '../../realtime/useParkingLive';
 import { getPublicTariffs } from '../../api/parking';
 import ParkingView from '../../components/ParkingView';
@@ -11,6 +11,7 @@ import EmptyState from '../../components/EmptyState';
 import LotCards from '../../components/LotCards';
 import LotSelector from '../../components/LotSelector';
 import HomeHero from '../../components/home/HomeHero';
+import RecommendationActions from '../../components/home/RecommendationActions';
 import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useAuth } from '../../auth/AuthContext';
 import { useLot } from '../../lot/LotContext';
@@ -27,6 +28,27 @@ export default function AnaSayfa() {
   const isStaff = user?.role === 'Operator' || user?.role === 'Admin';
   const [tariffs, setTariffs] = useState([]);
   const [tariffError, setTariffError] = useState(null);
+  const navigate = useNavigate();
+  // Önerilen cebi krokide seçtirme isteği (ParkingView'daki "Park yeri seç…" state'ini sürer) ve krokideki seçim
+  const [focusReq, setFocusReq] = useState(null);
+  const [mapSelected, setMapSelected] = useState(null);
+
+  const showRecommended = () => {
+    setFocusReq({ code: recommendation.slotCode, nonce: Date.now() });
+    mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  const reserveRecommended = () => {
+    const q = new URLSearchParams();
+    const lotCode = lot?.code || currentLot?.code;
+    if (lotCode) q.set('lot', lotCode);
+    if (recommendation.zoneCode) q.set('zone', recommendation.zoneCode);
+    q.set('slot', recommendation.slotCode);
+    const target = `/surucu/rezervasyon?${q}`;
+    // Giriş yoksa ProtectedRoute'un yapacağı yönlendirme doğrudan yapılır (aynı state.from); sayfa geçişi sırasında
+    // korunan rota yeniden çizilip from'u '/giris' ile ezmesin, girişten sonra ön seçimli rezervasyona dönülsün.
+    if (!user) navigate('/giris', { state: { from: target } });
+    else navigate(target);
+  };
 
   useEffect(() => {
     getPublicTariffs()
@@ -92,6 +114,8 @@ export default function AnaSayfa() {
                   zones={zones}
                   recommendedZone={recommendation?.zoneCode}
                   highlightSlot={recommendation?.slotCode}
+                  focusRequest={focusReq}
+                  onSelectedChange={setMapSelected}
                 />
               )}
             </div>
@@ -107,7 +131,7 @@ export default function AnaSayfa() {
                 Önerilen bölge
               </div>
               {recommendation ? (
-                <div className="d-flex align-items-center gap-3">
+                <div className="d-flex flex-wrap align-items-center gap-3">
                   <div className="rec-zone-letter">{recommendation.zoneCode}</div>
                   <div>
                     <div className="fw-bold fs-5">{recommendation.zoneName}</div>
@@ -121,6 +145,14 @@ export default function AnaSayfa() {
                       )}
                     </div>
                   </div>
+                  {recommendation.freeSlots > 0 && (
+                    <RecommendationActions
+                      slotCode={recommendation.slotCode}
+                      selected={!!recommendation.slotCode && mapSelected === recommendation.slotCode}
+                      onShow={showRecommended}
+                      onReserve={reserveRecommended}
+                    />
+                  )}
                 </div>
               ) : isFull ? (
                 <div className="text-danger fw-semibold">

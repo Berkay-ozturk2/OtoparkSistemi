@@ -11,8 +11,9 @@ const pctFormat = (v) => `%${Math.round(v)}`;
  * eski açıdan yenisine döner; hareket azaltmada anında ayarlanır (dur()).
  *  value : 0..1
  *  label : ekran okuyucu için ad
+ *  compact : küçük boy (vitrin cam şeridi): ince yay, yalnızca yüzde
  */
-export default function OccupancyRing({ value = 0, label = 'Doluluk', empty = false }) {
+export default function OccupancyRing({ value = 0, label = 'Doluluk', empty = false, compact = false }) {
   const right = useRef(null);
   const left = useRef(null);
   const state = useRef({ p: 0 });
@@ -33,7 +34,7 @@ export default function OccupancyRing({ value = 0, label = 'Doluluk', empty = fa
 
   return (
     <div
-      className={`${styles.ring} ${critical ? styles.critical : ''}`}
+      className={`${styles.ring} ${critical ? styles.critical : ''} ${compact ? styles.compact : ''}`}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
