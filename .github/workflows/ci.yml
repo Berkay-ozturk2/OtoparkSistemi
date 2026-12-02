@@ -6,16 +6,13 @@ on:
       - 'desktop/**'
       - '.github/workflows/ci.yml'
   pull_request:
-    paths:
-      - 'desktop/**'
-      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  desktop:
+  wpf:
     name: Windows masaüstü
     runs-on: windows-latest
     timeout-minutes: 15
@@ -32,3 +29,61 @@ jobs:
         run: dotnet build desktop/OtoparkSistemi.Desktop.sln --configuration Release --no-restore
       - name: Masaüstü testleri
         run: dotnet test desktop/OtoparkSistemi.Desktop.Tests/OtoparkSistemi.Desktop.Tests.csproj --configuration Release --no-build --no-restore
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test backend/OtoparkSistemi.sln --configuration Release
+
+  vision:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vision-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libgl1 libglib2.0-0t64
+      - run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm --prefix frontend ci
+      - run: npm --prefix desktop ci
+      - run: npm --prefix frontend run build
+      - name: Typecheck
+        run: |
+          if node -e "process.exit(require('./frontend/package.json').scripts.typecheck ? 0 : 1)"; then
+            npm --prefix frontend run typecheck
+          else
+            node desktop/node_modules/typescript/bin/tsc -p desktop/ci/tsconfig.json
+          fi
+      - name: Vitest
+        run: |
+          if node -e "process.exit(/vitest/.test(require('./frontend/package.json').scripts.test || '') ? 0 : 1)"; then
+            npm --prefix frontend test -- --run
+          else
+            node desktop/node_modules/vitest/vitest.mjs run --root desktop/ci
+          fi
+
+  desktop:
+    name: Tauri Rust
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable check --locked --manifest-path desktop/src-tauri/Cargo.toml
+      - run: cargo +stable test --locked --manifest-path desktop/src-tauri/Cargo.toml

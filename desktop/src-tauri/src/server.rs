@@ -19,6 +19,7 @@ pub struct ServerConfig {
     api_url: String,
     vision_url: String,
     lot_code: String,
+    pub(crate) hardware: crate::hardware::HardwareConfig,
 }
 
 impl Default for ServerConfig {
@@ -27,6 +28,7 @@ impl Default for ServerConfig {
             api_url: "http://localhost:5080".into(),
             vision_url: "http://localhost:8000".into(),
             lot_code: "GAZI".into(),
+            hardware: crate::hardware::HardwareConfig::default(),
         }
     }
 }
@@ -41,6 +43,7 @@ impl ServerConfig {
             api_url: server_url(&self.api_url, 5080)?,
             vision_url: server_url(&self.vision_url, 8000)?,
             lot_code: if lot_code.is_empty() { Self::default().lot_code } else { lot_code },
+            hardware: self.hardware.validated()?,
         })
     }
 }
