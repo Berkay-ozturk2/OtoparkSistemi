@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AnimatePresence, motion } from 'motion/react';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { toastSlide } from '../utils/motion';
+import { setWebNotifier } from '../platform/bridge';
 import styles from './Toast.module.css';
 
 const ToastContext = createContext(null);
@@ -74,6 +75,9 @@ export function ToastProvider({ children }) {
     setToasts((list) => [...list.slice(-4), { id, message, variant, timeout }]);
     return id;
   }, []);
+
+  // Platform katmanı (platform/bridge.js → notify) web'de bu toast'ı kullanır
+  useEffect(() => setWebNotifier(show), [show]);
 
   const value = useMemo(
     () => ({

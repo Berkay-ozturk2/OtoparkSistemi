@@ -12,7 +12,7 @@ import StatCard from '../../components/StatCard';
 import ViolationResolveModal from '../../components/ViolationResolveModal';
 import { useToast } from '../../components/Toast';
 import { useLot } from '../../lot/LotContext';
-import { playAlert } from '../../utils/sound';
+import { playAlertSound as playAlert } from '../../platform/bridge';
 import { downloadCsv } from '../../utils/csv';
 import { VIOLATION_STATUS, formatDateTime, timeAgo, violationStatus } from '../../utils/format';
 

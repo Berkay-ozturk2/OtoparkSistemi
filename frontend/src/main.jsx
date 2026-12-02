@@ -15,19 +15,28 @@ import { AuthProvider } from './auth/AuthContext';
 import { ToastProvider } from './components/Toast';
 import { LotProvider } from './lot/LotContext';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <LotProvider>
-            <App />
-          </LotProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
-);
+import { APP_TARGET, initPlatform } from './platform/bridge';
+
+function renderApp() {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <LotProvider>
+              <App />
+            </LotProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}
+
+// Masaüstü: adaptör (token deposu, sunucu adresi) AuthProvider ilk durumu okumadan kaydedilmeli.
+// Web: hiçbir şey beklenmez, eskisi gibi hemen çizilir.
+if (APP_TARGET === 'desktop') initPlatform().finally(renderApp);
+else renderApp();
 
 // Açılış ekranı (index.html #sp-splash): uygulama ilk kez çizildikten sonra yumuşakça kaldırılır.
 // Çok hızlı yüklemede bir anlık yanıp sönmesin diye sayfa açılışından itibaren en az SPLASH_MIN_MS görünür.

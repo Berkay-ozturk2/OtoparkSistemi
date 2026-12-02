@@ -1,0 +1,6 @@
+dist
+node_modules
+public
+package-lock.json
+# Stil dosyaları tasarım katmanıdır; toplu yeniden biçimlendirilmez
+*.css

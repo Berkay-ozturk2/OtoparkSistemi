@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { TOKEN_KEY, USER_KEY, setUnauthorizedHandler } from '../api/client';
+import { USER_KEY, setUnauthorizedHandler } from '../api/client';
 import * as authApi from '../api/auth';
+import { secureStorage } from '../platform/bridge';
 
 const AuthContext = createContext(null);
 
@@ -19,10 +20,10 @@ function isTokenExpired(token) {
 
 function loadStored() {
   try {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = secureStorage.getToken();
     const userRaw = localStorage.getItem(USER_KEY);
     if (!token || !userRaw || isTokenExpired(token)) {
-      localStorage.removeItem(TOKEN_KEY);
+      secureStorage.clearToken();
       localStorage.removeItem(USER_KEY);
       return { token: null, user: null };
     }
@@ -37,8 +38,8 @@ export function AuthProvider({ children }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const persist = useCallback((token, user) => {
+    secureStorage.setToken(token);
     try {
-      localStorage.setItem(TOKEN_KEY, token);
       localStorage.setItem(USER_KEY, JSON.stringify(user));
     } catch {
       // depolama kapalı olabilir
@@ -48,8 +49,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    secureStorage.clearToken();
     try {
-      localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
     } catch {
       // yok say

@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
-import { API_URL, getToken } from '../api/client';
+import { CONNECTION_RESTORED_EVENT, getToken } from '../api/client';
+import { getServerConfig, subscribeServerConfig } from '../platform/bridge';
+import { BACKOFF_BASE_MS, backoffDelay } from '../utils/backoff';
 
-export const HUB_URL = `${API_URL}/hubs/parking`;
+const hubUrlFor = (apiUrl) => `${apiUrl}/hubs/parking`;
+
+/** Etkin hub adresi (canlı bağlama: sunucu adresi değişince güncellenir) */
+export let HUB_URL = hubUrlFor(getServerConfig().apiUrl);
 
 // Sözleşme bölüm 8 ve 11.5'teki olay adları
 export const HUB_EVENTS = {
@@ -27,10 +32,15 @@ const HANDLER_KEYS = {
   PermitsChanged: 'onPermitsChanged',
 };
 
-const RETRY_DELAYS = [0, 2000, 5000, 10000, 15000, 30000];
+// Bağlantıdan hiçbir zaman vazgeçilmez; bekleme üstel artar (bkz. utils/backoff.js).
 
 /**
  * /hubs/parking SignalR bağlantısı.
+ *
+ * Ağ kopmalarına dayanıklıdır: SignalR'ın otomatik yeniden bağlanması ve o da düşerse kendi
+ * döngümüz üstel geri çekilmeyle sürekli dener. Tarayıcı yeniden çevrimiçi olduğunda ya da REST
+ * istekleri sunucuya yeniden ulaştığında bekleme kısaltılıp hemen denenir. Yeniden bağlanınca
+ * onReconnected çağrılır; sayfalar bunu görünümü tazelemek için kullanır.
  *
  * @param {object} handlers  { onSlotsUpdated, onSummaryUpdated, onGateEvent, onReviewQueueChanged, onAgentsUpdated,
  *                            onViolationDetected, onViolationResolved, onPermitsChanged, onReconnected }
@@ -39,10 +49,22 @@ const RETRY_DELAYS = [0, 2000, 5000, 10000, 15000, 30000];
  */
 export default function useParkingHub(handlers = {}, { withAuth = false, enabled = true } = {}) {
   const [status, setStatus] = useState('connecting');
+  const [apiUrl, setApiUrl] = useState(() => getServerConfig().apiUrl);
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   const token = withAuth ? getToken() : null;
+
+  // Sunucu adresi değişirse (masaüstü ayarları) bağlantı yeni adrese kurulur
+  useEffect(
+    () =>
+      subscribeServerConfig((cfg) => {
+        const next = (cfg || getServerConfig()).apiUrl;
+        HUB_URL = hubUrlFor(next);
+        setApiUrl(next);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!enabled) {
@@ -61,10 +83,10 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
     }
 
     const connection = new HubConnectionBuilder()
-      .withUrl(HUB_URL, options)
+      .withUrl(hubUrlFor(apiUrl), options)
       .withAutomaticReconnect({
-        nextRetryDelayInMilliseconds: (ctx) =>
-          RETRY_DELAYS[Math.min(ctx.previousRetryCount, RETRY_DELAYS.length - 1)],
+        // İlk yeniden deneme hemen; sonra üstel. null dönülmediği için otomatik deneme bırakılmaz.
+        nextRetryDelayInMilliseconds: (ctx) => backoffDelay(ctx.previousRetryCount),
       })
       .configureLogging(import.meta.env.DEV ? LogLevel.Warning : LogLevel.Error)
       .build();
@@ -88,18 +110,19 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
 
     connection.onreconnected(() => {
       if (disposed) return;
+      attempt = 0;
       setStatus('connected');
       handlersRef.current?.onReconnected?.();
     });
 
     const scheduleStart = () => {
       if (disposed) return;
-      const delay = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)] || 2000;
+      if (retryTimer) clearTimeout(retryTimer);
       attempt += 1;
-      retryTimer = setTimeout(start, delay);
+      retryTimer = setTimeout(start, backoffDelay(attempt) || BACKOFF_BASE_MS);
     };
 
-    // Otomatik yeniden bağlanma vazgeçerse kendimiz yeniden başlatırız
+    // Otomatik yeniden bağlanma da kapanırsa (ör. sunucu yeniden başlatıldı) kendimiz yeniden başlatırız
     connection.onclose(() => {
       if (disposed) return;
       setStatus('disconnected');
@@ -107,6 +130,7 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
     });
 
     async function start() {
+      retryTimer = null;
       if (disposed) return;
       if (connection.state !== HubConnectionState.Disconnected) return;
       setStatus(attempt === 0 ? 'connecting' : 'reconnecting');
@@ -127,6 +151,18 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
       }
     }
 
+    // Ağ geri geldi / REST sunucuya yeniden ulaştı: bekleyen geri çekilmeyi kısaltıp hemen dene
+    const kick = () => {
+      if (disposed || connection.state !== HubConnectionState.Disconnected || !retryTimer) return;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(start, 0);
+    };
+    const onRestored = (e) => {
+      if (!e.detail || e.detail.source === 'api') kick();
+    };
+    window.addEventListener('online', kick);
+    window.addEventListener(CONNECTION_RESTORED_EVENT, onRestored);
+
     // Başlatmayı bir sonraki tura erteler: React StrictMode (geliştirme) efekti hemen kapatıp yeniden
     // açtığında ilk bağlantı hiç başlamaz; konsolda "stopped during negotiation" hatası oluşmaz.
     retryTimer = setTimeout(start, 0);
@@ -134,9 +170,11 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
     return () => {
       disposed = true;
       if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('online', kick);
+      window.removeEventListener(CONNECTION_RESTORED_EVENT, onRestored);
       connection.stop().catch(() => {});
     };
-  }, [token, enabled]);
+  }, [token, enabled, apiUrl]);
 
   return { status };
 }
