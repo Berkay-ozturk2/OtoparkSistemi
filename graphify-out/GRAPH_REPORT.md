@@ -1,85 +1,85 @@
 # Graph Report - OtoparkSistemi  (2026-12-02)
 
 ## Corpus Check
-- 383 files · ~203,674 words
+- 460 files · ~228,240 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 70 file(s) not represented in the graph (top: .css 35, (none) 13, .bat 10)
+- Unclassified: 72 file(s) not represented in the graph (top: .css 36, (none) 14, .bat 10)
 
 ## Summary
-- 4589 nodes · 13023 edges · 162 communities (142 shown, 20 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1048 edges (avg confidence: 0.85)
+- 5256 nodes · 14289 edges · 194 communities (161 shown, 33 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1078 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d0b28257`
+- Built from commit: `be37461a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Dtos.cs
-- Fact
-- numpy
-- test_ocr_utils.py
-- AjanOfisi.jsx
-- occupancy.py
+- DateTime
 - Task
-- List
+- BackendClient
+- MockApiClient
+- AjanOfisi.jsx
+- test_layouts.py
+- ShellViewModel
+- ParkingSession
 - react
-- DateTimeOffset
+- ReservationService.CreateAsync
 - AppException.BadRequest
-- Dashboard.jsx
-- ParkingService
-- App.jsx
+- CanliIzleme.jsx
+- IRealtimeNotifier
+- KvkkAydinlatma.jsx
 - SubscriptionService
 - PlateVoter
 - db
 - AgentManager
 - DateTime
-- Settings
+- pathlib
 - main.py
-- AppException.BadRequest
-- OccupancyAgent
+- UsersViewModel
+- test_agents.py
 - ColorVehicleDetector
 - Plaka okuma hatti (detect, crop, OCR, preprocess variants, TR fix)
 - OtoparkSistemi.Api.Services
 - server.rs
 - CancellationToken
-- LayoutRegistry
-- ApiClient
+- PrivacyRequest
+- OtoparkSistemi.Desktop.Core.Api
 - ParkingMap3D.jsx
-- TariffViewModel
+- bridge.ts
 - ParkingModels.cs
-- SharedWebcamReader
+- test_shared_camera.py
 - API contract (single source of truth)
-- client.js
-- motion.js
+- DisabledPermit
+- App.jsx
 - system_windows_controls
-- App.xaml.cs
+- with
 - List
 - convert-polycars.mjs
 - introScene.js
-- react
+- UserControl
 - UserControl
 - AggregateReport
 - AppDbContext
 - GateEvent
-- ActionResult
-- IReadOnlyList
+- SignalRRealtimeService.WatchAsync
+- with
 - FullDemoScenario
-- ParkingView.jsx
-- Tariff
+- operator.rs
+- MockPaymentProvider.ChargeAsync
 - UsersViewModel
-- ortak.py
+- sys
 - bridge.js
-- Payment
+- barrier.rs
+- ObservableObject
 - NasilCalisir.jsx
-- DashboardViewModel
 - OccupancySnapshot
 - OtoparkSistemi.Api.csproj
-- RelayCommand
 - ShellViewModel
-- TokenService.cs
-- TariffViewModel
+- CameraViewModel
+- AppException.Unauthorized
+- receipt.rs
 - Acik ve koyu tema eksiksiz destegi
 - react
 - Dtos.cs
@@ -87,46 +87,46 @@
 - ErrorHandlingMiddleware
 - ApiClient
 - ReadingOutcome
-- UserControl
+- system_windows_controls
 - karakter_okuma
 - cameras
 - UserControl
-- User
-- OtoparkSistemi.Desktop.Core.Api
-- Otopark Sistemi masaüstü uygulaması
 - UserControl
+- Helpers.cs
+- ParkingSlot
+- assemble_characters
 - SharkPark - Goruntu Isleme Destekli Akilli Otopark Sistemi
 - Demo / Simulasyon Test Rehberi
-- AracimNerede.jsx
+- Rezervasyon.jsx
 - postgres
-- ReportsViewModel
 - UserControl
-- Toast.jsx
-- Dashboard.jsx
-- prefersReducedMotion
+- UserControl
+- operator.rs
+- Program.cs
+- MjpegStreamService
 - UserControl
 - UserControl
 - Database schema (EF Core Entities.cs, EnsureCreated)
 - GateService (entry/exit decision)
-- TimeSpan
+- StatTile
 - http
-- UserControl
-- UserControl
-- UserControl
+- server.rs
+- CancellationToken
+- tr_plate.py
 - UserControl
 - UserControl
 - SignalRRealtimeService.WatchAsync
-- PlateBadge
-- degerlendir.py
-- test_ocr_utils.py
-- DashboardViewModel
-- AbandonedRow
-- format.js
-- NasilCalisir.jsx
+- format.ts
+- CameraViewModel
 - UserControl
+- AggregateReport
+- auth.ts
+- ErrorAlert
+- Tanitim3D.jsx
+- DataRetentionWorker
 - Orange Rounded-Square Parking 'P' Badge
 - graphify knowledge graph (graphify-out/)
-- PrivacyViewModel
+- bridge.js
 - Favicon (Parking P Logo)
 - steps
 - AuditService
@@ -136,67 +136,98 @@
 - TokenService (JWT)
 - utils (plate.js, format.js, csv.js, sound.js, chartSetup.js)
 - Seed giris hesaplari (Yonetici, Operator, Surucu)
-- ColorVehicleDetector
+- AgentTable.jsx
 - UserControl
+- UserControl
+- UserControl
+- OtoparkSistemi.Desktop.csproj
+- compilerOptions
 - UserControl
 - App.xaml.cs
-- OtoparkSistemi.Desktop.csproj
-- Subscription
+- vision.js
+- TariffViewModel
+- CameraViewModel
 - UserControl
-- ReportsViewModel
+- BarrierPanelViewModel
+- barrier.rs
+- DesktopClientRegistration.AddDesktopClients
 - UserControl
+- UserControl
+- frontend/package.json
+- ObservableObject
+- ApiClientTests.CreateHttp
 - tauri.conf.json
-- desktop/package.json
-- ReportPlotControl
-- RecentViewModel
-- ParkingLot
-- normalize
-- Otopark Sistemi masaüstü uygulaması
-- StillImageCapture
-- kroki_to_slots.py
-- Editor
-- sys
+- OtoparkSistemi.Desktop.csproj
+- AuthController.Login
+- schemas.py
+- UserControl
+- UserControl
 - CameraView
+- .prettierrc.json
+- receipt.rs
+- Colors.xaml
+- desktop/package.json
+- Action
+- UserControl
+- RecentViewModel
+- ReportsViewModel
+- mod.rs
+- AuthRefreshTests
+- FeeCalculatorTests
+- CultureInfo
+- credentials.rs
+- TokenService
+- Tariff
+- ReportPlotControl
+- TimeSpan
+- CityMap.jsx
+- carFleet.js
+- compilerOptions
+- Otopark Sistemi masaüstü uygulaması
+- Tanitim3D.jsx
+- UI modernizasyonu — frontend kuralları
+- UserControl
+- UserControl
+- DemoDataService.GenerateAsync
 - ResourceDictionary
-- bolme.py
-- BarrierPhase
-- RefreshPart
-- ReadingOutcome
+- UserControl
 - Tauri masaüstü kabuğu
-- TurkeyTime
+- UserRole
+- RefreshPart
+- RateLimitPolicies.cs
+- CardHelper
+- JwtOptions
+- PrivacyRequestType
+- DashboardDestination
 - CreatedStaffCredential
+- EVENTS.md
 - Colors.xaml
 - Typography.xaml
 - otopark-sistemi-desktop
-- UserControl
-- SystemSettings
-- .__init__
-- officeCommands.js
-- shutil
 
 ## God Nodes (most connected - your core abstractions)
 1. `MockApiClient` - 123 edges
 2. `AppDbContext` - 77 edges
-3. `react` - 72 edges
+3. `react` - 77 edges
 4. `ApiClient` - 68 edges
 5. `IApiClient` - 63 edges
-6. `ErrorAlert()` - 59 edges
+6. `ErrorAlert()` - 63 edges
 7. `ShellViewModel` - 58 edges
 8. `OtoparkSistemi.Desktop.Core.Api` - 54 edges
-9. `PageHeader()` - 50 edges
-10. `PlateBadge()` - 50 edges
+9. `PageHeader()` - 51 edges
+10. `PlateBadge()` - 51 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `4. Küçük bileşenler ve modüler CSS` --references--> `ErrorAlert()`  [INFERRED]
-  AGENTS.md → frontend/src/components/ErrorAlert.jsx
-- `4. Küçük bileşenler ve modüler CSS` --references--> `MeterBar()`  [INFERRED]
-  AGENTS.md → frontend/src/components/MeterBar.jsx
+- `Windows masaüstü uygulaması` --references--> `IApiClient`  [INFERRED]
+  AGENTS.md → desktop/OtoparkSistemi.Desktop.Core/Api/IApiClient.cs
+- `Windows masaüstü uygulaması` --references--> `IRealtimeService`  [INFERRED]
+  AGENTS.md → desktop/OtoparkSistemi.Desktop.Core/Api/IRealtimeService.cs
 - `4. Küçük bileşenler ve modüler CSS` --references--> `Modal()`  [INFERRED]
   AGENTS.md → frontend/src/components/Modal.jsx
 - `4. Küçük bileşenler ve modüler CSS` --references--> `PlateBadge()`  [INFERRED]
   AGENTS.md → frontend/src/components/PlateBadge.jsx
-- `4. Küçük bileşenler ve modüler CSS` --references--> `StatCard()`  [INFERRED]
-  AGENTS.md → frontend/src/components/StatCard.jsx
+- `3. Açık ve koyu tema eksiksiz desteklenir` --references--> `cssToken()`  [INFERRED]
+  AGENTS.md → frontend/src/theme/theme.js
 
 ## Import Cycles
 - None detected.
@@ -211,237 +242,237 @@
 - **Plate-based entry/exit flow** — docs_ajanlar_gateagent, docs_api_sozlesmesi_plate_events, backend_readme_gateservice, backend_readme_feecalculator, docs_api_sozlesmesi_pending_review_rule [INFERRED 0.85]
 - **Plate model train, evaluate, export, deploy lifecycle** — training_readme_egit_plaka_tespit, training_readme_egit_karakter_okuyucu, training_readme_degerlendir, training_readme_onnx_aktar, vision_service_readme_models [INFERRED 0.85]
 
-## Communities (162 total, 20 thin omitted)
+## Communities (194 total, 33 thin omitted)
 
-### Community 0 - "Dtos.cs"
-Cohesion: 0.06
-Nodes (31): ReportsController, PaymentMethod, Card, Cash, PrivacyRequestStatus, Open, Rejected, Resolved (+23 more)
+### Community 0 - "DateTime"
+Cohesion: 0.09
+Nodes (27): ReportsController, AgentHeartbeat, AgentStatusDto, AssignSlotRequest, AuditLogDto, CreateVehicleRequest, DailyOccupancyDto, HeartbeatRequest (+19 more)
 
-### Community 1 - "Fact"
-Cohesion: 0.06
-Nodes (21): CardDto, PayRequest, RecommendationDto, AuthRefreshTests, GateServiceTests, GoodCard, LotLocationTests, MultiLotAndPermitTests (+13 more)
+### Community 1 - "Task"
+Cohesion: 0.05
+Nodes (21): LotLocationTests, MultiLotAndPermitTests, LoginResponse, ApiException, StatusCode, User, MockRealtimeService, LoginViewModel (+13 more)
 
-### Community 2 - "numpy"
-Cohesion: 0.06
-Nodes (15): parse_source(), is_image_file(), _is_windows(), open_webcam(), BackendClient, build_plate_event(), _error_message(), utc_now_iso() (+7 more)
+### Community 2 - "BackendClient"
+Cohesion: 0.12
+Nodes (3): BaseCameraAgent, is_file_source(), mask_source()
 
-### Community 3 - "test_ocr_utils.py"
+### Community 3 - "MockApiClient"
 Cohesion: 0.04
-Nodes (17): _cuda_available(), ModelRegistry, BaseOcr, build_ocr(), EasyOcrEngine, load_char_classes(), NullOcr, OcrResult (+9 more)
+Nodes (57): AuditLog, PrivacyRequest, GateChanged, MockApiClient, DemoPayment, Now, TariffToday, AbandonedVehicle (+49 more)
 
 ### Community 4 - "AjanOfisi.jsx"
-Cohesion: 0.08
-Nodes (53): api, ApiError, emitServerStatus(), extractMessage(), parseBody(), request(), SERVER_STATUS_EVENT, VISION_URL (+45 more)
+Cohesion: 0.13
+Nodes (27): recognizePlate(), AjanOfisi, AgentScreen(), AjanOfisi(), bubbleText(), buildPersonas(), CHIEF, ChiefPanel() (+19 more)
 
-### Community 5 - "occupancy.py"
-Cohesion: 0.10
-Nodes (12): compute_slot_ratios(), evaluate_slots(), footprint(), iou(), load_layout(), Slot, SlotLayout, EvaluateTests (+4 more)
-
-### Community 6 - "Task"
+### Community 5 - "test_layouts.py"
 Cohesion: 0.06
-Nodes (10): DataRetentionWorker, ReservationExpiryWorker, SchemaGuard, AbandonedRow, Due, Entry, Overdue, AbandonedViewModel (+2 more)
+Nodes (19): OccupancyAgent, compute_slot_ratios(), draw_layout(), evaluate_slots(), footprint(), iou(), load_layout(), Slot (+11 more)
 
-### Community 7 - "List"
-Cohesion: 0.11
-Nodes (12): SessionStatus, Active, Completed, AbandonedSessionDto, AuditLogDto, LocateDto, LotSummaryDto, PaymentQuoteDto (+4 more)
+### Community 6 - "ShellViewModel"
+Cohesion: 0.03
+Nodes (49): Floor, ParkingLotSummary, AbandonedRow, Due, Entry, Overdue, AbandonedViewModel, ActionHint (+41 more)
+
+### Community 7 - "ParkingSession"
+Cohesion: 0.05
+Nodes (31): AdminController, Now, PaymentsController, PrivacyController, VehiclesController, OperatorController, ParkingController, PermitsController (+23 more)
 
 ### Community 8 - "react"
-Cohesion: 0.11
-Nodes (31): manualEntry(), resolveReview(), getPublicTariffs(), BlockOccupancy(), cellState(), groupByBlock(), naturalCode(), AnimatedNumber() (+23 more)
+Cohesion: 0.05
+Nodes (82): createPermit(), createTariff(), createUser(), deleteTariff(), deleteUser(), generateDemoData(), getAbandoned(), getAdminLots() (+74 more)
 
-### Community 9 - "DateTimeOffset"
-Cohesion: 0.09
-Nodes (29): GateChanged, DemoPayment, BarrierCommand, GateDecision, Allowed, Denied, PendingReview, GateEvent (+21 more)
+### Community 9 - "ReservationService.CreateAsync"
+Cohesion: 0.05
+Nodes (35): ReservationsController, SlotType, Disabled, Standard, CardDto, CreateReservationRequest, GateDecisionResponse, ManualPlateRequest (+27 more)
 
 ### Community 10 - "AppException.BadRequest"
-Cohesion: 0.10
-Nodes (16): PermitStatus, Approved, Pending, Rejected, Revoked, AdminCreatePermitRequest, CreatePermitRequest, CreateVehicleRequest (+8 more)
+Cohesion: 0.11
+Nodes (15): PermitStatus, Approved, Pending, Rejected, Revoked, AdminCreatePermitRequest, CreatePermitRequest, DisabledPermitDto (+7 more)
 
-### Community 11 - "Dashboard.jsx"
+### Community 11 - "CanliIzleme.jsx"
 Cohesion: 0.08
-Nodes (59): createTariff(), deleteTariff(), generateDemoData(), getAbandoned(), getAdminLots(), getOccupancyReport(), getPermits(), getRevenueReport() (+51 more)
+Nodes (53): assignSlot(), cashPayment(), checkPermit(), getActiveSessions(), getGateEvents(), getSlotDetail(), manualEntry(), manualExit() (+45 more)
 
-### Community 12 - "ParkingService"
-Cohesion: 0.05
-Nodes (38): AdminController, Now, PaymentsController, PrivacyController, SessionsController, VehiclesController, OperatorController, ParkingController (+30 more)
+### Community 12 - "IRealtimeNotifier"
+Cohesion: 0.11
+Nodes (8): GateEventBroadcastDto, SummaryDto, ViolationDto, ViolationResolvedDto, SlotUpdateResult, IRealtimeNotifier, NullRealtimeNotifier, RealtimeNotifier
 
-### Community 13 - "App.jsx"
-Cohesion: 0.10
-Nodes (41): createUser(), deleteUser(), getUsers(), updateUser(), setUnauthorizedHandler(), TOKEN_KEY, USER_KEY, App() (+33 more)
+### Community 13 - "KvkkAydinlatma.jsx"
+Cohesion: 0.43
+Nodes (5): api, createPrivacyRequest(), BasvuruFormu(), KvkkAydinlatma(), TYPES
 
 ### Community 14 - "SubscriptionService"
-Cohesion: 0.08
-Nodes (23): AdminSubscriptionsController, SubscriptionsController, SubscriptionPlan, Monthly, Yearly, SubscriptionStatus, Active, Cancelled (+15 more)
+Cohesion: 0.09
+Nodes (22): AdminSubscriptionsController, SubscriptionsController, SubscriptionPlan, Monthly, Yearly, SubscriptionStatus, Active, Cancelled (+14 more)
 
 ### Community 15 - "PlateVoter"
-Cohesion: 0.08
-Nodes (14): _banner(), GateAgent, PlateVoter, Reading, VoteResult, PlateResult, levenshtein(), FakeRecognizer (+6 more)
+Cohesion: 0.10
+Nodes (10): _banner(), GateAgent, PlateVoter, Reading, VoteResult, VideoLoopTests, VideoLoopTests, GateSwitchTests (+2 more)
 
 ### Community 16 - "db"
 Cohesion: 0.04
 Nodes (47): build, container_name, depends_on, environment, ports, profiles, condition, container_name (+39 more)
 
 ### Community 17 - "AgentManager"
-Cohesion: 0.07
-Nodes (7): BaseCameraAgent, is_file_source(), mask_source(), AgentManager, load_camera_config(), ManagerTests, DemoConfigTests
+Cohesion: 0.02
+Nodes (88): AdminUserDto, AgentHeartbeat, AgentStatusDto, AssignSlotRequest, AuditLogDto, CardDto, CreatePrivacyRequest, CreateReservationRequest (+80 more)
 
 ### Community 18 - "DateTime"
 Cohesion: 0.15
-Nodes (11): ReservationsController, SlotType, Disabled, Standard, CreateReservationRequest, ReservationDto, ReservationQuoteDto, ReservationQuoteRequest (+3 more)
+Nodes (22): ACTIVE_RES, hasLocation(), YolTarifi(), capitalize(), CurrentPosition, DEMO_STARTS, DemoStart, fetchRoute() (+14 more)
 
-### Community 19 - "Settings"
-Cohesion: 0.20
-Nodes (4): _read_env_file(), Settings, _to_bool(), SettingsTests
+### Community 19 - "pathlib"
+Cohesion: 0.03
+Nodes (29): run_end_to_end(), get_settings(), _cuda_available(), ModelRegistry, BaseOcr, build_ocr(), EasyOcrEngine, load_char_classes() (+21 more)
 
 ### Community 20 - "main.py"
-Cohesion: 0.06
-Nodes (26): _agent_or_404(), agent_snapshot(), agent_stream(), assign_agent(), config_layouts(), config_slots(), health(), http_error_handler() (+18 more)
+Cohesion: 0.08
+Nodes (20): _agent_or_404(), agent_snapshot(), agent_stream(), assign_agent(), config_layouts(), config_slots(), health(), http_error_handler() (+12 more)
 
-### Community 21 - "AppException.BadRequest"
+### Community 21 - "UsersViewModel"
 Cohesion: 0.06
-Nodes (19): AuthController, RefreshSessionRequest, UserRole, Admin, Driver, Operator, AdminUserDto, CreateUserRequest (+11 more)
+Nodes (32): AdminUser, CreateUser, PrivacyRequestStatus, Open, Rejected, Resolved, UpdateUser, UserRole (+24 more)
 
-### Community 22 - "OccupancyAgent"
-Cohesion: 0.12
-Nodes (5): OccupancyAgent, SlotObservation, SlotSmoother, ApiTests, SmootherTests
+### Community 22 - "test_agents.py"
+Cohesion: 0.07
+Nodes (14): parse_source(), BackendClient, build_plate_event(), _error_message(), utc_now_iso(), PlateResult, MockBackend, FakeRecognizer (+6 more)
 
 ### Community 23 - "ColorVehicleDetector"
-Cohesion: 0.06
-Nodes (36): draw_car_top(), _polys(), render_background(), render_sample(), format_display(), DisplayTests, assign_cars(), _barrier_cabinet() (+28 more)
+Cohesion: 0.08
+Nodes (30): decode_image(), assign_cars(), _barrier_cabinet(), build_schedule(), car_sprite(), draw_barrier(), draw_car_front(), draw_sprite() (+22 more)
 
 ### Community 24 - "Plaka okuma hatti (detect, crop, OCR, preprocess variants, TR fix)"
 Cohesion: 0.07
-Nodes (33): B1 requirement: daytime plate accuracy >= 90%, bolme.py (70/20/10 split), colab_egitim.ipynb (Colab/Kaggle T4 training), degerlendir.py (evaluation, B1 daytime >= 90%), egit_doluluk.py (optional vehicle/occupancy model), egit_karakter_okuyucu.py (char reader training), egit_plaka_tespit.py (plate detector training), indir_veri.py (Roboflow dataset download) (+25 more)
+Nodes (32): B1 requirement: daytime plate accuracy >= 90%, bolme.py (70/20/10 split), colab_egitim.ipynb (Colab/Kaggle T4 training), degerlendir.py (evaluation, B1 daytime >= 90%), egit_doluluk.py (optional vehicle/occupancy model), egit_karakter_okuyucu.py (char reader training), egit_plaka_tespit.py (plate detector training), indir_veri.py (Roboflow dataset download) (+24 more)
 
 ### Community 25 - "OtoparkSistemi.Api.Services"
-Cohesion: 0.18
-Nodes (6): OtoparkSistemi.Api.Dtos, OtoparkSistemi.Api.Domain, OtoparkSistemi.Api.Data, OtoparkSistemi.Tests, OtoparkSistemi.Api.BackgroundServices, OtoparkSistemi.Api.Services
+Cohesion: 0.19
+Nodes (5): OtoparkSistemi.Api.Domain, OtoparkSistemi.Api.Data, OtoparkSistemi.Tests, OtoparkSistemi.Api.BackgroundServices, OtoparkSistemi.Api.Services
 
 ### Community 26 - "server.rs"
-Cohesion: 0.07
-Nodes (20): KEYRING_LOCK, secure_clear_token(), secure_get_token(), secure_set_token(), STORE_ERROR, with_entry(), check_server_health(), get_server_config() (+12 more)
+Cohesion: 0.13
+Nodes (30): applySubscription(), getMySubscriptions(), getSubscriptionPlans(), getSubscriptionReport(), getSubscriptions(), updateSubscription(), withdrawSubscription(), Abonelikler (+22 more)
 
 ### Community 27 - "CancellationToken"
-Cohesion: 0.07
-Nodes (11): AuditLog, MockApiClient, Now, TariffToday, MockRealtimeService, ParkingSession, Payment, MapAndRecentTests (+3 more)
-
-### Community 28 - "LayoutRegistry"
 Cohesion: 0.09
-Nodes (11): LayoutEntry, LayoutNotFound, LayoutRegistry, _lot_from_id(), ascii_text(), AgentAssignTests, _detect(), KrokiToolTests (+3 more)
+Nodes (22): compilerOptions, allowJs, checkJs, isolatedModules, jsx, lib, module, moduleDetection (+14 more)
 
-### Community 29 - "ApiClient"
-Cohesion: 0.06
-Nodes (21): Windows masaüstü uygulaması, LoginResponse, ApiException, StatusCode, IAccessTokenStore, IApiClient, User, IRealtimeService (+13 more)
+### Community 28 - "PrivacyRequest"
+Cohesion: 0.08
+Nodes (14): LayoutEntry, LayoutNotFound, LayoutRegistry, _lot_from_id(), ascii_text(), draw_car_top(), _polys(), render_background() (+6 more)
+
+### Community 29 - "OtoparkSistemi.Desktop.Core.Api"
+Cohesion: 0.11
+Nodes (3): OtoparkSistemi.Desktop.Core.Api, OtoparkSistemi.Desktop.Core.ViewModels, OtoparkSistemi.Desktop.Tests
 
 ### Community 30 - "ParkingMap3D.jsx"
-Cohesion: 0.14
-Nodes (27): carIdentity(), CITIES_COMMON, GROUPS, hashSeed(), loadFleet(), MODEL_WEIGHTS, PAINT_TOTAL, PAINTS (+19 more)
+Cohesion: 0.22
+Nodes (19): hashSeed(), loadFleet(), plateTexture(), buildCars(), buildSlots(), buildStatic(), canvasTexture(), disposeGroup() (+11 more)
 
-### Community 31 - "TariffViewModel"
-Cohesion: 0.09
-Nodes (15): SaveTariff, Tariff, TariffConfiguration, TariffPricing, TariffDraft, Id, TariffHistoryRow, TariffViewModel (+7 more)
+### Community 31 - "bridge.ts"
+Cohesion: 0.06
+Nodes (31): AlertSoundType, AppTarget, DesktopAdapterModule, DesktopPlatformAdapter, NotifyLevel, NotifyMessage, ServerConfig, ServerConfigInput (+23 more)
 
 ### Community 32 - "ParkingModels.cs"
-Cohesion: 0.08
-Nodes (19): Floor, MapDecoration, ParkingLayout, ParkingLot, ParkingLotSummary, ParkingSpot, SlotType, Disabled (+11 more)
+Cohesion: 0.09
+Nodes (8): AgentManager, load_camera_config(), _read_env_file(), Settings, _to_bool(), ManagerTests, SettingsTests, DemoConfigTests
 
-### Community 33 - "SharedWebcamReader"
-Cohesion: 0.08
-Nodes (5): SharedWebcam, SharedWebcamReader, FakeCap, SharedWebcamTests, wait_for()
+### Community 33 - "test_shared_camera.py"
+Cohesion: 0.05
+Nodes (13): is_image_file(), _is_windows(), open_webcam(), SharedWebcam, SharedWebcamReader, StillImageCapture, FakeCap, SharedWebcamTests (+5 more)
 
 ### Community 34 - "API contract (single source of truth)"
 Cohesion: 0.10
 Nodes (24): AgentStatusStore, DataRetentionWorker (KVKK, hourly), DemoDataService (POST /api/admin/demo-data), ReportService, ReservationService, Project agents / module distribution, AgentManager + Vision API (start/stop, heartbeat, /recognize), GateAgent (Entry/Exit plate recognition, multi-frame voting) (+16 more)
 
-### Community 35 - "client.js"
-Cohesion: 0.08
-Nodes (25): AuditLog, Action, CreatedAt, Details, Id, IpAddress, UserEmail, PrivacyRequest (+17 more)
-
-### Community 36 - "motion.js"
+### Community 35 - "DisabledPermit"
 Cohesion: 0.05
-Nodes (60): evKey(), GateRow(), isToday(), RecentGateEvents(), BrandLogo(), Layout(), LIVE_STATUS, LiveFlash() (+52 more)
+Nodes (39): AuditLog, Action, CreatedAt, Details, Id, IpAddress, UserEmail, DisabledPermit (+31 more)
+
+### Community 36 - "App.jsx"
+Cohesion: 0.04
+Nodes (76): react-dom@^19.1.0, setUnauthorizedHandler(), USER_KEY, AktifAraclar, App(), Dashboard, DenetimKayitlari, DesktopHome() (+68 more)
 
 ### Community 37 - "system_windows_controls"
-Cohesion: 0.10
-Nodes (7): OtoparkSistemi.Desktop.Controls, OtoparkSistemi.Desktop.Views, Card, LotStructureView, MapView, RecentView, TariffView
+Cohesion: 0.07
+Nodes (41): ErrorBoundary, ErrorFallback(), VARIANTS, CarLoader(), SPOKES, Wheel(), ViewModeToggle(), CarShape() (+33 more)
 
-### Community 38 - "App.xaml.cs"
-Cohesion: 0.21
-Nodes (7): AssignSlotRequest, SlotDetailDto, AppException, StatusCode, SlotAssignmentService, UtcNow, SlotAssignmentTests
+### Community 38 - "with"
+Cohesion: 0.05
+Nodes (43): env, runs-on, steps, strategy, concurrency, group, needs, permissions (+35 more)
 
 ### Community 39 - "List"
-Cohesion: 0.19
-Nodes (11): DbSeeder, LotLayouts, Zone, Code, Floor, Id, Lot, LotId (+3 more)
+Cohesion: 0.09
+Nodes (29): DbSeeder, LotLayouts, ParkingLot, Address, Code, CreatedAt, DecorJson, Description (+21 more)
 
 ### Community 40 - "convert-polycars.mjs"
 Cohesion: 0.07
-Nodes (16): child, env, frontend, CARS, decodePng(), findPalette(), flatten(), here (+8 more)
+Nodes (18): child, env, frontend, CARS, decodePng(), findPalette(), flatten(), here (+10 more)
 
 ### Community 41 - "introScene.js"
-Cohesion: 0.16
-Nodes (23): clamp01(), createIntroScene(), loop(), placeCamera(), update(), easeInOut(), HERO_MODEL, HERO_PLATE (+15 more)
+Cohesion: 0.28
+Nodes (14): clamp01(), createIntroScene(), loop(), placeCamera(), update(), easeInOut(), HERO_MODEL, seg() (+6 more)
 
-### Community 42 - "react"
-Cohesion: 0.10
-Nodes (22): ErrorBoundary, ErrorFallback(), VARIANTS, ViewModeToggle(), CarShape(), clamp(), Decor(), fallbackDecor() (+14 more)
-
-### Community 43 - "UserControl"
+### Community 42 - "UserControl"
 Cohesion: 0.05
 Nodes (42): ActivateCommand, DataContext.InspectCommand, Detail.EntryTime.LocalDateTime, Detail.Plate, Floors, IsFlashing, IsOverdue, OverdueInfo (+34 more)
 
+### Community 43 - "UserControl"
+Cohesion: 0.08
+Nodes (31): API_URL, ApiError, CONNECTION_RESTORED_EVENT, ConnectionRestoredDetail, emitServerStatus(), ErrorBody, extractMessage(), getToken() (+23 more)
+
 ### Community 44 - "AggregateReport"
-Cohesion: 0.07
-Nodes (20): AggregateReport, DailyPlot, From, HourlyPlot, IsMock, Methods, Occupancy, PeriodLabel (+12 more)
+Cohesion: 0.21
+Nodes (17): APPLIERS, applyGateEvent(), applyPermitsChanged(), applyReviewQueueChanged(), applySlotsUpdated(), applySummaryUpdated(), applyViolationDetected(), applyViolationResolved() (+9 more)
 
 ### Community 45 - "AppDbContext"
 Cohesion: 0.09
-Nodes (18): AppDbContext, AuditLogs, DisabledPermits, GateEvents, ParkingLots, ParkingSessions, ParkingSlots, Payments (+10 more)
+Nodes (20): SessionsController, AppDbContext, AuditLogs, DisabledPermits, GateEvents, ParkingLots, ParkingSessions, ParkingSlots (+12 more)
 
 ### Community 46 - "GateEvent"
-Cohesion: 0.09
-Nodes (22): GateEvent, CameraId, CapturedAt, Confidence, CreatedAt, Decision, Fee, FormatValid (+14 more)
+Cohesion: 0.06
+Nodes (32): GateEvent, CameraId, CapturedAt, Confidence, CreatedAt, Decision, Fee, FormatValid (+24 more)
 
-### Community 47 - "ActionResult"
-Cohesion: 0.13
-Nodes (14): GateDecision, Allowed, Denied, PendingReview, GateType, Entry, Exit, GateDecisionResponse (+6 more)
+### Community 47 - "SignalRRealtimeService.WatchAsync"
+Cohesion: 0.16
+Nodes (13): AbandonedNotified, AgentsChanged, ParkingUpdate, RealtimeConnectionChanged, RealtimeState, Connected, Connecting, Disconnected (+5 more)
 
-### Community 48 - "IReadOnlyList"
-Cohesion: 0.10
-Nodes (12): AbandonedSettings, ApiClient, ErrorResponse, TariffSettings, AbandonedVehicle, CameraAgent, ParkingSummary, ParkingViolation (+4 more)
+### Community 48 - "with"
+Cohesion: 0.07
+Nodes (38): runs-on, steps, run, name, runs-on, steps, runs-on, steps (+30 more)
 
 ### Community 49 - "FullDemoScenario"
-Cohesion: 0.05
-Nodes (17): candidates(), _convert(), correct(), is_valid(), iter_all_city_codes(), PlateCorrection, split_plate(), CorrectionTests (+9 more)
-
-### Community 50 - "ParkingView.jsx"
 Cohesion: 0.10
-Nodes (20): ParkingSession, EntryTime, ExitTime, Fee, Id, IsDisabledPermit, IsManualEntry, IsPaid (+12 more)
+Nodes (7): FullDemoScenario, garble(), Http, LotState, now_iso(), random_plate(), Simulator
 
-### Community 51 - "Tariff"
-Cohesion: 0.07
-Nodes (17): Tariff, Id, IsActive, MaxMinutes, MinMinutes, Name, Price, FeeCalculator (+9 more)
+### Community 50 - "operator.rs"
+Cohesion: 0.08
+Nodes (24): ParkingSession, EntryTime, ExitTime, Fee, Id, IsDisabledPermit, IsManualEntry, IsPaid (+16 more)
+
+### Community 51 - "MockPaymentProvider.ChargeAsync"
+Cohesion: 0.23
+Nodes (8): CardInfo, IPaymentProvider, Name, MockPaymentProvider, Name, PaymentChargeRequest, PaymentProviderResult, MockPaymentProviderTests
 
 ### Community 52 - "UsersViewModel"
-Cohesion: 0.09
-Nodes (21): AdminUser, CreateUser, UpdateUser, UserRole, Admin, Driver, Operator, Account (+13 more)
+Cohesion: 0.23
+Nodes (4): SlotDetailDto, SlotAssignmentService, UtcNow, SlotAssignmentTests
 
-### Community 53 - "ortak.py"
-Cohesion: 0.16
-Nodes (12): main(), make_single_class(), main(), write_classes(), _has_test(), main(), copy_to_vision(), find_split_dir() (+4 more)
+### Community 53 - "sys"
+Cohesion: 0.06
+Nodes (38): collect(), label_for(), main(), split_items(), char_accuracy(), main(), print_summary(), read_label_csv() (+30 more)
 
 ### Community 54 - "bridge.js"
-Cohesion: 0.09
-Nodes (26): APP_TARGET, desktopModules, emitConfigChange(), envConfig(), getServerConfig(), initPlatform(), LEVEL_TO_TOAST, normalizeConfig() (+18 more)
+Cohesion: 0.10
+Nodes (21): PrivacyRequest, CreatedAt, Email, FullName, Id, Message, Note, Plate (+13 more)
 
-### Community 55 - "Payment"
-Cohesion: 0.11
-Nodes (18): Payment, Amount, CardLast4, CreatedAt, CreatedBy, Id, Message, Method (+10 more)
+### Community 55 - "barrier.rs"
+Cohesion: 0.10
+Nodes (21): Payment, Amount, CardLast4, CreatedAt, CreatedBy, Id, Message, Method (+13 more)
 
-### Community 56 - "NasilCalisir.jsx"
+### Community 56 - "ObservableObject"
 Cohesion: 0.11
 Nodes (18): PlateReview, CameraId, Confidence, CorrectedPlate, CreatedAt, Gate, GateEvent, GateEventId (+10 more)
 
-### Community 57 - "DashboardViewModel"
+### Community 57 - "NasilCalisir.jsx"
 Cohesion: 0.08
 Nodes (25): Reservation, Amount, CreatedAt, EndTime, Id, PaidAt, Plate, Slot (+17 more)
 
@@ -453,29 +484,25 @@ Nodes (31): OccupancySnapshot, Disabled, Free, FreeForPermitHolders, Lot, Occupa
 Cohesion: 0.12
 Nodes (15): net10.0, Microsoft.EntityFrameworkCore.Sqlite (10.0.0), net10.0, Microsoft.EntityFrameworkCore.Sqlite (10.0.0), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk (+7 more)
 
-### Community 60 - "RelayCommand"
+### Community 60 - "ShellViewModel"
+Cohesion: 0.14
+Nodes (13): User, CreatedAt, Email, FullName, Id, IsActive, KvkkAccepted, KvkkAcceptedAt (+5 more)
+
+### Community 61 - "CameraViewModel"
+Cohesion: 0.15
+Nodes (12): components, $defs, operations, paths, webhooks, Assert, Check, DeepLoose (+4 more)
+
+### Community 63 - "receipt.rs"
 Cohesion: 0.11
-Nodes (7): PlateReadEvent, ManualViewModel, CanUsePos, OperatorTool, SessionToken, QueueViewModel, UseMock
-
-### Community 61 - "ShellViewModel"
-Cohesion: 0.04
-Nodes (43): INavigationService, CurrentViewModel, NavigationService, CurrentViewModel, BarrierPanelViewModel, CanOpenManually, Entry, Exit (+35 more)
-
-### Community 62 - "TokenService.cs"
-Cohesion: 0.17
-Nodes (6): ClaimsPrincipalExtensions, JwtOptions, Audience, ExpiresMinutes, Issuer, Key
-
-### Community 63 - "TariffViewModel"
-Cohesion: 0.18
-Nodes (12): AgentInfo, CamelModel, ErrorResponse, HealthResponse, LayoutSummary, ModelsHealth, OccupancyAnalyzeResponse, OccupancyPayload (+4 more)
+Nodes (5): ColorVehicleDetector, VehicleDetection, FakeVehicles, DemoContentTests, _load_demo_uret()
 
 ### Community 64 - "Acik ve koyu tema eksiksiz destegi"
-Cohesion: 0.12
-Nodes (12): Komuta yuzeyleri (--ap-chrome-*, --ap-accent-on-dark), CSS hareket token'lari (--ap-dur-1/2/3, --ap-ease), cssToken() / THEME_EVENT / useTheme() JS boyama, Mevcut paylasilan bilesenler (StatCard, PageHeader, EmptyState, Loading, ErrorAlert, Modal, MeterBar, PlateBadge), theme/tokens.css anlamsal token'lar (--ap-*), Stil katman sirasi (Bootstrap > tokens.css > styles.css > admin.css), src/components/loader/CarLoader.css, frontend index.html uygulama kabugu (+4 more)
+Cohesion: 0.13
+Nodes (11): Komuta yuzeyleri (--ap-chrome-*, --ap-accent-on-dark), CSS hareket token'lari (--ap-dur-1/2/3, --ap-ease), cssToken() / THEME_EVENT / useTheme() JS boyama, Mevcut paylasilan bilesenler (StatCard, PageHeader, EmptyState, Loading, ErrorAlert, Modal, MeterBar, PlateBadge), theme/tokens.css anlamsal token'lar (--ap-*), Stil katman sirasi (Bootstrap > tokens.css > styles.css > admin.css), src/components/loader/CarLoader.css, frontend index.html uygulama kabugu (+3 more)
 
 ### Community 65 - "react"
-Cohesion: 0.13
-Nodes (18): 1. Veri, canlı akış ve 3D mantığına dokunma, 2. Animasyonlar: tek kaynak `src/utils/motion.js`, 3. Açık ve koyu tema eksiksiz desteklenir, graphify, OtoparkSistemi çalışma kuralları, UI modernizasyonu — frontend kuralları, canUseWebGL(), HeroStage() (+10 more)
+Cohesion: 0.17
+Nodes (15): canUseWebGL(), HeroStage(), saveData(), sceneColors(), STEPS, applyTheme(), cssToken(), currentTheme() (+7 more)
 
 ### Community 66 - "Dtos.cs"
 Cohesion: 0.21
@@ -486,20 +513,16 @@ Cohesion: 0.11
 Nodes (17): cameras, cooldownSeconds, detector, enabled, fps, fullReportSeconds, gate, id (+9 more)
 
 ### Community 68 - "ErrorHandlingMiddleware"
-Cohesion: 0.15
-Nodes (4): ErrorResponse, ErrorHandlingMiddleware, VisionApiKeyAttribute, VisionApiKeyFilter
+Cohesion: 0.21
+Nodes (3): ErrorResponse, ErrorHandlingMiddleware, VisionApiKeyFilter
 
 ### Community 69 - "ApiClient"
-Cohesion: 0.33
-Nodes (5): src/api/*.js cagrilari, ParkingMap3D / introScene / carFleet 3D sahne, useParkingHub / useParkingLive hooks, api/client.js fetch sarmalayici (JWT, 401 -> cikis), AuthContext / ProtectedRoute (rol bazli)
+Cohesion: 0.22
+Nodes (10): src/api/*.js cagrilari, ParkingMap3D / introScene / carFleet 3D sahne, useParkingHub / useParkingLive hooks, api/client.js fetch sarmalayici (JWT, 401 -> cikis), AuthContext / ProtectedRoute (rol bazli), LotContext (secili otopark, akillipark_lot), Coklu otopark ve engelli park yerleri (sozlesme bolum 11, UC-14/15/16), ParkingMap SVG kroki (cok otopark/kat, zoom) (+2 more)
 
 ### Community 70 - "ReadingOutcome"
-Cohesion: 0.05
-Nodes (50): dependencies, bootstrap@^5.3.6, bootstrap-icons@^1.13.1, chart.js@^4.4.9, @fontsource-variable/inter@^5.3.0, @fontsource-variable/jetbrains-mono@^5.3.0, gsap@^3.13.0, @gsap/react@^2.1.2 (+42 more)
-
-### Community 71 - "UserControl"
-Cohesion: 0.06
-Nodes (30): Account.Email, Account.FullName, CanEditStatus, FormTitle, FullName, IsNew, IsSelf, LoginLabel (+22 more)
+Cohesion: 0.07
+Nodes (27): dependencies, bootstrap@^5.3.6, bootstrap-icons@^1.13.1, chart.js@^4.4.9, @fontsource-variable/inter@^5.3.0, @fontsource-variable/jetbrains-mono@^5.3.0, gsap@^3.13.0, @gsap/react@^2.1.2 (+19 more)
 
 ### Community 72 - "karakter_okuma"
 Cohesion: 0.12
@@ -510,68 +533,56 @@ Cohesion: 0.12
 Nodes (16): cameras, cooldownSeconds, enabled, fps, fullReportSeconds, gate, id, lotCode (+8 more)
 
 ### Community 74 - "UserControl"
-Cohesion: 0.30
-Nodes (3): SessionLoginRequest, OtoparkSistemi.Api.Middleware, OtoparkSistemi.Api.Controllers
+Cohesion: 0.06
+Nodes (30): Account.Email, Account.FullName, CanEditStatus, FormTitle, FullName, IsNew, IsSelf, LoginLabel (+22 more)
 
-### Community 75 - "User"
-Cohesion: 0.11
-Nodes (16): User, CreatedAt, Email, FullName, Id, IsActive, KvkkAccepted, KvkkAcceptedAt (+8 more)
-
-### Community 76 - "OtoparkSistemi.Desktop.Core.Api"
-Cohesion: 0.08
-Nodes (4): Money, OtoparkSistemi.Desktop.Core.Api, OtoparkSistemi.Desktop.Core.ViewModels, OtoparkSistemi.Desktop.Tests
-
-### Community 77 - "Otopark Sistemi masaüstü uygulaması"
-Cohesion: 0.08
-Nodes (25): ParkingSlot, Code, Confidence, Id, IsActive, IsOccupied, MapH, MapW (+17 more)
-
-### Community 78 - "UserControl"
+### Community 75 - "UserControl"
 Cohesion: 0.06
 Nodes (34): Barriers, Cameras, CanOpenManually, Confidence, DataError, Direction, Feedback, HasError (+26 more)
+
+### Community 77 - "ParkingSlot"
+Cohesion: 0.07
+Nodes (30): ParkingSlot, Code, Confidence, Id, IsActive, IsOccupied, MapH, MapW (+22 more)
+
+### Community 78 - "assemble_characters"
+Cohesion: 0.09
+Nodes (10): assemble_characters(), choose_best(), group_lines(), OcrResult, preprocess_variants(), score_candidate(), AssembleTests, char_det() (+2 more)
 
 ### Community 79 - "SharkPark - Goruntu Isleme Destekli Akilli Otopark Sistemi"
 Cohesion: 0.18
 Nodes (14): Training agent (Roboflow, YOLOv8, ONNX, B1), Sayfa -> use-case eslemesi (UC-01..UC-17), Vite proxy (/api, /hubs, /vision), SharkPark Web Arayuzu (frontend README), docs/AJANLAR.md (modul/ekip dagilimi), docs/API_SOZLESMESI.md (tek dogru kaynak), backend (ASP.NET Core 10, EF Core, SignalR, JWT), Veritabani: SQLite varsayilan / PostgreSQL 17 (+6 more)
 
 ### Community 80 - "Demo / Simulasyon Test Rehberi"
-Cohesion: 0.14
-Nodes (18): DbSeeder.cs (GAZI cep kodlari A01-C08), Demo kameralari (6_demo_baslat.bat, cameras.demo.yaml, CAMERAS_FILE), tools/demo_uret.py demo icerik uretici, Engelli cep ihlali tespiti (A02, 06 ENG 061), Uctan uca demo senaryosu (simulator.py --scenario full-demo, 26 kontrol), Demo / Simulasyon Test Rehberi, Kamera Testi plaka tanima testi (fotograf yukleme), Plakayla giris-cikis LPR zinciri (POST /api/vision/plate-events) (+10 more)
-
-### Community 81 - "AracimNerede.jsx"
 Cohesion: 0.16
-Nodes (20): API_URL, getToken(), getLotLayout(), getRecommendation(), getSlots(), getSummary(), getZones(), locateVehicle() (+12 more)
+Nodes (15): DbSeeder.cs (GAZI cep kodlari A01-C08), Demo kameralari (6_demo_baslat.bat, cameras.demo.yaml, CAMERAS_FILE), tools/demo_uret.py demo icerik uretici, Engelli cep ihlali tespiti (A02, 06 ENG 061), Uctan uca demo senaryosu (simulator.py --scenario full-demo, 26 kontrol), Demo / Simulasyon Test Rehberi, Kamera Testi plaka tanima testi (fotograf yukleme), Plakayla giris-cikis LPR zinciri (POST /api/vision/plate-events) (+7 more)
 
 ### Community 82 - "postgres"
 Cohesion: 0.14
 Nodes (13): POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER, container_name, environment, image, ports, restart (+5 more)
 
-### Community 83 - "ReportsViewModel"
-Cohesion: 0.15
-Nodes (13): DisabledPermit, CreatedAt, DocumentNo, HolderName, Id, Note, Plate, ReviewedAt (+5 more)
-
-### Community 84 - "UserControl"
+### Community 83 - "UserControl"
 Cohesion: 0.06
 Nodes (32): ActiveRules, AddCommand, CalculateCommand, CanSchedule, Cap, EffectiveDate, EffectiveFrom, EffectiveHint (+24 more)
 
-### Community 85 - "Toast.jsx"
-Cohesion: 0.14
-Nodes (13): getLots(), ICONS, ToastContext, ToastItem(), ToastProvider(), DEFAULT_LOT, LOT_STORAGE_KEY, LotContext (+5 more)
+### Community 84 - "UserControl"
+Cohesion: 0.07
+Nodes (55): getBackendAgents(), overrideSlot(), resolveReview(), getLotLayout(), getLots(), getPublicTariffs(), getRecommendation(), getSlots() (+47 more)
 
-### Community 86 - "Dashboard.jsx"
-Cohesion: 0.15
+### Community 85 - "operator.rs"
+Cohesion: 0.09
+Nodes (5): handle_window_event(), OperatorState, play_alert_sound(), start_audio_worker(), Tone
+
+### Community 86 - "Program.cs"
+Cohesion: 0.14
 Nodes (3): SchemaInfo, ParkingHub, OtoparkSistemi.Api.Hubs
 
-### Community 87 - "prefersReducedMotion"
-Cohesion: 0.24
-Nodes (9): cardColor(), PanelBody(), RingMenu(), prefersReducedMotion(), query(), hasScrollableAncestor(), initSmoothScroll(), maxScroll() (+1 more)
-
-### Community 88 - "UserControl"
-Cohesion: 0.08
-Nodes (25): Amount, From, GotReport, IsCustom, LoadCommand, Options, PeakNote, Percent (+17 more)
+### Community 87 - "MjpegStreamService"
+Cohesion: 0.09
+Nodes (24): AnimatedNumber(), HomeHero(), LiveLotCard(), OccupancyRing(), LIVE_STATUS, meterTone(), Reveal(), DRAWER_OFFSET (+16 more)
 
 ### Community 89 - "UserControl"
 Cohesion: 0.07
-Nodes (24): Tag, Value, Root, UserControl, Detail, Title, StatTile, Detail (+16 more)
+Nodes (27): IsRaised, TimingLabel, UserControl, StateLabel, Title, BarrierSimulatorControl, Card, SidebarItem (+19 more)
 
 ### Community 90 - "Database schema (EF Core Entities.cs, EnsureCreated)"
 Cohesion: 0.17
@@ -581,69 +592,53 @@ Nodes (11): AppDbContext (UTC converters), DbSeeder + LotLayouts.Row (map genera
 Cohesion: 0.20
 Nodes (10): GateService (entry/exit decision), ParkingHub (SignalR /hubs/parking, operators group), ParkingService (occupancy/recommendation/locate), PermitService (+ PermitRules), Disabled-slot violation detection, DisabledPermit, MapDecor (road, entry, exit, building, elevator, label), Multi-lot and disabled parking (v2, section 11) (+2 more)
 
-### Community 92 - "TimeSpan"
-Cohesion: 0.12
-Nodes (7): AuditLogViewModel, AuditRow, BarrierTests, ManualClock, ManualTimer, DueTime, ScriptedRealtime
-
 ### Community 93 - "http"
 Cohesion: 0.18
 Nodes (10): ASPNETCORE_ENVIRONMENT, applicationUrl, commandName, dotnetRunMessages, environmentVariables, launchBrowser, launchUrl, profiles (+2 more)
 
-### Community 94 - "UserControl"
-Cohesion: 0.08
-Nodes (18): Abandoned, Alerts, Alerts.Count, ChartDate, ChartNote, DataContext.OpenAlertCommand, FreeSpots, Occupancy (+10 more)
+### Community 94 - "server.rs"
+Cohesion: 0.12
+Nodes (12): check_server_health(), health_requires_the_service_response_instead_of_any_http_success(), mock_service(), read(), read_health(), server_url(), server_urls_accept_lan_and_reject_credentials_and_non_http(), ServerConfig (+4 more)
 
-### Community 95 - "UserControl"
-Cohesion: 0.08
-Nodes (25): ApproveCommand, PlateImage, CreatedAt.LocalDateTime, Items, Items.Count, NewItemsNotice, PlateRead, RejectCommand (+17 more)
+### Community 95 - "CancellationToken"
+Cohesion: 0.06
+Nodes (12): AbandonedSettings, ApiClient, ErrorResponse, TariffSettings, IApiClient, ParkingViolation, Payment, PaymentStatus (+4 more)
 
-### Community 96 - "UserControl"
-Cohesion: 0.07
-Nodes (26): Floor, LotName, MapH, MapW, MapX, MapY, Types, Zone (+18 more)
+### Community 96 - "tr_plate.py"
+Cohesion: 0.06
+Nodes (15): candidates(), _convert(), correct(), format_display(), is_valid(), iter_all_city_codes(), levenshtein(), normalize() (+7 more)
 
 ### Community 97 - "UserControl"
 Cohesion: 0.08
-Nodes (25): ActiveSession, AssignCommand, CanUsePos, CashCommand, EnterCommand, ExitCommand, FindCommand, PosCommand (+17 more)
+Nodes (25): Amount, From, GotReport, IsCustom, LoadCommand, Options, PeakNote, Percent (+17 more)
 
 ### Community 98 - "UserControl"
-Cohesion: 0.12
-Nodes (14): ExportFile, ExportStatus, UserControl, Action, Actor, At, Date, Details (+6 more)
+Cohesion: 0.08
+Nodes (18): Abandoned, Alerts, Alerts.Count, ChartDate, ChartNote, DataContext.OpenAlertCommand, FreeSpots, Occupancy (+10 more)
 
-### Community 99 - "SignalRRealtimeService.WatchAsync"
-Cohesion: 0.16
-Nodes (14): AbandonedNotified, AgentsChanged, ParkingUpdate, RealtimeConnectionChanged, RealtimeState, Connected, Connecting, Disconnected (+6 more)
+### Community 100 - "format.ts"
+Cohesion: 0.04
+Nodes (81): addVehicle(), applyPermit(), cancelReservation(), createReservation(), deleteVehicle(), getMyPermits(), getMyReservations(), getMySessions() (+73 more)
 
-### Community 100 - "PlateBadge"
-Cohesion: 0.06
-Nodes (64): assignSlot(), checkPermit(), getSlotDetail(), unassignSlot(), getPaymentQuote(), pay(), applySubscription(), getMySubscriptions() (+56 more)
+### Community 102 - "UserControl"
+Cohesion: 0.08
+Nodes (25): ApproveCommand, PlateImage, CreatedAt.LocalDateTime, Items, Items.Count, NewItemsNotice, PlateRead, RejectCommand (+17 more)
 
-### Community 101 - "degerlendir.py"
-Cohesion: 0.20
-Nodes (10): char_accuracy(), main(), print_summary(), read_label_csv(), run_char_test(), run_detection_test(), run_end_to_end(), summarize() (+2 more)
+### Community 103 - "AggregateReport"
+Cohesion: 0.10
+Nodes (18): AggregateReport, DailyPlot, From, HourlyPlot, IsMock, Methods, Occupancy, PeriodLabel (+10 more)
 
-### Community 102 - "test_ocr_utils.py"
-Cohesion: 0.06
-Nodes (16): assemble_characters(), choose_best(), group_lines(), preprocess_variants(), score_candidate(), decode_yolov8_output(), letterbox(), nms() (+8 more)
+### Community 104 - "auth.ts"
+Cohesion: 0.25
+Nodes (4): RegisterInput, LoginResponse, RegisterRequest, UserDto
 
-### Community 103 - "DashboardViewModel"
-Cohesion: 0.15
-Nodes (10): DashboardAlert, DashboardDestination, Abandoned, Map, Queue, DashboardHour, DashboardViewModel, DashboardTests (+2 more)
+### Community 105 - "ErrorAlert"
+Cohesion: 0.10
+Nodes (53): 4. Küçük bileşenler ve modüler CSS, BlockOccupancy(), cellState(), groupByBlock(), naturalCode(), DateRangeBar(), presetRange(), PRESETS (+45 more)
 
-### Community 104 - "AbandonedRow"
+### Community 106 - "Tanitim3D.jsx"
 Cohesion: 0.29
 Nodes (6): Backend xUnit tests (SQLite in-memory), FeeCalculator (pure fee calculation), IPaymentProvider (Mock / iyzico), MockPaymentProvider (iyzico sandbox imitation), PaymentService, POST /api/payments/pay (Mock iyzico sandbox)
-
-### Community 105 - "format.js"
-Cohesion: 0.06
-Nodes (84): 4. Küçük bileşenler ve modüler CSS, createPermit(), getAuditLogs(), getPrivacyRequests(), updatePermit(), updatePrivacyRequest(), addVehicle(), applyPermit() (+76 more)
-
-### Community 106 - "NasilCalisir.jsx"
-Cohesion: 0.29
-Nodes (11): Skeleton(), SkeletonCard(), SkeletonMap(), SkeletonTable(), SkeletonText(), Status(), NasilCalisir(), Tanitim3D (+3 more)
-
-### Community 107 - "UserControl"
-Cohesion: 0.10
-Nodes (15): ActiveTool, ConnectionLabel, ConnectionState, DismissNoticeCommand, OperatorNotice, Pages, SelectedPage, SelectedPage.Label (+7 more)
 
 ### Community 108 - "Orange Rounded-Square Parking 'P' Badge"
 Cohesion: 0.40
@@ -653,153 +648,265 @@ Nodes (5): Wordmark for Dark Chrome Surfaces (navbar/showcase), Orange Brand Acc
 Cohesion: 0.50
 Nodes (3): graphify skill (/graphify trigger), graphify knowledge graph (graphify-out/), graphify update . (AST-only rebuild)
 
-### Community 110 - "PrivacyViewModel"
-Cohesion: 0.11
-Nodes (17): PrivacyRequest, PrivacyRequestStatus, Open, Rejected, Resolved, PrivacyRequestType, Delete, Info (+9 more)
+### Community 110 - "bridge.js"
+Cohesion: 0.10
+Nodes (23): APP_TARGET, desktopModules, emitConfigChange(), envConfig(), getServerConfig(), initPlatform(), LEVEL_TO_TOAST, normalizeConfig() (+15 more)
 
 ### Community 111 - "Favicon (Parking P Logo)"
 Cohesion: 0.67
 Nodes (4): Brand Red Rounded Square (#e0091f), C2PA Content Credentials Manifest (Claude-provided), Favicon (Parking P Logo), White Stroked 'P' Parking Glyph
 
 ### Community 112 - "steps"
-Cohesion: 0.09
-Nodes (21): name, runs-on, steps, timeout-minutes, jobs, desktop, name, on (+13 more)
+Cohesion: 0.21
+Nodes (4): VisionApiKeyAttribute, OtoparkSistemi.Api.Middleware, OtoparkSistemi.Api.Dtos, OtoparkSistemi.Api.Controllers
 
-### Community 123 - "ColorVehicleDetector"
-Cohesion: 0.12
-Nodes (5): ColorVehicleDetector, VehicleDetection, FakeVehicles, DemoContentTests, _load_demo_uret()
+### Community 123 - "AgentTable.jsx"
+Cohesion: 0.15
+Nodes (19): analyzeOccupancy(), getOccupancySample(), AgentTable(), ToggleButton(), AgentTarget(), LayoutOptions(), OccupancyResult(), OccupancyTestCard() (+11 more)
 
 ### Community 124 - "UserControl"
-Cohesion: 0.11
-Nodes (18): ActionHint, CanSimulate, Due, NotifyCommand, Overdue, SaveThresholdCommand, Threshold, Vehicle.LotCode (+10 more)
+Cohesion: 0.15
+Nodes (12): reactPlugins, reactRules, @eslint/js@^9.39.5, eslint-plugin-react-hooks@^5.2.0, eslint-plugin-react-refresh@^0.5.8, globals@^17.15.0, typescript-eslint@^8.74.0, @eslint/js (+4 more)
 
 ### Community 125 - "UserControl"
-Cohesion: 0.12
-Nodes (17): BooleanVisibility, DemoAccounts, ErrorMessage, IsBusy, RememberMe, ViewportHeight, EmailInput, EmailLabel (+9 more)
+Cohesion: 0.07
+Nodes (26): Floor, LotName, MapH, MapW, MapX, MapY, Types, Zone (+18 more)
 
-### Community 126 - "App.xaml.cs"
+### Community 126 - "UserControl"
 Cohesion: 0.08
-Nodes (10): CurrentViewModel, OtoparkSistemi.Desktop, OtoparkSistemi.Desktop.Services, OtoparkSistemi.Desktop.Core.Navigation, OtoparkSistemi.Desktop.Core.Camera, Application, App, Window (+2 more)
+Nodes (25): ActiveSession, AssignCommand, CanUsePos, CashCommand, EnterCommand, ExitCommand, FindCommand, PosCommand (+17 more)
 
 ### Community 127 - "OtoparkSistemi.Desktop.csproj"
-Cohesion: 0.12
-Nodes (16): net10.0, Microsoft.NET.Sdk, Microsoft.NET.Sdk, OtoparkSistemi.Desktop.Tests, net10.0, Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4) (+8 more)
-
-### Community 128 - "Subscription"
 Cohesion: 0.11
 Nodes (18): Subscription, CreatedAt, EndDate, HolderName, Id, Lot, LotId, Note (+10 more)
 
+### Community 128 - "compilerOptions"
+Cohesion: 0.31
+Nodes (6): ACCOUNTS, collectErrors(), login(), Role, @playwright/test@^1.65.2, @playwright/test
+
 ### Community 129 - "UserControl"
+Cohesion: 0.22
+Nodes (7): @tailwindcss/vite@^4.3.5, vite@^6.3.5, @vitejs/plugin-react@^4.5.0, CHUNK_BY_PACKAGE, @tailwindcss/vite, vite, @vitejs/plugin-react
+
+### Community 130 - "App.xaml.cs"
+Cohesion: 0.10
+Nodes (8): CurrentViewModel, OtoparkSistemi.Desktop, OtoparkSistemi.Desktop.Services, OtoparkSistemi.Desktop.Core.Navigation, OtoparkSistemi.Desktop.Core.Camera, Window, Title, MainWindow
+
+### Community 131 - "vision.js"
+Cohesion: 0.19
+Nodes (17): agentSnapshotUrl(), agentStreamUrl(), assignAgent(), getOccupancyLayouts(), getVisionAgents(), getVisionHealth(), opts, startAgent() (+9 more)
+
+### Community 132 - "TariffViewModel"
+Cohesion: 0.14
+Nodes (9): TariffPricing, TariffDraft, Id, TariffHistoryRow, TariffViewModel, CanSchedule, EffectiveHint, HistoryLabel (+1 more)
+
+### Community 133 - "CameraViewModel"
+Cohesion: 0.12
+Nodes (12): CameraChoice, CameraReading, LocalTime, CameraViewModel, Barriers, LastReading, Stream, ReadingOutcome (+4 more)
+
+### Community 134 - "UserControl"
+Cohesion: 0.11
+Nodes (17): BooleanVisibility, DemoAccounts, ErrorMessage, IsBusy, RememberMe, ViewportHeight, EmailInput, EmailLabel (+9 more)
+
+### Community 135 - "BarrierPanelViewModel"
+Cohesion: 0.13
+Nodes (13): BarrierPanelViewModel, CanOpenManually, Entry, Exit, BarrierPhase, Closed, Closing, Open (+5 more)
+
+### Community 136 - "barrier.rs"
+Cohesion: 0.14
+Nodes (8): BarrierController, GateStatus, MockClosed, MockOpen, Unknown, tcp_skeleton_never_reports_a_physical_open(), TcpRelayBarrierController, validate_gate_id()
+
+### Community 137 - "DesktopClientRegistration.AddDesktopClients"
+Cohesion: 0.16
+Nodes (5): IAccessTokenStore, IRealtimeService, DesktopClientRegistration, DpapiTokenStore, SignalRRealtimeService
+
+### Community 138 - "UserControl"
+Cohesion: 0.11
+Nodes (18): ActionHint, CanSimulate, Due, NotifyCommand, Overdue, SaveThresholdCommand, Threshold, Vehicle.LotCode (+10 more)
+
+### Community 139 - "UserControl"
+Cohesion: 0.11
+Nodes (15): ActiveTool, ConnectionLabel, ConnectionState, DismissNoticeCommand, OperatorNotice, Pages, SelectedPage, SelectedPage.Label (+7 more)
+
+### Community 140 - "frontend/package.json"
+Cohesion: 0.07
+Nodes (36): description, devDependencies, eslint@^9.39.5, jsdom@^31.0.1, openapi-typescript@^7.13.0, prettier@^3.10.1, tailwindcss@^4.3.5, @testing-library/dom@^10.4.2 (+28 more)
+
+### Community 141 - "ObservableObject"
+Cohesion: 0.14
+Nodes (8): Application, App, INavigationService, CurrentViewModel, NavigationService, CurrentViewModel, NavigationServiceTests, TestViewModel
+
+### Community 142 - "ApiClientTests.CreateHttp"
+Cohesion: 0.25
+Nodes (4): ApiClientTests, TestHandler, TestTokenStore, RememberMe
+
+### Community 143 - "tauri.conf.json"
+Cohesion: 0.10
+Nodes (19): app, windows, build, beforeBuildCommand, beforeDevCommand, devUrl, frontendDist, bundle (+11 more)
+
+### Community 144 - "OtoparkSistemi.Desktop.csproj"
+Cohesion: 0.12
+Nodes (16): net10.0, Microsoft.NET.Sdk, Microsoft.NET.Sdk, OtoparkSistemi.Desktop.Tests, net10.0, Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4) (+8 more)
+
+### Community 145 - "AuthController.Login"
+Cohesion: 0.20
+Nodes (6): AuthController, RefreshSessionRequest, SessionLoginRequest, UserDto, Passwords, RefreshableLoginResponse
+
+### Community 146 - "schemas.py"
+Cohesion: 0.18
+Nodes (12): AgentInfo, CamelModel, ErrorResponse, HealthResponse, LayoutSummary, ModelsHealth, OccupancyAnalyzeResponse, OccupancyPayload (+4 more)
+
+### Community 147 - "UserControl"
 Cohesion: 0.12
 Nodes (16): Note, Request.FullName, Request.Id, Selected.Request.Email, Selected.Request.Message, Selected.Request.Plate, Statuses, UserControl (+8 more)
 
-### Community 130 - "ReportsViewModel"
+### Community 148 - "UserControl"
 Cohesion: 0.12
-Nodes (15): ReportRange, Custom, Month, Today, Week, ReportRangeOption, ReportsViewModel, From (+7 more)
+Nodes (14): ExportFile, ExportStatus, UserControl, Action, Actor, At, Date, Details (+6 more)
 
-### Community 131 - "UserControl"
-Cohesion: 0.08
-Nodes (21): Fee, IsRaised, Sources, Spot, TimingLabel, UserControl, StateLabel, Title (+13 more)
+### Community 149 - "CameraView"
+Cohesion: 0.20
+Nodes (5): MjpegStreamService, CameraTests, StreamHandler, Requests, CameraView
 
-### Community 132 - "tauri.conf.json"
-Cohesion: 0.13
-Nodes (14): app, windows, build, beforeBuildCommand, beforeDevCommand, devUrl, frontendDist, bundle (+6 more)
+### Community 150 - ".prettierrc.json"
+Cohesion: 0.20
+Nodes (9): arrowParens, bracketSpacing, endOfLine, jsxSingleQuote, printWidth, semi, singleQuote, tabWidth (+1 more)
 
-### Community 133 - "desktop/package.json"
+### Community 151 - "receipt.rs"
+Cohesion: 0.21
+Nodes (9): EscPosReceiptPrinter, mock_validates_input_and_escpos_returns_bytes_without_printing(), MockReceiptPrinter, PrintResult, Mock, Prepared, receipt(), ReceiptPayload (+1 more)
+
+### Community 152 - "Colors.xaml"
+Cohesion: 0.14
+Nodes (14): scripts, build, build:desktop, dev, format, format:check, gen:api-types, lint (+6 more)
+
+### Community 153 - "desktop/package.json"
+Cohesion: 0.14
+Nodes (16): devDependencies, @tauri-apps/cli@^2.0.0, typescript@5.9, vitest@^3.2.7, engines, node, typescript, vitest (+8 more)
+
+### Community 154 - "Action"
 Cohesion: 0.17
-Nodes (12): devDependencies, @tauri-apps/cli@^2.0.0, engines, node, name, private, scripts, frontend:build (+4 more)
+Nodes (12): main(), Action, Kiosk, Live, ManualGate, Open, PlateSearch, build_tray() (+4 more)
 
-### Community 134 - "ReportPlotControl"
+### Community 155 - "UserControl"
+Cohesion: 0.12
+Nodes (15): Fee, Sources, Spot, UserControl, Actor, Date, Entry, Exit (+7 more)
+
+### Community 156 - "RecentViewModel"
+Cohesion: 0.20
+Nodes (9): OperationSource, Camera, Manual, Unknown, OperationRow, RecentViewModel, Sources, UseMock (+1 more)
+
+### Community 157 - "ReportsViewModel"
+Cohesion: 0.16
+Nodes (13): ReportRange, Custom, Month, Today, Week, ReportRangeOption, ReportsViewModel, From (+5 more)
+
+### Community 158 - "mod.rs"
+Cohesion: 0.27
+Nodes (11): MockBarrierController, get_gate_status(), HardwareConfig, HardwareMode, Mock, Serial, Tcp, open_gate() (+3 more)
+
+### Community 162 - "credentials.rs"
+Cohesion: 0.20
+Nodes (6): KEYRING_LOCK, secure_clear_token(), secure_get_token(), secure_set_token(), STORE_ERROR, with_entry()
+
+### Community 164 - "Tariff"
+Cohesion: 0.20
+Nodes (8): Tariff, Id, IsActive, MaxMinutes, MinMinutes, Name, Price, FeeCalculator
+
+### Community 165 - "ReportPlotControl"
 Cohesion: 0.26
 Nodes (5): Chart, UserControl, Title, ReportPlotControl, CartesianChart
 
-### Community 135 - "RecentViewModel"
-Cohesion: 0.17
-Nodes (10): OperationSource, Camera, Manual, Unknown, RecentOperation, OperationRow, RecentViewModel, Sources (+2 more)
+### Community 167 - "CityMap.jsx"
+Cohesion: 0.24
+Nodes (10): leaflet@^1.9.4, react-leaflet@^5.0.0, ANKARA, CityMap(), ClickHandler(), FitBounds(), lotIcon(), youIcon (+2 more)
 
-### Community 136 - "ParkingLot"
-Cohesion: 0.11
-Nodes (18): ParkingLot, Address, Code, CreatedAt, DecorJson, Description, FloorsJson, Id (+10 more)
+### Community 168 - "carFleet.js"
+Cohesion: 0.20
+Nodes (10): three@^0.186.0, carIdentity(), CITIES_COMMON, GROUPS, MODEL_WEIGHTS, PAINT_TOTAL, PAINTS, randomSeed() (+2 more)
 
-### Community 137 - "normalize"
-Cohesion: 0.19
-Nodes (3): normalize(), LevenshteinTests, NormalizeTests
+### Community 169 - "compilerOptions"
+Cohesion: 0.20
+Nodes (9): compilerOptions, allowJs, checkJs, module, moduleResolution, noEmit, skipLibCheck, target (+1 more)
 
-### Community 138 - "Otopark Sistemi masaüstü uygulaması"
+### Community 170 - "Otopark Sistemi masaüstü uygulaması"
 Cohesion: 0.20
 Nodes (8): Bağlantı, Masaüstü API entegrasyonu, Sözleşme farkları, Ayarlar, Derleme, test ve dağıtım, Ekranlar, Kurulum, Otopark Sistemi masaüstü uygulaması
 
-### Community 140 - "kroki_to_slots.py"
-Cohesion: 0.27
-Nodes (6): build_layouts(), fetch_json(), floor_tag(), main(), parse_args(), write_layout()
+### Community 171 - "Tanitim3D.jsx"
+Cohesion: 0.29
+Nodes (9): HERO_PLATE, PHASES, TARGET_SLOT, applyHud(), fadeCard(), fmtHour(), pad(), STEPS (+1 more)
 
-### Community 141 - "Editor"
+### Community 172 - "UI modernizasyonu — frontend kuralları"
 Cohesion: 0.25
-Nodes (3): Editor, load_frame(), main()
+Nodes (7): 1. Veri, canlı akış ve 3D mantığına dokunma, 2. Animasyonlar: tek kaynak `src/utils/motion.js`, 3. Açık ve koyu tema eksiksiz desteklenir, graphify, OtoparkSistemi çalışma kuralları, UI modernizasyonu — frontend kuralları, Windows masaüstü uygulaması
 
-### Community 142 - "sys"
-Cohesion: 0.40
-Nodes (4): download_roboflow(), extract_zip(), main(), summarize()
+### Community 174 - "UserControl"
+Cohesion: 0.25
+Nodes (7): GroupName, IsSelected, Root, UserControl, Icon, Label, UserControl
 
-### Community 144 - "ResourceDictionary"
+### Community 175 - "UserControl"
+Cohesion: 0.25
+Nodes (7): Tag, Badge, Root, UserControl, Status, Border, UserControl
+
+### Community 177 - "ResourceDictionary"
 Cohesion: 0.29
 Nodes (6): Busy, ResourceDictionary, Surface, Error, Label, Border
 
-### Community 145 - "bolme.py"
+### Community 178 - "UserControl"
+Cohesion: 0.29
+Nodes (6): Value, Root, UserControl, Detail, Title, UserControl
+
+### Community 179 - "Tauri masaüstü kabuğu"
+Cohesion: 0.29
+Nodes (6): Donanım köprüsü, Geliştirme ve paketleme, Kurulum paketlerinin dağıtımı, Sunucu adresleri, Tauri masaüstü kabuğu, Önkoşullar
+
+### Community 180 - "UserRole"
 Cohesion: 0.33
-Nodes (4): collect(), label_for(), main(), split_items()
+Nodes (6): UserRole, Admin, Driver, Operator, CreateUserRequest, UpdateUserRequest
 
-### Community 146 - "BarrierPhase"
-Cohesion: 0.40
-Nodes (5): BarrierPhase, Closed, Closing, Open, Opening
-
-### Community 147 - "RefreshPart"
+### Community 182 - "RefreshPart"
 Cohesion: 0.33
 Nodes (6): RefreshPart, Alerts, All, Capacity, None, Reports
 
-### Community 148 - "ReadingOutcome"
+### Community 183 - "RateLimitPolicies.cs"
 Cohesion: 0.40
-Nodes (5): ReadingOutcome, Denied, Open, Payment, Pending
+Nodes (4): FixedWindowLimitOptions, PermitLimit, WindowSeconds, RateLimitPolicies
 
-### Community 149 - "Tauri masaüstü kabuğu"
+### Community 185 - "JwtOptions"
 Cohesion: 0.40
-Nodes (4): Geliştirme ve paketleme, Sunucu adresleri, Tauri masaüstü kabuğu, Önkoşullar
+Nodes (5): JwtOptions, Audience, ExpiresMinutes, Issuer, Key
 
-### Community 151 - "CreatedStaffCredential"
+### Community 186 - "PrivacyRequestType"
+Cohesion: 0.50
+Nodes (4): PrivacyRequestType, Delete, Info, Objection
+
+### Community 187 - "DashboardDestination"
+Cohesion: 0.50
+Nodes (4): DashboardDestination, Abandoned, Map, Queue
+
+### Community 188 - "CreatedStaffCredential"
 Cohesion: 0.67
 Nodes (3): CreatedStaffCredential, Email, Password
 
-### Community 157 - "UserControl"
-Cohesion: 0.15
-Nodes (12): GroupName, IsSelected, Root, UserControl, Icon, Label, SidebarItem, GroupName (+4 more)
-
-### Community 158 - "SystemSettings"
-Cohesion: 0.17
-Nodes (12): SystemSettings, AbandonedThresholdHours, ConfidenceThreshold, DailyMaxFee, DataRetentionDays, FreeMinutes, GracePeriodMinutes, Id (+4 more)
-
-### Community 160 - "officeCommands.js"
-Cohesion: 0.43
-Nodes (7): findLot(), has(), HELP_TEXT, normalizeTr(), parseCommand(), parseFloor(), TR_MAP
-
 ## Knowledge Gaps
-- **882 isolated node(s):** `Now`, `Users`, `Vehicles`, `ParkingLots`, `Zones` (+877 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1605 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **20 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **897 isolated node(s):** `Now`, `Users`, `Vehicles`, `ParkingLots`, `Zones` (+892 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1875 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **33 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `IApiClient` connect `ApiClient` to `ParkingModels.cs`, `ReportsViewModel`, `Task`, `RecentViewModel`, `DashboardViewModel`, `DateTimeOffset`, `OtoparkSistemi.Desktop.Core.Api`, `PrivacyViewModel`, `TimeSpan`, `IReadOnlyList`, `UsersViewModel`, `CancellationToken`, `RelayCommand`, `ShellViewModel`, `TariffViewModel`?**
-  _High betweenness centrality (0.273) - this node is a cross-community bridge._
+- **Why does `Windows masaüstü uygulaması` connect `UI modernizasyonu — frontend kuralları` to `DesktopClientRegistration.AddDesktopClients`, `CancellationToken`?**
+  _High betweenness centrality (0.291) - this node is a cross-community bridge._
 - **Are the 16 inferred relationships involving `MockApiClient` (e.g. with `BarrierTests.LiveCommandUsesCaptureTimeAndOnlyOpensTheMatchingLaneAndLot()` and `BarrierTests.ManualOpeningRequiresAReasonAndRecordsAuditWithoutCreatingAPassage()`) actually correct?**
   _`MockApiClient` has 16 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Now`, `Users`, `Vehicles` to the rest of the system?**
-  _882 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Dtos.cs` be split into smaller, more focused modules?**
-  _Cohesion score 0.06464646464646465 - nodes in this community are weakly interconnected._
-- **Why does `Windows masaüstü uygulaması` connect `ApiClient` to `react`?**
-  _High betweenness centrality (0.271) - this node is a cross-community bridge._
-- **Should `Fact` be split into smaller, more focused modules?**
-  _Cohesion score 0.0575139146567718 - nodes in this community are weakly interconnected._
-- **Why does `OtoparkSistemi çalışma kuralları` connect `react` to `ApiClient`?**
-  _High betweenness centrality (0.271) - this node is a cross-community bridge._
+  _897 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `DateTime` be split into smaller, more focused modules?**
+  _Cohesion score 0.08776595744680851 - nodes in this community are weakly interconnected._
+- **Why does `UI modernizasyonu — frontend kuralları` connect `UI modernizasyonu — frontend kuralları` to `ErrorAlert`?**
+  _High betweenness centrality (0.287) - this node is a cross-community bridge._
+- **Should `Task` be split into smaller, more focused modules?**
+  _Cohesion score 0.050353925353925355 - nodes in this community are weakly interconnected._
+- **Should `BackendClient` be split into smaller, more focused modules?**
+  _Cohesion score 0.12183908045977011 - nodes in this community are weakly interconnected._

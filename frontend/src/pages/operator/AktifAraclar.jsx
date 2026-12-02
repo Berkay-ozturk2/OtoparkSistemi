@@ -151,6 +151,7 @@ export default function AktifAraclar() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   aria-label="Plaka ara"
+                  data-shortcut="plate-search"
                 />
                 {query && (
                   <button type="button" className="btn btn-outline-secondary" onClick={() => setQuery('')} aria-label="Temizle">

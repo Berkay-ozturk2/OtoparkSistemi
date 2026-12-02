@@ -1,14 +1,16 @@
-import { useEffect } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Suspense, lazy, useEffect } from 'react';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import Layout from './components/Layout';
+import Loading from './components/Loading';
 import { initSmoothScroll } from './utils/smoothScroll';
 import ProtectedRoute from './auth/ProtectedRoute';
-import { ROLES } from './auth/roles';
+import { useAuth } from './auth/AuthContext';
+import { ROLES, homePathForRole } from './auth/roles';
+import { APP_TARGET } from './platform/bridge';
+import useDesktopShortcuts from './platform/useDesktopShortcuts';
 
 // Herkese açık
-import AnaSayfa from './pages/public/AnaSayfa';
-import NasilCalisir from './pages/public/NasilCalisir';
 import AracimNerede from './pages/public/AracimNerede';
 import UcretOde from './pages/public/UcretOde';
 import Giris from './pages/public/Giris';
@@ -21,27 +23,51 @@ import SurucuPanel from './pages/driver/Panel';
 import Rezervasyon from './pages/driver/Rezervasyon';
 import Abonelik from './pages/driver/Abonelik';
 
-// Operatör
-import CanliIzleme from './pages/operator/CanliIzleme';
-import OnayKuyrugu from './pages/operator/OnayKuyrugu';
-import AktifAraclar from './pages/operator/AktifAraclar';
-import ManuelGecis from './pages/operator/ManuelGecis';
-import KameraTesti from './pages/operator/KameraTesti';
-import AjanOfisi from './pages/operator/AjanOfisi';
-import Ihlaller from './pages/operator/Ihlaller';
+// Derleme hedefi (VITE_APP_TARGET): 'desktop' derlemesinde tanıtım sayfaları pakete hiç girmez
+// (koşul derleme anında sabitlenir ve kullanılmayan dallar atılır).
+const IS_DESKTOP = APP_TARGET === 'desktop';
 
-// Yönetici
-import Dashboard from './pages/admin/Dashboard';
-import Tarifeler from './pages/admin/Tarifeler';
-import Kullanicilar from './pages/admin/Kullanicilar';
-import TerkEdilmis from './pages/admin/TerkEdilmis';
-import DolulukRaporu from './pages/admin/DolulukRaporu';
-import GelirRaporu from './pages/admin/GelirRaporu';
-import DenetimKayitlari from './pages/admin/DenetimKayitlari';
-import KvkkTalepleri from './pages/admin/KvkkTalepleri';
-import Otoparklar from './pages/admin/Otoparklar';
-import EngelliIzinleri from './pages/admin/EngelliIzinleri';
-import Abonelikler from './pages/admin/Abonelikler';
+// Tanıtım sayfaları (ağır: 3D sahne, GSAP) — yalnızca web hedefinde, tembel yüklenir.
+// Tanitim / Tanitim3D NasilCalisir içinden yüklenir (Tanitim3D orada zaten tembel).
+const AnaSayfa = IS_DESKTOP ? null : lazy(() => import('./pages/public/AnaSayfa'));
+const NasilCalisir = IS_DESKTOP ? null : lazy(() => import('./pages/public/NasilCalisir'));
+
+// Operatör (tembel)
+const CanliIzleme = lazy(() => import('./pages/operator/CanliIzleme'));
+const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
+const AktifAraclar = lazy(() => import('./pages/operator/AktifAraclar'));
+const ManuelGecis = lazy(() => import('./pages/operator/ManuelGecis'));
+const KameraTesti = lazy(() => import('./pages/operator/KameraTesti'));
+const AjanOfisi = lazy(() => import('./pages/operator/AjanOfisi'));
+const Ihlaller = lazy(() => import('./pages/operator/Ihlaller'));
+
+// Yönetici (tembel)
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const Tarifeler = lazy(() => import('./pages/admin/Tarifeler'));
+const Kullanicilar = lazy(() => import('./pages/admin/Kullanicilar'));
+const TerkEdilmis = lazy(() => import('./pages/admin/TerkEdilmis'));
+const DolulukRaporu = lazy(() => import('./pages/admin/DolulukRaporu'));
+const GelirRaporu = lazy(() => import('./pages/admin/GelirRaporu'));
+const DenetimKayitlari = lazy(() => import('./pages/admin/DenetimKayitlari'));
+const KvkkTalepleri = lazy(() => import('./pages/admin/KvkkTalepleri'));
+const Otoparklar = lazy(() => import('./pages/admin/Otoparklar'));
+const EngelliIzinleri = lazy(() => import('./pages/admin/EngelliIzinleri'));
+const Abonelikler = lazy(() => import('./pages/admin/Abonelikler'));
+
+/** Tembel sayfa: tam sayfa geçişinde mevcut araç yükleyicisi (Loading → CarLoader) gösterilir */
+function page(Component) {
+  return (
+    <Suspense fallback={<Loading text="Sayfa yükleniyor…" />}>
+      <Component />
+    </Suspense>
+  );
+}
+
+/** Masaüstü açılışı: oturum yoksa giriş, varsa rolün ana ekranı (operatör / yönetim) */
+function DesktopHome() {
+  const { isAuthenticated, role } = useAuth();
+  return <Navigate to={isAuthenticated ? homePathForRole(role) : '/giris'} replace />;
+}
 
 function NotFound() {
   return (
@@ -60,6 +86,8 @@ function NotFound() {
 export default function App() {
   // Akıcı tekerlek kaydırması (ScrollSmoother hissi; gerçek sayfa kaydırması korunur)
   useEffect(() => initSmoothScroll(), []);
+  // Masaüstü global kısayolları (web'de etkisiz)
+  useDesktopShortcuts();
 
   return (
     // Azaltılmış hareket tercihinde transform animasyonları kapanır (bkz. utils/motion.js)
@@ -67,8 +95,17 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         {/* Herkese açık sayfalar */}
-        <Route index element={<AnaSayfa />} />
-        <Route path="nasil-calisir" element={<NasilCalisir />} />
+        {IS_DESKTOP ? (
+          <>
+            <Route index element={<DesktopHome />} />
+            <Route path="nasil-calisir" element={<Navigate to="/" replace />} />
+          </>
+        ) : (
+          <>
+            <Route index element={page(AnaSayfa)} />
+            <Route path="nasil-calisir" element={page(NasilCalisir)} />
+          </>
+        )}
         <Route path="aracim-nerede" element={<AracimNerede />} />
         <Route path="ucret-ode" element={<UcretOde />} />
         <Route path="yol-tarifi" element={<YolTarifi />} />
@@ -85,28 +122,28 @@ export default function App() {
 
         {/* Operatör (Yönetici de erişebilir) */}
         <Route path="operator" element={<ProtectedRoute roles={[ROLES.Operator, ROLES.Admin]} />}>
-          <Route index element={<CanliIzleme />} />
-          <Route path="onay-kuyrugu" element={<OnayKuyrugu />} />
-          <Route path="aktif-araclar" element={<AktifAraclar />} />
-          <Route path="ihlaller" element={<Ihlaller />} />
-          <Route path="manuel-gecis" element={<ManuelGecis />} />
-          <Route path="kamera-testi" element={<KameraTesti />} />
-          <Route path="ajan-ofisi" element={<AjanOfisi />} />
+          <Route index element={page(CanliIzleme)} />
+          <Route path="onay-kuyrugu" element={page(OnayKuyrugu)} />
+          <Route path="aktif-araclar" element={page(AktifAraclar)} />
+          <Route path="ihlaller" element={page(Ihlaller)} />
+          <Route path="manuel-gecis" element={page(ManuelGecis)} />
+          <Route path="kamera-testi" element={page(KameraTesti)} />
+          <Route path="ajan-ofisi" element={page(AjanOfisi)} />
         </Route>
 
         {/* Yönetici */}
         <Route path="yonetim" element={<ProtectedRoute roles={[ROLES.Admin]} />}>
-          <Route index element={<Dashboard />} />
-          <Route path="otoparklar" element={<Otoparklar />} />
-          <Route path="engelli-izinleri" element={<EngelliIzinleri />} />
-          <Route path="abonelikler" element={<Abonelikler />} />
-          <Route path="tarifeler" element={<Tarifeler />} />
-          <Route path="kullanicilar" element={<Kullanicilar />} />
-          <Route path="terk-edilmis" element={<TerkEdilmis />} />
-          <Route path="raporlar/doluluk" element={<DolulukRaporu />} />
-          <Route path="raporlar/gelir" element={<GelirRaporu />} />
-          <Route path="denetim-kayitlari" element={<DenetimKayitlari />} />
-          <Route path="kvkk-talepleri" element={<KvkkTalepleri />} />
+          <Route index element={page(Dashboard)} />
+          <Route path="otoparklar" element={page(Otoparklar)} />
+          <Route path="engelli-izinleri" element={page(EngelliIzinleri)} />
+          <Route path="abonelikler" element={page(Abonelikler)} />
+          <Route path="tarifeler" element={page(Tarifeler)} />
+          <Route path="kullanicilar" element={page(Kullanicilar)} />
+          <Route path="terk-edilmis" element={page(TerkEdilmis)} />
+          <Route path="raporlar/doluluk" element={page(DolulukRaporu)} />
+          <Route path="raporlar/gelir" element={page(GelirRaporu)} />
+          <Route path="denetim-kayitlari" element={page(DenetimKayitlari)} />
+          <Route path="kvkk-talepleri" element={page(KvkkTalepleri)} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

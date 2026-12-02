@@ -1,11 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Bar, Line } from 'react-chartjs-2';
 import { CHART_COLORS } from '../../utils/chartSetup';
 import useParkingLive from '../../realtime/useParkingLive';
-import { generateDemoData, getAbandoned, getOccupancyReport, getPermits, getRevenueReport } from '../../api/admin';
-import { getActiveSessions, getGateEvents, getReviewQueue, getViolations } from '../../api/operator';
-import { getSubscriptionReport, getSubscriptions } from '../../api/subscriptions';
+import {
+  queryKeys,
+  useAdminDashboard,
+  useGateEvents,
+  useGenerateDemoData,
+  useSubscriptionReport,
+  useSubscriptions,
+} from '../../hooks/queries';
+import { useLotStore } from '../../stores/useLotStore';
 import BlockOccupancy from '../../components/admin/BlockOccupancy';
 import PendingSubscriptions from '../../components/admin/PendingSubscriptions';
 import RecentGateEvents from '../../components/admin/RecentGateEvents';
@@ -22,7 +29,7 @@ import { useToast } from '../../components/Toast';
 import MeterBar from '../../components/MeterBar';
 import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
 import styles from './Dashboard.module.css';
-import { addDays, formatCurrency, formatDate, formatDuration, formatHour, formatPercent, toDateInput } from '../../utils/format';
+import { formatCurrency, formatDate, formatDuration, formatHour, formatPercent } from '../../utils/format';
 
 const QUICK_LINKS = [
   { to: '/yonetim/raporlar/doluluk', icon: 'bi-bar-chart-line', label: 'Doluluk Raporu', uc: 'UC-10' },
@@ -40,114 +47,73 @@ const QUICK_LINKS = [
 /** Yönetici özet paneli */
 export default function Dashboard() {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const { lots, lotCode: ctxLot, lotName } = useLot();
-  const [dashLot, setDashLot] = useState(''); // '' = tüm otoparklar
-  const [gateEvents, setGateEvents] = useState([]);
-  const [pendingSubs, setPendingSubs] = useState([]);
-  const [subReport, setSubReport] = useState(null);
+  // "Panel filtresi" global UI durumudur (Zustand): '' = tüm otoparklar; sayfadan çıkıp dönünce korunur
+  const dashLot = useLotStore((s) => s.dashboardLot);
+  const setDashLot = useLotStore((s) => s.setDashboardLot);
+  const filterLot = dashLot || undefined;
   const [focusBlock, setFocusBlock] = useState(null);
+  const [confirmDemo, setConfirmDemo] = useState(false);
   const mapRef = useRef(null);
   const gateTimer = useRef(null);
 
-  const loadGate = useCallback(() => {
-    getGateEvents(8, dashLot || undefined)
-      .then((list) => setGateEvents(Array.isArray(list) ? list : []))
-      .catch(() => {});
-  }, [dashLot]);
+  // Sunucu durumu (React Query). GateEvent / ihlal / onay / izin olayları özet sorgusunu
+  // realtime/hubQuerySync.js üzerinden birleştirerek tazeler.
+  const dashQ = useAdminDashboard(dashLot);
+  const gateQ = useGateEvents({ limit: 8, lot: filterLot });
+  const subsQ = useSubscriptions({ status: 'Pending', lot: filterLot });
+  const subReportQ = useSubscriptionReport({ lot: filterLot });
+  const demoM = useGenerateDemoData();
 
-  const loadSubs = useCallback(() => {
-    const lot = dashLot || undefined;
-    getSubscriptions({ status: 'Pending', lot })
-      .then((list) => setPendingSubs(Array.isArray(list) ? list : []))
-      .catch(() => {});
-    getSubscriptionReport({ lot })
-      .then(setSubReport)
-      .catch(() => {});
-  }, [dashLot]);
+  const gateEvents = gateQ.data || [];
+  const pendingSubs = subsQ.data || [];
+  const subReport = subReportQ.data || null;
+  const stats = dashQ.data?.stats || {};
+  const weekRevenue = dashQ.data?.weekRevenue || null;
+  const weekOccupancy = dashQ.data?.weekOccupancy || null;
+  const errors = dashQ.data?.errors || [];
+  const loading = dashQ.isPending;
 
   const live = useParkingLive(
     {
-      // Yeni geçişte liste kısa gecikmeyle yeniden çekilir (blok bilgisi sunucuda eklenir)
+      // Yeni geçiş önbelleğe hemen eklenir; blok bilgisi sunucuda eklendiği için liste kısa gecikmeyle yeniden çekilir
       onGateEvent: () => {
         if (gateTimer.current) clearTimeout(gateTimer.current);
-        gateTimer.current = setTimeout(loadGate, 500);
+        gateTimer.current = setTimeout(
+          () => queryClient.invalidateQueries({ queryKey: queryKeys.operator.gateEvents({ limit: 8, lot: filterLot }) }),
+          500,
+        );
       },
     },
     { lotCode: dashLot || ctxLot },
   );
-  const review = useSubscriptionReview(() => loadSubs());
+  const review = useSubscriptionReview(() =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.all }),
+  );
 
+  // Filtre değişince kroki vurgusu sıfırlanır; çıkarken bekleyen yenileme iptal edilir
   useEffect(() => {
-    loadGate();
-    loadSubs();
     setFocusBlock(null);
     const t = gateTimer;
     return () => t.current && clearTimeout(t.current);
-  }, [loadGate, loadSubs]);
+  }, [dashLot]);
 
   const showBlockOnMap = (code) => {
     setFocusBlock(code);
     if (code) mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  const [stats, setStats] = useState({});
-  const [weekRevenue, setWeekRevenue] = useState(null);
-  const [weekOccupancy, setWeekOccupancy] = useState(null);
-  const [errors, setErrors] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [confirmDemo, setConfirmDemo] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const today = toDateInput(new Date());
-    const weekAgo = toDateInput(addDays(new Date(), -6));
-    const lot = dashLot || undefined;
-    const [todayRev, weekRev, weekOcc, abandoned, active, queue, viol, permits] = await Promise.allSettled([
-      getRevenueReport({ from: today, to: today, groupBy: 'day', lot }),
-      getRevenueReport({ from: weekAgo, to: today, groupBy: 'day', lot }),
-      getOccupancyReport({ from: weekAgo, to: today, lot }),
-      getAbandoned(lot),
-      getActiveSessions(lot),
-      getReviewQueue(lot),
-      getViolations({ lot, status: 'Open' }),
-      getPermits('Pending'),
-    ]);
-    const val = (r) => (r.status === 'fulfilled' ? r.value : null);
-    setStats({
-      todayRevenue: val(todayRev)?.total ?? null,
-      todayCount: val(todayRev)?.count ?? null,
-      abandoned: Array.isArray(val(abandoned)) ? val(abandoned).length : null,
-      active: Array.isArray(val(active)) ? val(active).length : null,
-      pending: Array.isArray(val(queue)) ? val(queue).length : null,
-      violations: Array.isArray(val(viol)) ? val(viol).length : null,
-      permits: Array.isArray(val(permits)) ? val(permits).length : null,
+  const refresh = () => dashQ.refetch();
+
+  const runDemo = () => {
+    demoM.mutate(undefined, {
+      onSuccess: (res) => {
+        toast.success(res?.message || 'Son 30 güne ait demo verisi üretildi.');
+        setConfirmDemo(false);
+      },
+      onError: (err) => toast.error(err),
     });
-    setWeekRevenue(val(weekRev));
-    setWeekOccupancy(val(weekOcc));
-    const errs = [todayRev, weekRev, weekOcc, abandoned, active, queue]
-      .filter((r) => r.status === 'rejected')
-      .map((r) => r.reason);
-    setErrors(errs);
-    setLoading(false);
-  }, [dashLot]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const runDemo = async () => {
-    setDemoBusy(true);
-    try {
-      const res = await generateDemoData();
-      toast.success(res?.message || 'Son 30 güne ait demo verisi üretildi.');
-      setConfirmDemo(false);
-      load();
-      live.reload();
-    } catch (err) {
-      toast.error(err);
-    } finally {
-      setDemoBusy(false);
-    }
   };
 
   const { lot, slots, zones, recommendation, hubStatus } = live;
@@ -216,14 +182,14 @@ export default function Dashboard() {
               <i aria-hidden="true" className="bi bi-magic me-1" />
               Demo verisi üret
             </button>
-            <button type="button" className="btn btn-outline-primary" onClick={load} disabled={loading} aria-label="Yenile" title="Yenile">
+            <button type="button" className="btn btn-outline-primary" onClick={refresh} disabled={dashQ.isFetching} aria-label="Yenile" title="Yenile">
               <i aria-hidden="true" className="bi bi-arrow-clockwise" />
             </button>
           </>
         }
       />
 
-      <ErrorAlert error={live.error || firstError} onRetry={load} className="mb-4" />
+      <ErrorAlert error={live.error || firstError} onRetry={refresh} className="mb-4" />
 
       <BentoGrid className="mb-4" dense>
         {/* Doluluk: iki satırlık büyük karo */}
@@ -501,7 +467,7 @@ export default function Dashboard() {
         icon="bi-magic"
         variant="primary"
         confirmText="Demo verisi üret"
-        busy={demoBusy}
+        busy={demoM.isPending}
         onConfirm={runDemo}
         onCancel={() => setConfirmDemo(false)}
       >

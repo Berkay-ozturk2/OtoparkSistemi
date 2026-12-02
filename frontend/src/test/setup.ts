@@ -1,0 +1,13 @@
+// Vitest ortak kurulumu: jest-dom eşleştiricileri (toBeInTheDocument …) ve her testten sonra temizlik.
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => {
+  cleanup();
+  try {
+    localStorage.clear();
+  } catch {
+    // depolama yok
+  }
+});
