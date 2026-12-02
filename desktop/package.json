@@ -1,0 +1,16 @@
+{
+  "name": "otopark-sistemi-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "frontend:dev": "node scripts/frontend.mjs dev",
+    "frontend:build": "node scripts/frontend.mjs build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

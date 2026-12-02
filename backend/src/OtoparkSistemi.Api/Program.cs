@@ -132,7 +132,11 @@ builder.Services
 builder.Services.AddAuthorization();
 
 // ---------------- CORS ----------------
-var corsOrigins = config.GetSection("Cors:Origins").Get<string[]>() ?? new[] { "http://localhost:5173" };
+string[] tauriOrigins = ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"];
+var corsOrigins = (config.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"])
+    .Concat(tauriOrigins)
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy
@@ -242,6 +246,13 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseCors();
+
+// CORS, WebSocket yükseltmesine uygulanmaz. SignalR aynı origin listesini kullanır.
+var webSocketOptions = new WebSocketOptions();
+foreach (var origin in corsOrigins)
+    webSocketOptions.AllowedOrigins.Add(origin);
+app.UseWebSockets(webSocketOptions);
+
 app.UseAuthentication();
 app.UseAuthorization();
 
