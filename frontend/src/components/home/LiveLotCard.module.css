@@ -1,101 +1,95 @@
-/* Seçili otopark canlı kartı: belirgin ince Powder Blue kenar + hafif cam (renkler tokens.css'ten) */
-.card {
-  position: relative;
+/* Seçili otopark canlı şeridi: vitrinin altında ince yatay cam HUD (renkler tokens.css → --ap-strip-*) */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-5);
   width: 100%;
-  max-width: 26rem;
-  margin-inline-start: auto;
-  padding: var(--ap-space-5);
+  padding: var(--ap-space-3) var(--ap-space-5);
   border-radius: var(--ap-radius-lg);
-  border: 1px solid rgba(var(--ap-accent-rgb), 0.38);
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(var(--ap-accent-rgb), 0.07), transparent 65%),
-    var(--ap-glass-bg);
-  -webkit-backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
-  backdrop-filter: blur(var(--ap-glass-blur)) saturate(var(--ap-glass-saturate));
-  box-shadow:
-    0 0 0 1px rgba(var(--ap-accent-rgb), 0.06),
-    0 0 28px -6px rgba(var(--ap-accent-rgb), 0.28),
-    var(--ap-glass-shadow);
+  border: 1px solid var(--ap-strip-border);
+  background: var(--ap-strip-bg);
+  -webkit-backdrop-filter: blur(var(--ap-strip-blur)) saturate(var(--ap-glass-saturate));
+  backdrop-filter: blur(var(--ap-strip-blur)) saturate(var(--ap-glass-saturate));
+  box-shadow: var(--ap-glass-highlight), var(--ap-glass-shadow);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card { background: var(--ap-glass-fallback); }
+  .strip { background: var(--ap-strip-fallback); }
 }
 
-/* Otopark adı tam yazılır (kısaltılmaz), gerekirse alt satıra geçer */
+/* Sol: halka + ad */
+.lot {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-3);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 18rem;
+}
+.lotText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: var(--ap-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ap-text-muted);
+}
+/* Otopark adı tam yazılır, gerekirse iki satıra iner */
 .name {
-  margin: 0 0 var(--ap-space-4);
-  font-size: 1rem;
+  margin: 2px 0 0;
+  font-size: 0.9375rem;
   font-weight: var(--ap-weight-semibold);
   line-height: var(--ap-leading-tight);
   color: var(--ap-text);
   overflow-wrap: anywhere;
 }
 
-.body {
-  display: flex;
-  align-items: center;
-  gap: var(--ap-space-6);
-}
-
-/* Sağda alt alta üç değer: büyük sayı + küçük etiket */
+/* Sağ: ince ayraçlı tek satır metrikler */
 .metrics {
   display: flex;
-  flex-direction: column;
-  gap: var(--ap-space-3);
+  flex: 1 1 auto;
+  align-items: stretch;
+  justify-content: flex-end;
   margin: 0;
   min-width: 0;
 }
 .metric {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  padding: 0 var(--ap-space-5);
+  border-left: 1px solid var(--ap-strip-divider);
 }
-.metric dd {
-  order: 1;
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: var(--ap-weight-bold);
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  color: var(--ap-text);
-  white-space: nowrap;
-}
+.metric:last-child { padding-right: 0; }
 .metric dt {
-  order: 2;
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--ap-text-xs);
   font-weight: var(--ap-weight-medium);
   color: var(--ap-text-muted);
   white-space: nowrap;
 }
-.metric .free {
-  font-size: 1.85rem;
-  font-weight: var(--ap-weight-black);
-  color: var(--ap-accent);
-}
-.metric .free.full { color: var(--ap-danger); }
-
-/* Alt kırılım: ince ayraç + tek satır (dar ekranda alt satıra sarar, taşmaz) */
-.breakdown {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ap-space-1) var(--ap-space-5);
-  margin-top: var(--ap-space-3);
-  padding-top: var(--ap-space-2);
-  border-top: 1px solid var(--ap-hairline);
-  font-size: var(--ap-text-sm);
-  color: var(--ap-text-muted);
-}
-.breakItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.metric dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: var(--ap-weight-bold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ap-text);
   white-space: nowrap;
 }
-.breakItem strong {
-  font-weight: var(--ap-weight-bold);
-  color: var(--ap-text);
-  font-variant-numeric: tabular-nums;
+.metric .free { color: var(--ap-accent); }
+.metric .free.full { color: var(--ap-danger); }
+.of {
+  font-size: 0.8125rem;
+  font-weight: var(--ap-weight-medium);
+  color: var(--ap-text-muted);
 }
+
 .dot {
   width: 7px;
   height: 7px;
@@ -105,12 +99,35 @@
 .dotOccupied { background: var(--ap-slot-occupied); }
 .dotReserved { background: var(--ap-slot-reserved); }
 
-@media (max-width: 991.98px) {
-  .card { max-width: none; margin-inline-start: 0; }
+/* Orta genişlik: metrikler daralır */
+@media (max-width: 1199.98px) {
+  .strip { gap: var(--ap-space-4); padding-inline: var(--ap-space-4); }
+  .metric { padding: 0 var(--ap-space-3); }
+  .metric dd { font-size: 1.125rem; }
 }
+/* Tablet ve telefon: ad üstte, metrikler altta beş sütunlu ızgara */
+@media (max-width: 991.98px) {
+  .strip { flex-direction: column; align-items: stretch; gap: var(--ap-space-3); }
+  .lot { max-width: none; }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-top: var(--ap-space-3);
+    border-top: 1px solid var(--ap-strip-divider);
+  }
+  .metric:first-child { border-left: 0; padding-left: 0; }
+  .metric:last-child { padding-right: var(--ap-space-3); }
+}
+/* Telefon: üst sıra üç, alt sıra iki metrik */
 @media (max-width: 575.98px) {
-  .card { padding: var(--ap-space-4); }
-  .body { gap: var(--ap-space-5); }
-  .metric .free { font-size: 1.6rem; }
-  .metric dd { font-size: 1.2rem; }
+  .strip { padding: var(--ap-space-3); }
+  .metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: var(--ap-space-3);
+  }
+  .metric { grid-column: span 2; padding: 0 var(--ap-space-2); }
+  .metric:nth-child(4),
+  .metric:nth-child(5) { grid-column: span 3; }
+  .metric:nth-child(4) { border-left: 0; padding-left: 0; }
+  .metric dd { font-size: 1.0625rem; }
 }

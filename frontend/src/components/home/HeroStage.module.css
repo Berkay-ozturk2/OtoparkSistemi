@@ -1,0 +1,102 @@
+/* Ana sayfa vitrininin 3D arka planı. Vitrin her iki modda koyu kalır: renkler --ap-chrome-* ve
+   --ap-accent-on-dark / --ap-cta token'larından gelir. Bileşen kendi katman sırası (z-index) açmaz;
+   üstteki içerik HomeHero.module.css'te z-index: 1 alır. */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  /* Kenarlarda sayfa zeminine yumuşak erime (açık modda siyah kutu sert durmasın; koyu modda zemin aynı renk).
+     Yalnızca opaklık maskesi; erime genişliği HomeHero'daki --hero-edge. Üst kenar biraz daha geniş erir. */
+  /* Sol: yazının iç boşluğundan dar; sağ ve üst (yazı yok) daha geniş; ara duraklar yumuşak (eased) düşüş verir */
+  --edge: var(--hero-edge, 0px);
+  --edge-l: var(--edge);
+  --edge-r: calc(var(--edge) * 2.2);
+  --edge-t: calc(var(--edge) * 2);
+  --edge-b: var(--edge);
+  --fade-x: linear-gradient(90deg,
+    transparent 0, rgb(0 0 0 / 0.18) calc(var(--edge-l) * 0.35), rgb(0 0 0 / 0.6) calc(var(--edge-l) * 0.7), #000 var(--edge-l),
+    #000 calc(100% - var(--edge-r)), rgb(0 0 0 / 0.6) calc(100% - var(--edge-r) * 0.7), rgb(0 0 0 / 0.18) calc(100% - var(--edge-r) * 0.35), transparent 100%);
+  --fade-y: linear-gradient(180deg,
+    transparent 0, rgb(0 0 0 / 0.18) calc(var(--edge-t) * 0.35), rgb(0 0 0 / 0.6) calc(var(--edge-t) * 0.7), #000 var(--edge-t),
+    #000 calc(100% - var(--edge-b)), rgb(0 0 0 / 0.6) calc(100% - var(--edge-b) * 0.7), rgb(0 0 0 / 0.18) calc(100% - var(--edge-b) * 0.35), transparent 100%);
+  -webkit-mask-image: var(--fade-x), var(--fade-y);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--fade-x), var(--fade-y);
+  mask-composite: intersect;
+  /* 3D yüklenene kadar (ve yüklenemezse) görünen sade ışık: tavan lambası + stop lambası yansıması */
+  background:
+    radial-gradient(38% 30% at 70% 0%, color-mix(in srgb, var(--ap-accent-on-dark) 16%, transparent), transparent 70%),
+    radial-gradient(28% 22% at 78% 78%, color-mix(in srgb, var(--ap-cta) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--ap-chrome-2), var(--ap-bg) 70%);
+}
+
+/* Tuval modeller hazır olunca opaklıkla belirir */
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--ap-dur-5) var(--ap-ease-out);
+}
+.stage[data-status='ready'] .canvas {
+  opacity: 1;
+}
+.stage[data-status='fallback'] .canvas {
+  display: none;
+}
+
+/* Kenarlar sayfa zeminine (--ap-bg) erir: sahne kesik bir kutu değil, sayfanın devamı gibi durur.
+   Sol: yazının okunduğu bölge koyulaşır; sağ ve üst: ince erime; alt: HUD şeridinin oturduğu geniş erime. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--ap-bg) 0%, color-mix(in srgb, var(--ap-bg) 82%, transparent) 14%,
+      color-mix(in srgb, var(--ap-bg) 45%, transparent) 36%, transparent 58%),
+    linear-gradient(270deg, var(--ap-bg) 0%, color-mix(in srgb, var(--ap-bg) 55%, transparent) 6%, transparent 18%),
+    linear-gradient(180deg, var(--ap-bg) 0%, transparent 14%),
+    linear-gradient(0deg, var(--ap-bg) 0%, color-mix(in srgb, var(--ap-bg) 78%, transparent) 16%, transparent 42%);
+}
+
+/* CC BY 4.0 atfı: çok sade, sağ alt köşe (şeridin altında, erime bölgesinin hemen üstünde: okunur kalır) */
+.credit {
+  position: absolute;
+  z-index: 2;
+  /* erime kapalıyken (açık mod) kart kenarına yapışmasın */
+  right: max(var(--edge-r), var(--ap-space-3));
+  bottom: calc(max(var(--edge-b), var(--ap-space-1)) + 4px);
+  font-size: 0.625rem;
+  letter-spacing: 0.01em;
+  color: var(--ap-chrome-text);
+  opacity: 0.38;
+  text-decoration: none;
+  pointer-events: auto;
+  transition: opacity var(--ap-dur-2) var(--ap-ease);
+}
+.credit:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+/* Tablet ve telefon: yazı üstte, araba ortada; karartma yukarıdan aşağı, yanlar ince erir */
+@media (max-width: 991.98px) {
+  .shade {
+    background:
+      linear-gradient(180deg, var(--ap-bg) 0%, color-mix(in srgb, var(--ap-bg) 80%, transparent) 22%,
+        color-mix(in srgb, var(--ap-bg) 30%, transparent) 40%, transparent 52%),
+      linear-gradient(90deg, var(--ap-bg) 0%, transparent 10%),
+      linear-gradient(270deg, var(--ap-bg) 0%, transparent 10%),
+      linear-gradient(0deg, var(--ap-bg) 0%, color-mix(in srgb, var(--ap-bg) 80%, transparent) 26%, transparent 48%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas,
+  .credit {
+    transition: none;
+  }
+}

@@ -1,0 +1,68 @@
+/* Önerilen bölge kartı aksiyonları. Renkler tokens.css'ten (iki tema); yalnızca transform/opacity canlanır:
+   hover tonu ::after katmanının opaklığıyla verilir (arka plan rengi canlandırılmaz). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ap-space-2);
+  margin-left: auto;
+}
+
+.btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--ap-radius-pill);
+  font-size: var(--ap-text-sm);
+  font-weight: var(--ap-weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--ap-dur-1) var(--ap-ease-out);
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(var(--ap-accent-rgb), 0.12);
+  opacity: 0;
+  transition: opacity var(--ap-dur-1) var(--ap-ease-out);
+}
+.btn:hover::after { opacity: 1; }
+.btn:active { transform: scale(0.97); }
+.btn:focus-visible {
+  outline: 2px solid var(--ap-accent);
+  outline-offset: 2px;
+}
+
+/* Birincil: Powder Blue yumuşak vurgu */
+.primary {
+  border: 1px solid rgba(var(--ap-accent-rgb), 0.4);
+  background: var(--ap-accent-soft);
+  color: var(--ap-accent);
+}
+/* Cep krokide seçiliyken: daha dolgun, onay simgeli */
+.active {
+  border-color: var(--ap-accent);
+  background: rgba(var(--ap-accent-rgb), 0.22);
+}
+
+/* İkincil: ince kenarlı sade */
+.ghost {
+  border: 1px solid var(--ap-border-strong);
+  background: transparent;
+  color: var(--ap-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn::after {
+    transition: none;
+  }
+  .btn:active { transform: none; }
+}
