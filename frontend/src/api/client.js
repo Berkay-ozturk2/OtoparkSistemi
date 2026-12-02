@@ -4,13 +4,29 @@
 // - 401 yanıtında (token gönderilmişse) oturumu kapatır
 // - Ağ hatasında "Sunucuya ulaşılamıyor" durumunu tüm uygulamaya duyurur
 
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-export const VISION_URL = (import.meta.env.VITE_VISION_URL || '/vision').replace(/\/+$/, '');
+import { getServerConfig, secureStorage, subscribeServerConfig, TOKEN_KEY } from '../platform/bridge';
 
-export const TOKEN_KEY = 'akillipark_token';
+// Sunucu adresleri platform katmanından gelir (masaüstü adaptörü → localStorage → .env).
+// `let` dışa aktarımı canlı bağlamadır: adres değişince içe aktaran modüller yeni değeri görür.
+export let API_URL = getServerConfig().apiUrl;
+export let VISION_URL = getServerConfig().visionUrl;
+
+try {
+  subscribeServerConfig((cfg) => {
+    const next = cfg || getServerConfig();
+    API_URL = next.apiUrl;
+    VISION_URL = next.visionUrl;
+  });
+} catch {
+  // SSR / test ortamı
+}
+
+export { TOKEN_KEY };
 export const USER_KEY = 'akillipark_user';
 
 export const SERVER_STATUS_EVENT = 'akillipark:server-status';
+/** Sunucuya ulaşılamazken tekrar ulaşıldığında (kaynak başına) bir kez yayınlanır: detail = { source } */
+export const CONNECTION_RESTORED_EVENT = 'akillipark:connection-restored';
 
 export class ApiError extends Error {
   constructor(message, status = 0, data = null) {
@@ -30,11 +46,7 @@ export class ApiError extends Error {
 }
 
 export function getToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
+  return secureStorage.getToken();
 }
 
 let unauthorizedHandler = null;
@@ -44,9 +56,17 @@ export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
 }
 
+// Kaynak başına son bilinen durum: çevrimdışı → çevrimiçi geçişinde görünümler tazelensin diye
+const lastOnline = {};
+
 function emitServerStatus(source, online) {
   try {
+    const wasOffline = lastOnline[source] === false;
+    lastOnline[source] = online;
     window.dispatchEvent(new CustomEvent(SERVER_STATUS_EVENT, { detail: { source, online } }));
+    if (online && wasOffline) {
+      window.dispatchEvent(new CustomEvent(CONNECTION_RESTORED_EVENT, { detail: { source } }));
+    }
   } catch {
     // SSR / test ortamı: yok say
   }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLotLayout, getRecommendation, getSlots, getSummary, getZones } from '../api/parking';
 import { useLot } from '../lot/LotContext';
 import useParkingHub from './useParkingHub';
+import useConnectionRestored from './useConnectionRestored';
 
 /** Olay verisi seçili otoparka mı ait? (lotCode yoksa eski sürüm backend → varsayılan otopark kabul edilir) */
 export function belongsToLot(item, lotCode, defaultLot = 'GAZI') {
@@ -120,6 +121,9 @@ export default function useParkingLive(extraHandlers = {}, options = {}) {
 
   useEffect(() => () => lotsTimer.current && clearTimeout(lotsTimer.current), []);
 
+  // Sunucu kesintisi bitince (REST geri geldi ya da hub yeniden bağlandı) görünüm bir kez tazelenir
+  const refreshAfterOutage = useConnectionRestored(loadAll, { enabled: options.enabled !== false });
+
   const { status: hubStatus } = useParkingHub(
     {
       ...extraHandlers,
@@ -143,7 +147,7 @@ export default function useParkingLive(extraHandlers = {}, options = {}) {
         extraHandlers.onSummaryUpdated?.(sum);
       },
       onReconnected: () => {
-        loadAll();
+        refreshAfterOutage();
         extraHandlers.onReconnected?.();
       },
     },
