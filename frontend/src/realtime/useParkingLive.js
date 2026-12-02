@@ -1,171 +1,85 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { getLotLayout, getRecommendation, getSlots, getSummary, getZones } from '../api/parking';
+import { useCallback, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLot } from '../lot/LotContext';
+import { queryKeys } from '../hooks/queries/keys';
+import { useLotLayout, useLotRecommendation, useLotSummary, useLotZones } from '../hooks/queries/parking';
 import useParkingHub from './useParkingHub';
-import useConnectionRestored from './useConnectionRestored';
 
-/** Olay verisi seçili otoparka mı ait? (lotCode yoksa eski sürüm backend → varsayılan otopark kabul edilir) */
-export function belongsToLot(item, lotCode, defaultLot = 'GAZI') {
-  if (!item) return false;
-  return (item.lotCode || defaultLot) === lotCode;
-}
+// Eski içe aktarımlar kırılmasın: yardımcılar realtime/lotEvents.js'e taşındı
+export { belongsToLot, mergeSlots } from './lotEvents';
 
-/** Değişen cepleri mevcut listeye işler (cep kodu otopark içinde benzersizdir) */
-export function mergeSlots(current, changed) {
-  if (!Array.isArray(changed) || changed.length === 0) return current;
-  const map = new Map(current.map((s) => [s.code, s]));
-  let touched = false;
-  changed.forEach((c) => {
-    if (!c || !c.code) return;
-    const prev = map.get(c.code);
-    if (!prev) return; // bu otoparkta olmayan cep
-    touched = true;
-    map.set(c.code, { ...prev, ...c, _flash: Date.now() });
-  });
-  return touched ? Array.from(map.values()) : current;
-}
+const EMPTY = [];
 
 /**
  * Seçili otoparkın canlı verisi: kroki düzeni (lot + cepler), özet, bölgeler, öneri.
- * REST ile ilk yükleme + SignalR SlotsUpdated/SummaryUpdated ile anlık güncelleme (seçili otoparka göre süzülür).
+ * Veri React Query'den gelir (önbellekli, otopark başına ayrı anahtar). SignalR olayları
+ * useParkingHub → realtime/hubQuerySync.js üzerinden aynı önbelleği günceller:
+ *   SlotsUpdated   → kroki cepleri yerinde birleştirilir; bölgeler + öneri kısa gecikmeyle tazelenir
+ *   SummaryUpdated → özet yerinde değiştirilir; otopark listesi (rozetler) tazelenir
+ * Sunucu kesintisi bitince tüm aktif sorgular tazelenir (queryClient.js).
  *
  * @param {object} extraHandlers  useParkingHub'a geçirilecek ek işleyiciler (GateEvent, ViolationDetected vb.)
- * @param {object} options        { withAuth, lotCode } — lotCode verilmezse genel seçili otopark (LotContext)
+ * @param {object} options        { withAuth, lotCode, enabled } — lotCode verilmezse genel seçili otopark
  */
 export default function useParkingLive(extraHandlers = {}, options = {}) {
-  const { lotCode: ctxLot, reloadLots } = useLot();
+  const { lotCode: ctxLot } = useLot();
   const lotCode = options.lotCode || ctxLot;
-  const hubOptions = { withAuth: options.withAuth, enabled: options.enabled };
+  const queryClient = useQueryClient();
 
-  const [lot, setLot] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [zones, setZones] = useState([]);
-  const [slots, setSlots] = useState([]);
-  const [recommendation, setRecommendation] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastUpdate, setLastUpdate] = useState(null);
-  const refreshTimer = useRef(null);
-  const lotsTimer = useRef(null);
-  const lotRef = useRef(lotCode);
-  lotRef.current = lotCode;
-  const reqId = useRef(0);
+  const layoutQ = useLotLayout(lotCode);
+  const summaryQ = useLotSummary(lotCode);
+  const zonesQ = useLotZones(lotCode);
+  const recQ = useLotRecommendation(lotCode);
 
-  const loadAll = useCallback(async () => {
-    const my = ++reqId.current;
-    const code = lotCode;
-    setError(null);
-    try {
-      const [layout, sum, z, rec] = await Promise.all([
-        getLotLayout(code).catch(async (err) => {
-          // Eski backend (bölüm 11 öncesi): düzen uç noktası yoksa yalnızca cepleri al
-          if (err?.status === 404) {
-            const s = await getSlots(code);
-            return { lot: null, zones: [], slots: s };
-          }
-          throw err;
-        }),
-        getSummary(code),
-        getZones(code),
-        getRecommendation(code).catch(() => null), // otopark doluysa 404 dönebilir
-      ]);
-      if (my !== reqId.current) return; // otopark bu arada değişti
-      const zoneList = Array.isArray(z) ? z : [];
-      // Bölge kat bilgisini düzendeki bölgelerle birleştir
-      const layoutZones = Array.isArray(layout?.zones) ? layout.zones : [];
-      const merged = zoneList.length
-        ? zoneList.map((zz) => ({ ...(layoutZones.find((lz) => lz.code === zz.code) || {}), ...zz }))
-        : layoutZones;
-      setLot(layout?.lot || null);
-      setSlots(Array.isArray(layout?.slots) ? layout.slots : []);
-      setSummary(sum);
-      setZones(merged);
-      setRecommendation(rec);
-      setLastUpdate(new Date());
-    } catch (err) {
-      if (my === reqId.current) setError(err);
-    } finally {
-      if (my === reqId.current) setLoading(false);
-    }
-  }, [lotCode]);
+  const { status: hubStatus } = useParkingHub(extraHandlers, { withAuth: options.withAuth, enabled: options.enabled });
 
-  // Bölge boş sayıları ve öneri, cep değişikliklerinden sonra kısa gecikmeyle tazelenir
-  const refreshDerived = useCallback(() => {
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(async () => {
-      const code = lotRef.current;
-      try {
-        const [z, rec] = await Promise.all([getZones(code), getRecommendation(code).catch(() => null)]);
-        if (code !== lotRef.current) return;
-        const zoneList = Array.isArray(z) ? z : [];
-        setZones((cur) => zoneList.map((zz) => ({ ...(cur.find((c) => c.code === zz.code) || {}), ...zz })));
-        setRecommendation(rec);
-      } catch {
-        // sessizce yok say; bir sonraki olayda tekrar denenir
-      }
-    }, 800);
-  }, []);
+  // Bölge listesi ile düzendeki bölgeler (kat bilgisi) birleştirilir
+  const zones = useMemo(() => {
+    const list = zonesQ.data || EMPTY;
+    const layoutZones = layoutQ.data?.zones || EMPTY;
+    return list.length ? list.map((z) => ({ ...(layoutZones.find((lz) => lz.code === z.code) || {}), ...z })) : layoutZones;
+  }, [zonesQ.data, layoutQ.data]);
 
-  useEffect(() => {
-    setLoading(true);
-    setSlots([]);
-    setLot(null);
-    setSummary(null);
-    setZones([]);
-    setRecommendation(null);
-    loadAll();
-    return () => {
-      if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    };
-  }, [loadAll]);
-
-  useEffect(() => () => lotsTimer.current && clearTimeout(lotsTimer.current), []);
-
-  // Sunucu kesintisi bitince (REST geri geldi ya da hub yeniden bağlandı) görünüm bir kez tazelenir
-  const refreshAfterOutage = useConnectionRestored(loadAll, { enabled: options.enabled !== false });
-
-  const { status: hubStatus } = useParkingHub(
-    {
-      ...extraHandlers,
-      onSlotsUpdated: (changed) => {
-        const mine = Array.isArray(changed) ? changed.filter((c) => belongsToLot(c, lotRef.current)) : [];
-        if (mine.length) {
-          setSlots((cur) => mergeSlots(cur, mine));
-          setLastUpdate(new Date());
-          refreshDerived();
-        }
-        extraHandlers.onSlotsUpdated?.(changed);
-      },
-      onSummaryUpdated: (sum) => {
-        if (sum && belongsToLot(sum, lotRef.current)) {
-          setSummary(sum);
-          setLastUpdate(new Date());
-        }
-        // Otopark seçicideki boş yer rozetleri (art arda gelen olaylarda tek istek)
-        if (lotsTimer.current) clearTimeout(lotsTimer.current);
-        lotsTimer.current = setTimeout(() => reloadLots?.(), 2000);
-        extraHandlers.onSummaryUpdated?.(sum);
-      },
-      onReconnected: () => {
-        refreshAfterOutage();
-        extraHandlers.onReconnected?.();
-      },
+  /** Kroki cep listesini önbellekte günceller (setState gibi: dizi ya da (eski) => yeni) */
+  const setSlots = useCallback(
+    (updater) => {
+      queryClient.setQueryData(queryKeys.parking.layout(lotCode), (old) => {
+        if (!old) return old;
+        const slots = typeof updater === 'function' ? updater(old.slots || EMPTY) : updater;
+        return { ...old, slots: Array.isArray(slots) ? slots : EMPTY };
+      });
     },
-    hubOptions,
+    [queryClient, lotCode],
   );
+
+  const reload = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.parking.layout(lotCode) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.parking.summary(lotCode) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.parking.zones(lotCode) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.parking.recommendation(lotCode) }),
+      ]),
+    [queryClient, lotCode],
+  );
+
+  // Eskisi gibi: düzen + özet + bölgeler birlikte gelir; biri hata verirse yükleme biter ve hata gösterilir
+  const error = layoutQ.error || summaryQ.error || zonesQ.error || null;
+  const loading = !error && (layoutQ.isPending || summaryQ.isPending || zonesQ.isPending);
+  const updatedAt = Math.max(layoutQ.dataUpdatedAt, summaryQ.dataUpdatedAt, zonesQ.dataUpdatedAt, recQ.dataUpdatedAt);
 
   return {
     lotCode,
-    lot,
-    summary,
+    lot: layoutQ.data?.lot || null,
+    summary: summaryQ.data ?? null,
     zones,
-    slots,
-    recommendation,
+    slots: layoutQ.data?.slots || EMPTY,
+    recommendation: recQ.data ?? null,
     loading,
     error,
-    lastUpdate,
+    lastUpdate: updatedAt ? new Date(updatedAt) : null,
     hubStatus,
-    reload: loadAll,
+    reload,
     setSlots,
   };
 }

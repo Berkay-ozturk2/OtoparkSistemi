@@ -1,7 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import useParkingLive, { belongsToLot } from '../../realtime/useParkingLive';
-import { getBackendAgents, getGateEvents, getReviewQueue, getViolations, overrideSlot } from '../../api/operator';
+import { applyViolationResolved } from '../../realtime/hubQuerySync';
+import {
+  queryKeys,
+  useBackendAgents,
+  useGateEvents,
+  useOperatorQueue,
+  useOverrideSlot,
+  useViolations,
+} from '../../hooks/queries';
 import LotSelector from '../../components/LotSelector';
 import PermitCheckBox from '../../components/PermitCheckBox';
 import ViolationResolveModal from '../../components/ViolationResolveModal';
@@ -24,13 +33,9 @@ import ViolationItem from '../../components/operator/ViolationItem';
 import { gateLabel, slotTypeLabel } from '../../utils/format';
 
 const BARRIER_OPEN_MS = 8000;
-const MAX_EVENTS = 60;
-
-function asAgentList(x) {
-  if (Array.isArray(x)) return x;
-  if (x && Array.isArray(x.agents)) return x.agents;
-  return [];
-}
+const GATE_EVENT_LIMIT = 30;
+const EMPTY = [];
+const CLOSED_BARRIERS = { Entry: { open: false, event: null }, Exit: { open: false, event: null } };
 
 function agentStatusVariant(status) {
   const s = String(status || '').toLowerCase();
@@ -43,24 +48,29 @@ function agentStatusVariant(status) {
 /** UC-08 (anlık doluluk), UC-01/UC-02 (giriş/çıkış olayları) — operatör canlı izleme ekranı */
 export default function CanliIzleme() {
   const toast = useToast();
-  const [events, setEvents] = useState([]);
-  const [eventsError, setEventsError] = useState(null);
-  const [barriers, setBarriers] = useState({
-    Entry: { open: false, event: null },
-    Exit: { open: false, event: null },
-  });
-  const [pendingCount, setPendingCount] = useState(0);
-  const [agents, setAgents] = useState([]);
+  const queryClient = useQueryClient();
   const { lotCode, lotName } = useLot();
+
+  // Sunucu durumu: React Query (SignalR olayları önbelleği realtime/hubQuerySync.js üzerinden günceller)
+  const eventsQ = useGateEvents({ limit: GATE_EVENT_LIMIT, lot: lotCode });
+  const violationsQ = useViolations({ lot: lotCode, status: 'Open' });
+  const queueQ = useOperatorQueue();
+  const agentsQ = useBackendAgents();
+  const overrideM = useOverrideSlot();
+  const events = eventsQ.data || EMPTY;
+  const violations = violationsQ.data || EMPTY;
+  const pendingCount = queueQ.data?.length ?? 0;
+  const agents = agentsQ.data || EMPTY;
+
+  // Ekran durumu: bariyerin canlı açık/kapalı hâli (son olaydan gelir, 8 sn sonra kapanır)
+  const [liveBarriers, setLiveBarriers] = useState(CLOSED_BARRIERS);
   const [soundOn, setSoundOn] = useState(isSoundOn);
-  const [violations, setViolations] = useState([]);
   const [violationToResolve, setViolationToResolve] = useState(null);
   const [resolveAs, setResolveAs] = useState('Resolved');
   const lotRef = useRef(lotCode);
   lotRef.current = lotCode;
   const [newBadge, setNewBadge] = useState(0);
   const [slotToEdit, setSlotToEdit] = useState(null);
-  const [overriding, setOverriding] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [, setTick] = useState(0);
 
@@ -74,48 +84,30 @@ export default function CanliIzleme() {
   const applyBarrier = useCallback((ev) => {
     const gate = ev.gate === 'Exit' ? 'Exit' : 'Entry';
     const open = ev.decision === 'Allowed';
-    setBarriers((b) => ({ ...b, [gate]: { open, event: ev } }));
+    setLiveBarriers((b) => ({ ...b, [gate]: { open, event: ev } }));
     if (closeTimers.current[gate]) clearTimeout(closeTimers.current[gate]);
     if (open) {
       closeTimers.current[gate] = setTimeout(() => {
-        setBarriers((b) => ({ ...b, [gate]: { ...b[gate], open: false } }));
+        setLiveBarriers((b) => ({ ...b, [gate]: { ...b[gate], open: false } }));
       }, BARRIER_OPEN_MS);
     }
   }, []);
 
-  const loadSide = useCallback(async () => {
-    setEventsError(null);
-    getViolations({ lot: lotCode, status: 'Open' })
-      .then((v) => setViolations(Array.isArray(v) ? v : []))
-      .catch(() => {});
-    try {
-      const list = await getGateEvents(30, lotCode);
-      const arr = Array.isArray(list) ? list : [];
-      setEvents(arr);
-      // Bariyer göstergelerinde her kapının son olayını (kapalı olarak) göster
-      const lastEntry = arr.find((e) => e.gate === 'Entry');
-      const lastExit = arr.find((e) => e.gate === 'Exit');
-      setBarriers((b) => ({
-        Entry: b.Entry.event && belongsToLot(b.Entry.event, lotCode) ? b.Entry : { open: false, event: lastEntry || null },
-        Exit: b.Exit.event && belongsToLot(b.Exit.event, lotCode) ? b.Exit : { open: false, event: lastExit || null },
-      }));
-    } catch (err) {
-      setEventsError(err);
-    }
-    getReviewQueue()
-      .then((q) => setPendingCount(Array.isArray(q) ? q.length : 0))
-      .catch(() => {});
-    getBackendAgents()
-      .then((a) => setAgents(asAgentList(a)))
-      .catch(() => {});
-  }, [lotCode]);
+  // Bariyer göstergesi: bu otoparkta canlı olay geldiyse o; yoksa her kapının son olayı (kapalı)
+  const barriers = useMemo(() => {
+    const pick = (gate) => {
+      const cur = liveBarriers[gate];
+      if (cur.event && belongsToLot(cur.event, lotCode)) return cur;
+      return { open: false, event: events.find((e) => e.gate === gate) || null };
+    };
+    return { Entry: pick('Entry'), Exit: pick('Exit') };
+  }, [liveBarriers, events, lotCode]);
 
   const live = useParkingLive(
     {
+      // Olay listesi, ihlaller, onay sayısı ve ajanlar önbellekten güncellenir; burada yalnızca yan etkiler var
       onGateEvent: (ev) => {
         if (!ev || !belongsToLot(ev, lotRef.current)) return; // başka otoparkın olayı
-        const item = { ...ev, _new: true, _key: `${ev.id ?? 'x'}-${Date.now()}` };
-        setEvents((list) => [item, ...list.filter((e) => e.id !== ev.id)].slice(0, MAX_EVENTS));
         applyBarrier(ev);
         beep(ev.decision);
         setNewBadge((n) => n + 1);
@@ -123,32 +115,15 @@ export default function CanliIzleme() {
           toast.warning(`Onay bekleyen okuma: ${ev.plate || 'okunamadı'} (${gateLabel(ev.gate)})`);
         }
       },
-      onReviewQueueChanged: (data) => {
-        if (data && typeof data.pendingCount === 'number') setPendingCount(data.pendingCount);
-      },
-      onAgentsUpdated: (data) => setAgents(asAgentList(data)),
       onViolationDetected: (v) => {
         if (!v) return;
-        const mine = belongsToLot(v, lotRef.current);
         playAlert('Violation');
         toast.show(
           `♿ İhlal: ${v.lotName || v.lotCode || ''} · ${v.slotCode} engelli cebine izinsiz araç park etti!`,
           'danger',
           9000,
         );
-        if (mine) {
-          setViolations((list) => [{ ...v, _new: true }, ...list.filter((x) => x.id !== v.id)]);
-          setSlots((list) => list.map((s) => (s.code === v.slotCode ? { ...s, hasViolation: true, _flash: Date.now() } : s)));
-        }
       },
-      onViolationResolved: (v) => {
-        if (!v) return;
-        setViolations((list) => list.filter((x) => x.id !== v.id));
-        if (belongsToLot(v, lotRef.current)) {
-          setSlots((list) => list.map((s) => (s.code === v.slotCode ? { ...s, hasViolation: false } : s)));
-        }
-      },
-      onReconnected: () => loadSide(),
     },
     { withAuth: true },
   );
@@ -156,21 +131,26 @@ export default function CanliIzleme() {
   const { lot, summary, zones, slots, recommendation, loading, error, hubStatus, reload, setSlots } = live;
   const violationCodes = violations.map((v) => v.slotCode);
 
+  // Otopark değişince ekran durumu sıfırlanır (listeler zaten otopark başına ayrı sorgudur)
   useEffect(() => {
-    setEvents([]);
     setNewBadge(0);
-    setBarriers({ Entry: { open: false, event: null }, Exit: { open: false, event: null } });
+    setLiveBarriers(CLOSED_BARRIERS);
   }, [lotCode]);
 
+  // Göreli zaman etiketleri için 30 sn'de bir yeniden çizim; çıkarken bariyer zamanlayıcıları temizlenir
   useEffect(() => {
-    loadSide();
     const t = setInterval(() => setTick((x) => x + 1), 30000);
     const timers = closeTimers.current;
     return () => {
       clearInterval(t);
       Object.values(timers).forEach(clearTimeout);
     };
-  }, [loadSide]);
+  }, []);
+
+  const refreshAll = () => {
+    reload();
+    queryClient.invalidateQueries({ queryKey: queryKeys.operator.all });
+  };
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(!!document.fullscreenElement);
@@ -193,20 +173,20 @@ export default function CanliIzleme() {
     }
   };
 
-  const doOverride = async () => {
+  const doOverride = () => {
     if (!slotToEdit) return;
+    const { code } = slotToEdit;
     const occupied = !slotToEdit.isOccupied;
-    setOverriding(true);
-    try {
-      await overrideSlot(slotToEdit.code, occupied, lotCode);
-      setSlots((list) => list.map((s) => (s.code === slotToEdit.code ? { ...s, isOccupied: occupied, _flash: Date.now() } : s)));
-      toast.success(`${slotToEdit.code} cebi ${occupied ? 'DOLU' : 'BOŞ'} olarak işaretlendi.`);
-      setSlotToEdit(null);
-    } catch (err) {
-      toast.error(err);
-    } finally {
-      setOverriding(false);
-    }
+    overrideM.mutate(
+      { code, occupied, lot: lotCode },
+      {
+        onSuccess: () => {
+          toast.success(`${code} cebi ${occupied ? 'DOLU' : 'BOŞ'} olarak işaretlendi.`);
+          setSlotToEdit(null);
+        },
+        onError: (err) => toast.error(err),
+      },
+    );
   };
 
   const rate = summary?.occupancyRate ?? 0;
@@ -241,10 +221,7 @@ export default function CanliIzleme() {
             className="btn btn-sm btn-outline-primary"
             aria-label="Verileri yenile"
             title="Verileri yenile"
-            onClick={() => {
-              reload();
-              loadSide();
-            }}
+            onClick={refreshAll}
           >
             <i aria-hidden="true" className="bi bi-arrow-clockwise" />
           </button>
@@ -447,8 +424,8 @@ export default function CanliIzleme() {
             </Link>
           </div>
           <div className="card-body event-feed" role="log" aria-live="polite" aria-relevant="additions" aria-label="Son geçiş olayları" onMouseEnter={() => setNewBadge(0)}>
-            <ErrorAlert error={eventsError} onRetry={loadSide} />
-            {events.length === 0 && !eventsError && (
+            <ErrorAlert error={eventsQ.error} onRetry={() => eventsQ.refetch()} />
+            {events.length === 0 && !eventsQ.error && (
               <div className="text-center text-secondary py-4">
                 <i aria-hidden="true" className="bi bi-hourglass d-block fs-2 mb-2" />
                 Henüz geçiş olayı yok. Kameralar plaka okudukça burada görünecek.
@@ -471,10 +448,7 @@ export default function CanliIzleme() {
         violation={violationToResolve}
         initialStatus={resolveAs}
         onClose={() => setViolationToResolve(null)}
-        onResolved={(v) => {
-          setViolations((list) => list.filter((x) => x.id !== v.id));
-          setSlots((list) => list.map((s) => (s.code === v.slotCode ? { ...s, hasViolation: false } : s)));
-        }}
+        onResolved={(v) => applyViolationResolved(queryClient, v)}
       />
 
       <ConfirmModal
@@ -483,7 +457,7 @@ export default function CanliIzleme() {
         icon="bi-pencil-square"
         variant={slotToEdit?.isOccupied ? 'success' : 'danger'}
         confirmText={slotToEdit?.isOccupied ? 'BOŞ olarak işaretle' : 'DOLU olarak işaretle'}
-        busy={overriding}
+        busy={overrideM.isPending}
         onConfirm={doOverride}
         onCancel={() => setSlotToEdit(null)}
       >

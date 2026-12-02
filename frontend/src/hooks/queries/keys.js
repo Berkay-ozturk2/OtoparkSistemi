@@ -1,0 +1,61 @@
+// Tüm React Query anahtarları tek yerde: SignalR eşitlemesi (realtime/hubQuerySync.js) ve
+// mutasyonlar aynı anahtarları kullanır. Önek dizileri ([alan, kaynak]) toplu geçersiz kılmaya yarar.
+// `lot` undefined → "tüm otoparklar / varsayılan" sorgusu (API'deki gibi).
+
+export const queryKeys = {
+  parking: {
+    all: ['parking'],
+    lots: () => ['parking', 'lots'],
+    layoutAll: ['parking', 'layout'],
+    layout: (lot) => ['parking', 'layout', lot],
+    summaryAll: ['parking', 'summary'],
+    summary: (lot) => ['parking', 'summary', lot],
+    zonesAll: ['parking', 'zones'],
+    zones: (lot) => ['parking', 'zones', lot],
+    slots: (lot) => ['parking', 'slots', lot],
+    recommendationAll: ['parking', 'recommendation'],
+    recommendation: (lot) => ['parking', 'recommendation', lot],
+    tariffs: () => ['parking', 'tariffs'],
+  },
+  operator: {
+    all: ['operator'],
+    reviewQueueAll: ['operator', 'reviewQueue'],
+    reviewQueue: (lot) => ['operator', 'reviewQueue', lot],
+    gateEventsAll: ['operator', 'gateEvents'],
+    gateEvents: ({ limit = 50, lot } = {}) => ['operator', 'gateEvents', { limit, lot }],
+    activeSessionsAll: ['operator', 'activeSessions'],
+    activeSessions: (lot) => ['operator', 'activeSessions', lot],
+    agents: () => ['operator', 'agents'],
+    violationsAll: ['operator', 'violations'],
+    violations: ({ lot, status } = {}) => ['operator', 'violations', { lot, status }],
+    slotDetail: (id) => ['operator', 'slotDetail', id],
+  },
+  admin: {
+    all: ['admin'],
+    dashboardAll: ['admin', 'dashboard'],
+    dashboard: (lot) => ['admin', 'dashboard', lot || 'all'],
+    tariffs: () => ['admin', 'tariffs'],
+    settings: () => ['admin', 'settings'],
+    users: () => ['admin', 'users'],
+    abandoned: (lot) => ['admin', 'abandoned', lot],
+    occupancyReport: (params) => ['admin', 'occupancyReport', params],
+    revenueReport: (params) => ['admin', 'revenueReport', params],
+    auditLogs: (limit) => ['admin', 'auditLogs', limit],
+    privacyRequests: () => ['admin', 'privacyRequests'],
+    permitsAll: ['admin', 'permits'],
+    permits: (status) => ['admin', 'permits', status],
+    lots: () => ['admin', 'lots'],
+  },
+  subscriptions: {
+    all: ['subscriptions'],
+    list: ({ status, lot } = {}) => ['subscriptions', 'list', { status, lot }],
+    report: ({ year, lot } = {}) => ['subscriptions', 'report', { year, lot }],
+  },
+  driver: {
+    all: ['driver'],
+    vehicles: () => ['driver', 'vehicles'],
+    reservations: () => ['driver', 'reservations'],
+    sessions: () => ['driver', 'sessions'],
+    permits: () => ['driver', 'permits'],
+  },
+};

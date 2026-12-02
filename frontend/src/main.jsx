@@ -1,6 +1,7 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
@@ -9,6 +10,8 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import './theme/tokens.css';
 import './styles.css';
 import './theme/admin.css';
+// Tailwind v4: preflight yok, `tw:` önekli, @layer içinde → yukarıdaki katmansız stilleri ezmez
+import './theme/tailwind.css';
 
 import App from './App';
 import { AuthProvider } from './auth/AuthContext';
@@ -16,19 +19,32 @@ import { ToastProvider } from './components/Toast';
 import { LotProvider } from './lot/LotContext';
 
 import { APP_TARGET, initPlatform } from './platform/bridge';
+import { queryClient } from './queryClient';
+
+// React Query geliştirici araçları yalnızca geliştirmede yüklenir (üretim paketine girmez)
+const QueryDevtools = import.meta.env.DEV
+  ? lazy(() => import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })))
+  : null;
 
 function renderApp() {
   createRoot(document.getElementById('root')).render(
     <StrictMode>
-      <BrowserRouter>
-        <AuthProvider>
-          <ToastProvider>
-            <LotProvider>
-              <App />
-            </LotProvider>
-          </ToastProvider>
-        </AuthProvider>
-      </BrowserRouter>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <ToastProvider>
+              <LotProvider>
+                <App />
+              </LotProvider>
+            </ToastProvider>
+          </AuthProvider>
+        </BrowserRouter>
+        {QueryDevtools && (
+          <Suspense fallback={null}>
+            <QueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+          </Suspense>
+        )}
+      </QueryClientProvider>
     </StrictMode>,
   );
 }

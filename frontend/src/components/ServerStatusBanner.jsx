@@ -18,7 +18,7 @@ export default function ServerStatusBanner() {
 
   // Çevrimdışıyken üstel geri çekilmeyle otomatik kontrol (2, 4, 8 … en çok 30 sn). Tarayıcı yeniden
   // çevrimiçi olunca beklemeden denenir. Başarılı istek SERVER_STATUS olayıyla bandı kapatır ve
-  // CONNECTION_RESTORED olayıyla açık görünümlerin tazelenmesini tetikler (bkz. api/client.js).
+  // CONNECTION_RESTORED olayıyla açık görünümlerin tazelenmesini tetikler (bkz. api/client.ts).
   useEffect(() => {
     if (!offline) return undefined;
     let disposed = false;

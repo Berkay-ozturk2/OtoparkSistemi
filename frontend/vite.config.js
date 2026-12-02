@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 // Ağır üçüncü taraf paketleri ayrı, uzun süre önbelleklenebilir parçalara ayırır:
 //   three-webgl  → three (WebGL motoru)
@@ -49,7 +50,7 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
       strictPort: true,
@@ -58,6 +59,17 @@ export default defineConfig(({ mode }) => {
     preview: {
       port: 4173,
       proxy,
+    },
+    // Vitest (npx vitest run): birim/bileşen testleri src/**; Playwright e2e/ ayrı çalışır
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      include: ['src/**/*.{test,spec}.{ts,tsx,js,jsx}'],
+      exclude: ['node_modules/**', 'dist/**', 'e2e/**'],
+      css: false,
+      restoreMocks: true,
+      unstubEnvs: true,
+      unstubGlobals: true,
     },
     build: {
       outDir: 'dist',

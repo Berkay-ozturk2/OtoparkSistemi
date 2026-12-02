@@ -11,3 +11,9 @@ public/models/polycars/
 # Ana sayfa 3D vitrin modelleri (garaj: Sketchfab Standard lisansı tek başına dosya olarak
 # dağıtımı yasaklar). Dosyaları Berkay'dan özelden isteyin; README → Adım 4b
 public/models/hero/
+
+# Test çıktıları (Vitest kapsama, Playwright rapor/iz)
+coverage/
+test-results/
+playwright-report/
+blob-report/

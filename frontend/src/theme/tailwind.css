@@ -1,0 +1,154 @@
+/* =====================================================================
+   Tailwind CSS v4 — tokens.css köprüsü
+   ---------------------------------------------------------------------
+   Güvenli kurulum (mevcut Bootstrap + styles.css görünümü değişmez):
+   1) Preflight (tailwindcss/preflight.css) YÜKLENMEZ: Bootstrap reboot
+      zaten temel sıfırlamayı yapıyor; ikinci bir sıfırlama başlık, liste,
+      görsel ve form öğelerinin görünümünü bozardı.
+   2) Tüm sınıflar `tw:` önekiyle üretilir (ör. `tw:flex tw:gap-3 tw:bg-surface`).
+      Böylece Bootstrap'in `.table`, `.border`, `.rounded`, `.collapse`,
+      `.visible`, `.container` … sınıflarıyla ad çakışması olmaz.
+   3) Tailwind kuralları @layer içinde kalır. Katmansız CSS (Bootstrap,
+      styles.css, admin.css, *.module.css) her zaman katmanlı CSS'i yener:
+      aynı öğede Bootstrap bileşen sınıfı ile çakışan bir `tw:` yardımcı
+      sınıfı etkisiz kalır. Yeni bileşenlerde ya Bootstrap ya Tailwind
+      yardımcılarını seçin; ikisini aynı özellik için karıştırmayın.
+   4) Renk paleti, boşluk, köşe, gölge, yazı ölçeği ve hareket değerleri
+      YALNIZCA tokens.css'teki --ap-* değişkenlerinden gelir. Tailwind'in
+      varsayılan renkleri (`--color-*: initial`) kapatıldı: `tw:bg-red-500`
+      gibi ham palet sınıfları üretilmez. `inline` sayesinde sınıflar
+      var(--ap-*) olarak yazılır, açık/koyu tema geçişi otomatik çalışır.
+   ===================================================================== */
+
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme) prefix(tw);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(tw) source(none);
+
+/* Yalnızca uygulama kaynakları taranır (node_modules, dist, e2e hariç) */
+@source '../';
+
+/* `tw:dark:` uygulamanın tema anahtarını izler (sistem tercihini değil). Yine de renk farkını
+   token'da çözmek esastır (CLAUDE.md §3); bu varyant yalnız yerleşim farkları içindir. */
+@custom-variant dark (&:where([data-bs-theme='dark'], [data-bs-theme='dark'] *));
+
+@theme inline {
+  /* ---- Renkler: anlamsal token'lar ---- */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-bg: var(--ap-bg);
+  --color-section: var(--ap-section);
+  --color-surface: var(--ap-surface);
+  --color-surface-1: var(--ap-surface-1);
+  --color-surface-2: var(--ap-surface-2);
+  --color-surface-3: var(--ap-surface-3);
+  --color-surface-raised: var(--ap-surface-raised);
+  --color-surface-hover: var(--ap-surface-hover);
+  --color-surface-pressed: var(--ap-surface-pressed);
+  --color-surface-inverse: var(--ap-surface-inverse);
+
+  --color-text: var(--ap-text);
+  --color-text-secondary: var(--ap-text-secondary);
+  --color-text-muted: var(--ap-text-muted);
+  --color-text-subtle: var(--ap-text-subtle);
+  --color-text-inverse: var(--ap-text-inverse);
+
+  --color-border: var(--ap-border);
+  --color-border-subtle: var(--ap-border-subtle);
+  --color-border-strong: var(--ap-border-strong);
+
+  --color-brand: var(--ap-brand);
+  --color-brand-strong: var(--ap-brand-strong);
+  --color-brand-soft: var(--ap-brand-soft);
+  --color-brand-muted: var(--ap-brand-muted);
+  --color-on-brand: var(--ap-on-brand);
+
+  --color-accent: var(--ap-accent);
+  --color-accent-strong: var(--ap-accent-strong);
+  --color-accent-soft: var(--ap-accent-soft);
+  --color-accent-muted: var(--ap-accent-muted);
+  --color-on-accent: var(--ap-on-accent);
+
+  --color-cta: var(--ap-cta);
+  --color-cta-hover: var(--ap-cta-hover);
+  --color-on-cta: var(--ap-on-cta);
+
+  --color-success: var(--ap-success);
+  --color-success-soft: var(--ap-success-soft);
+  --color-warning: var(--ap-warning);
+  --color-warning-soft: var(--ap-warning-soft);
+  --color-danger: var(--ap-danger);
+  --color-danger-soft: var(--ap-danger-soft);
+  --color-info: var(--ap-info);
+  --color-info-soft: var(--ap-info-soft);
+
+  --color-chrome-1: var(--ap-chrome-1);
+  --color-chrome-2: var(--ap-chrome-2);
+  --color-chrome-3: var(--ap-chrome-3);
+  --color-chrome-text: var(--ap-chrome-text);
+  --color-accent-on-dark: var(--ap-accent-on-dark);
+
+  /* Park yeri durumları (simge/desen ile birlikte kullanılır: P, ♿, R, ★, X) */
+  --color-slot-free: var(--ap-slot-free);
+  --color-slot-free-soft: var(--ap-slot-free-soft);
+  --color-slot-occupied: var(--ap-slot-occupied);
+  --color-slot-occupied-soft: var(--ap-slot-occupied-soft);
+  --color-slot-disabled: var(--ap-slot-disabled);
+  --color-slot-disabled-soft: var(--ap-slot-disabled-soft);
+  --color-slot-reserved: var(--ap-slot-reserved);
+  --color-slot-reserved-soft: var(--ap-slot-reserved-soft);
+  --color-slot-subscriber: var(--ap-slot-subscriber);
+  --color-slot-subscriber-soft: var(--ap-slot-subscriber-soft);
+  --color-slot-inactive: var(--ap-slot-inactive);
+
+  /* ---- Boşluk: Tailwind'in sayısal ölçeği (tw:p-4 = 1rem) zaten
+     --ap-space-N ile birebir aynı; ölçek token'a bağlanır ki tek kaynak kalsın.
+     tw:p-1 → var(--ap-space-1) × 1 … tw:p-4 → 4 × 0.25rem = var(--ap-space-4) */
+  --spacing: var(--ap-space-1);
+
+  /* ---- Yazı ---- */
+  --font-sans: var(--ap-font-sans);
+  --font-mono: var(--ap-font-mono);
+  --text-xs: var(--ap-text-xs);
+  --text-sm: var(--ap-text-sm);
+  --text-base: var(--ap-text-md);
+  --text-lg: var(--ap-text-lg);
+  --text-xl: var(--ap-text-xl);
+  --text-2xl: var(--ap-text-2xl);
+  --text-3xl: var(--ap-text-3xl);
+  --text-4xl: var(--ap-text-4xl);
+  --font-weight-normal: var(--ap-weight-regular);
+  --font-weight-medium: var(--ap-weight-medium);
+  --font-weight-semibold: var(--ap-weight-semibold);
+  --font-weight-bold: var(--ap-weight-bold);
+  --font-weight-extrabold: var(--ap-weight-black);
+  --leading-tight: var(--ap-leading-tight);
+  --leading-normal: var(--ap-leading-normal);
+
+  /* ---- Köşe ve gölge ---- */
+  --radius-xs: var(--ap-radius-xs);
+  --radius-sm: var(--ap-radius-sm);
+  --radius-md: var(--ap-radius-md);
+  --radius-lg: var(--ap-radius-lg);
+  --radius-xl: var(--ap-radius-xl);
+  --radius-2xl: var(--ap-radius-2xl);
+  --radius-full: var(--ap-radius-pill);
+  --shadow-sm: var(--ap-shadow-sm);
+  --shadow-md: var(--ap-card-shadow);
+  --shadow-lg: var(--ap-shadow-lg);
+
+  /* ---- Kırılım noktaları: Bootstrap 5 ile aynı (tw:md: ≡ col-md-*) ---- */
+  --breakpoint-sm: 36rem; /* 576px */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 62rem; /* 992px */
+  --breakpoint-xl: 75rem; /* 1200px */
+  --breakpoint-2xl: 87.5rem; /* 1400px */
+
+  /* ---- Hareket (CLAUDE.md: CSS geçişleri --ap-dur-* / --ap-ease kullanır) ---- */
+  --default-transition-duration: var(--ap-dur-2);
+  --default-transition-timing-function: var(--ap-ease);
+  --ease-out: var(--ap-ease-out);
+  --ease-in-out: var(--ap-ease-in-out);
+}
