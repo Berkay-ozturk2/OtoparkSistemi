@@ -74,7 +74,7 @@ export default function YolTarifi() {
     [params, setParams, setLotCode],
   );
 
-  const useMyLocation = useCallback(async () => {
+  const requestMyLocation = useCallback(async () => {
     setLocating(true);
     setLocError(null);
     try {
@@ -92,8 +92,8 @@ export default function YolTarifi() {
 
   // Sayfa açılınca konumu bir kez iste
   useEffect(() => {
-    useMyLocation();
-  }, [useMyLocation]);
+    requestMyLocation();
+  }, [requestMyLocation]);
 
   // Başlangıç ve hedef hazır olunca rotayı hesapla
   useEffect(() => {
@@ -188,7 +188,7 @@ export default function YolTarifi() {
                 )}
               </div>
               <div className="d-flex flex-wrap gap-2">
-                <button type="button" className="btn btn-sm btn-primary" onClick={useMyLocation} disabled={locating}>
+                <button type="button" className="btn btn-sm btn-primary" onClick={requestMyLocation} disabled={locating}>
                   {locating ? <span className="spinner-border spinner-border-sm me-1" /> : <i aria-hidden="true" className="bi bi-crosshair me-1" />}
                   Konumumu kullan
                 </button>

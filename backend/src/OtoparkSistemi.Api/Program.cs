@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -142,6 +143,30 @@ builder.Services.AddCors(options =>
         .AllowCredentials());
 });
 
+// ---------------- İstek sınırı ----------------
+var plateLookupLimit = config.GetSection("RateLimiting:PlateLookup").Get<FixedWindowLimitOptions>() ?? new FixedWindowLimitOptions();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new ErrorResponse("Çok fazla sorgu yaptınız. Lütfen biraz bekleyip tekrar deneyin."), ct);
+    };
+    // İstemci IP'si başına sabit pencere (kuyruk yok: sınır aşılınca hemen 429)
+    options.AddPolicy(RateLimitPolicies.PlateLookup, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, plateLookupLimit.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, plateLookupLimit.WindowSeconds)),
+                QueueLimit = 0
+            }));
+});
+
 // ---------------- Swagger ----------------
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -242,6 +267,7 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

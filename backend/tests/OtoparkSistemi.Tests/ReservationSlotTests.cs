@@ -126,7 +126,8 @@ public class ReservationSlotTests : IDisposable
         await _t.Gate.ProcessAsync(new GateInput("giris-1", GateType.Entry, "06ABC123", 0.95, true, IsManual: false));
 
         var session = await _t.Db.ParkingSessions.Include(s => s.Reservation).SingleAsync();
-        var charge = await _t.Parking.GetChargeAsync(session);
+        var ctx = await _t.Parking.GetFeeContextAsync();
+        var charge = _t.Parking.ComputeCharge(session, ctx, _t.Now);
         Assert.Equal(40m, charge.Prepaid); // yalnızca rezervasyon ücreti düşülür
     }
 }

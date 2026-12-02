@@ -1,0 +1,23 @@
+namespace OtoparkSistemi.Api.Middleware;
+
+/// <summary>
+/// İstek sınırı politika adları. Ayarlar appsettings.json → "RateLimiting" bölümünden okunur.
+/// </summary>
+public static class RateLimitPolicies
+{
+    /// <summary>
+    /// Girişsiz plaka sorgusu (GET /api/parking/locate/{plate}). Yanıt aracın otoparkını, katını ve giriş saatini
+    /// içerdiği için (KVKK) plaka taramasını zorlaştırmak amacıyla istemci IP'si başına sınırlandırılır.
+    /// </summary>
+    public const string PlateLookup = "plate-lookup";
+}
+
+/// <summary>Sabit pencereli istek sınırı ayarları.</summary>
+public sealed class FixedWindowLimitOptions
+{
+    /// <summary>Pencere başına izin verilen istek sayısı.</summary>
+    public int PermitLimit { get; set; } = 10;
+
+    /// <summary>Pencere süresi (saniye).</summary>
+    public int WindowSeconds { get; set; } = 60;
+}

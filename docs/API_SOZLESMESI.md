@@ -93,7 +93,7 @@ Backend son durumu bellekte tutar; `GET /api/operator/agents` ile operatöre sun
 | GET | /api/parking/zones | `[{id, code, name, floor, totalSlots, freeSlots}]` |
 | GET | /api/parking/slots | `[{id, code, zoneCode, isOccupied, isReserved, updatedAt, mapX, mapY, mapW, mapH}]` (kroki koordinatları 0..1000 × 0..600 tuval) |
 | GET | /api/parking/recommendation | `{zoneCode, zoneName, freeSlots, slotCode}` (en çok boş yeri olan bölge, içinden ilk boş cep) |
-| GET | /api/parking/locate/{plate} | `{plate, zoneCode, zoneName, floor, entryTime, durationMinutes, currentFee, isPaid}`; 404 "Araç içeride bulunamadı" (UC-06) |
+| GET | /api/parking/locate/{plate} | `{plate, zoneCode, zoneName, floor, entryTime, durationMinutes, currentFee, isPaid}`; 404 "Araç içeride bulunamadı" (UC-06). IP başına istek sınırı (varsayılan 10 istek/60 sn, `RateLimiting:PlateLookup`); aşılırsa 429 + `Retry-After` |
 | GET | /api/parking/tariffs | aktif tarife listesi (aşağıdaki Tariff nesnesi) |
 | GET | /api/payments/quote/{plate} | `{sessionId, plate, entryTime, durationMinutes, amount, isPaid}`; 404 (UC-03, girişsiz ödeme) |
 | POST | /api/payments/pay | aşağıya bakın — girişsiz de çalışır |

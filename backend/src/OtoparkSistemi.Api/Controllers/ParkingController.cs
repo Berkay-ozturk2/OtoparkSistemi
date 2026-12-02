@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using OtoparkSistemi.Api.Dtos;
+using OtoparkSistemi.Api.Middleware;
 using OtoparkSistemi.Api.Services;
 
 namespace OtoparkSistemi.Api.Controllers;
@@ -41,8 +43,12 @@ public class ParkingController(ParkingService parking) : ControllerBase
     public async Task<ActionResult<RecommendationDto>> Recommendation([FromQuery] string? lot, [FromQuery] bool disabled = false, CancellationToken ct = default) =>
         Ok(await parking.GetRecommendationAsync(lot, disabled, ct));
 
-    /// <summary>Otopark parametresi gerekmez; aktif oturum hangi otoparktaysa o döner.</summary>
+    /// <summary>
+    /// Otopark parametresi gerekmez; aktif oturum hangi otoparktaysa o döner.
+    /// Girişsiz olduğu için IP başına istek sınırı uygulanır (aşılırsa 429).
+    /// </summary>
     [HttpGet("locate/{plate}")]
+    [EnableRateLimiting(RateLimitPolicies.PlateLookup)]
     public async Task<ActionResult<LocateDto>> Locate(string plate, CancellationToken ct) =>
         Ok(await parking.LocateAsync(plate, ct));
 
