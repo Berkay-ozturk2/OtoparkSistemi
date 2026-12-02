@@ -1,0 +1,18 @@
+{
+  "identifier": "default",
+  "description": "Yerel personel penceresinin kullandığı komutlar",
+  "windows": ["main"],
+  "permissions": [
+    "allow-get-server-config",
+    "allow-set-server-config",
+    "allow-check-server-health",
+    "allow-secure-get-token",
+    "allow-secure-set-token",
+    "allow-secure-clear-token",
+    "allow-show-notification",
+    "allow-play-alert-sound",
+    "allow-open-gate",
+    "allow-get-gate-status",
+    "allow-print-receipt"
+  ]
+}

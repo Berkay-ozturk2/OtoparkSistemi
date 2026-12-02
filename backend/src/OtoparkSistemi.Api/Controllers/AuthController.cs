@@ -16,7 +16,8 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
 
     [HttpPost("login")]
     [AllowAnonymous]
-    public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request, CancellationToken ct)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<LoginResponse>> Login([FromBody] SessionLoginRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
             throw AppException.BadRequest("E-posta ve parola zorunludur.");
@@ -32,8 +33,29 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
         if (!account.IsActive)
             throw AppException.Forbidden("Hesabınız pasif durumda. Lütfen yöneticiyle iletişime geçin.");
 
+        if (request.UseRefreshToken && !TokenService.CanUseRefreshSession(account))
+            throw AppException.Forbidden("Yenilenebilir masaüstü oturumu yalnızca personel içindir.");
+
         await audit.LogAsync("Giriş", null, account.Email, ct);
+        if (request.UseRefreshToken)
+            return Ok(await tokens.StartSessionAsync(db, account, ct));
+
         return Ok(new LoginResponse(tokens.CreateToken(account), UserDto.From(account)));
+    }
+
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<RefreshableLoginResponse>> Refresh([FromBody] RefreshSessionRequest request, CancellationToken ct) =>
+        Ok(await tokens.RefreshSessionAsync(db, request.RefreshToken, ct));
+
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Logout([FromBody] RefreshSessionRequest request, CancellationToken ct)
+    {
+        await tokens.RevokeSessionAsync(db, request.RefreshToken, ct);
+        return NoContent();
     }
 
     [HttpPost("register")]
@@ -84,3 +106,8 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
         return Ok(UserDto.From(account));
     }
 }
+
+public sealed record SessionLoginRequest(string? Email, string? Password, bool UseRefreshToken = false)
+    : LoginRequest(Email, Password);
+
+public sealed record RefreshSessionRequest(string? RefreshToken);

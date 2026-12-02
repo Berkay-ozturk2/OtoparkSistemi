@@ -1,0 +1,84 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <controls:Card Padding="12">
+            <Grid Style="{DynamicResource DesktopOperatorForm}">
+                <WrapPanel>
+                    <StackPanel Width="135" Margin="0,0,8,5">
+                        <Label Content="Tarih aralığı" Style="{DynamicResource DesktopFieldLabel}" />
+                        <ComboBox ItemsSource="{Binding Options}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Range}" AutomationProperties.Name="Tarih aralığı" />
+                    </StackPanel>
+                    <StackPanel Width="140" Margin="0,0,8,5">
+                        <Label Content="Başlangıç" Style="{DynamicResource DesktopFieldLabel}" />
+                        <DatePicker SelectedDate="{Binding From}" IsEnabled="{Binding IsCustom}" AutomationProperties.Name="Başlangıç tarihi" />
+                    </StackPanel>
+                    <StackPanel Width="140" Margin="0,0,8,5">
+                        <Label Content="Bitiş" Style="{DynamicResource DesktopFieldLabel}" />
+                        <DatePicker SelectedDate="{Binding Through}" IsEnabled="{Binding IsCustom}" AutomationProperties.Name="Bitiş tarihi" />
+                    </StackPanel>
+                    <Button Content="Raporu getir" Command="{Binding LoadCommand}" VerticalAlignment="Bottom" Margin="0,0,7,5"
+                            Style="{DynamicResource DesktopPrimaryButton}" />
+                    <Button Content="CSV" Click="ExportCsv" IsEnabled="{Binding GotReport}" VerticalAlignment="Bottom" Margin="0,0,6,5"
+                            AutomationProperties.Name="CSV dışa aktar" Style="{DynamicResource DesktopSecondaryButton}" />
+                    <Button Content="PDF" Click="ExportPdf" IsEnabled="{Binding GotReport}" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                            AutomationProperties.Name="PDF dışa aktar" Style="{DynamicResource DesktopSecondaryButton}" />
+                </WrapPanel>
+            </Grid>
+        </controls:Card>
+        <StackPanel Grid.Row="1" Margin="0,7,0,8">
+            <TextBlock Text="{Binding Report.PeriodLabel, StringFormat=Gösterilen dönem {0}}" Style="{DynamicResource DesktopCaption}" />
+            <TextBlock Text="{Binding Report.SourceLabel}" Style="{DynamicResource DesktopCaption}" />
+            <TextBlock Style="{DynamicResource DesktopOperatorError}" />
+            <TextBlock x:Name="ExportFeedback" Style="{DynamicResource DesktopCaption}" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <TabControl Grid.Row="2" IsEnabled="{Binding GotReport}" Background="{DynamicResource DesktopSurfaceBrush}">
+            <TabItem Header="Doluluk">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="13">
+                        <WrapPanel Margin="0,0,0,11">
+                            <controls:StatTile Title="Toplam giriş" Value="{Binding Report.Occupancy.TotalEntries}" Width="160" Margin="0,0,8,0" />
+                            <controls:StatTile Title="Ortalama kalış" Value="{Binding Report.StayLabel}" Width="160" />
+                        </WrapPanel>
+                        <controls:ReportPlotControl DataContext="{Binding Report.HourlyPlot}" Margin="0,0,0,14" />
+                        <controls:ReportPlotControl DataContext="{Binding Report.DailyPlot}" />
+                        <TextBlock Text="{Binding PeakNote}" Style="{DynamicResource DesktopCaption}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Gelir">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="13">
+                        <WrapPanel Margin="0,0,0,11">
+                            <controls:StatTile Title="Toplam tahsilat" Value="{Binding Report.RevenueLabel}" Width="180" Margin="0,0,8,0" />
+                            <controls:StatTile Title="Başarılı ödeme" Value="{Binding Report.Revenue.Count}" Width="150" />
+                        </WrapPanel>
+                        <controls:ReportPlotControl DataContext="{Binding Report.RevenuePlot}" />
+                        <TextBlock Text="Ödeme yöntemine göre dağılım" Style="{DynamicResource DesktopSectionTitle}" Margin="0,12,0,7" />
+                        <ItemsControl ItemsSource="{Binding Report.Methods}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,9">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Amount}" Style="{DynamicResource DesktopCaption}" />
+                                            <TextBlock Text="{Binding Label}" />
+                                        </DockPanel>
+                                        <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="5" Margin="0,5,0,0"
+                                                     AutomationProperties.Name="{Binding Label}" Foreground="{DynamicResource DesktopAccentBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

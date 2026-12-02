@@ -1,0 +1,79 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
+             Loaded="FocusEmail">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+            <controls:Card Width="432" Padding="30" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <Border Width="54" Height="54" CornerRadius="13" HorizontalAlignment="Center"
+                            Background="{DynamicResource DesktopAccentBrush}">
+                        <TextBlock Text="P" FontSize="31" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   HorizontalAlignment="Center" Foreground="{DynamicResource DesktopAccentTextBrush}" />
+                    </Border>
+                    <TextBlock Text="Otopark Sistemi" Style="{DynamicResource DesktopPageTitle}"
+                               HorizontalAlignment="Center" Margin="0,12,0,2" />
+                    <TextBlock Text="Personel girişi" Style="{DynamicResource DesktopCaption}"
+                               HorizontalAlignment="Center" Margin="0,0,0,23" />
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Label x:Name="EmailLabel" Content="_E-posta" Target="{Binding ElementName=EmailInput}"
+                               Style="{DynamicResource DesktopFieldLabel}" />
+                        <TextBox x:Name="EmailInput" MinHeight="38" Margin="0,0,0,14"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=EmailLabel}"
+                                 Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label x:Name="PasswordLabel" Content="_Parola" Target="{Binding ElementName=PasswordInput}"
+                               Style="{DynamicResource DesktopFieldLabel}" />
+                        <PasswordBox x:Name="PasswordInput" MinHeight="38"
+                                     AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" />
+                        <CheckBox Content="Beni hatırla" IsChecked="{Binding RememberMe}" Margin="0,12,0,15" />
+                        <Button Content="Giriş yap" MinHeight="39" IsDefault="True" Click="Submit"
+                                Style="{DynamicResource DesktopPrimaryButton}" />
+                    </StackPanel>
+
+                    <StackPanel Margin="0,10,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BooleanVisibility}}">
+                        <ProgressBar Height="4" IsIndeterminate="True" AutomationProperties.Name="Oturum doğrulanıyor" />
+                        <TextBlock Text="Oturum doğrulanıyor…" Style="{DynamicResource DesktopCaption}" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <Border Background="{DynamicResource DesktopOccupiedSurfaceBrush}" CornerRadius="8" Padding="11,8"
+                            Margin="0,12,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource DesktopOccupiedTextBrush}"
+                                   AutomationProperties.LiveSetting="Assertive" />
+                    </Border>
+                    <Border BorderBrush="{DynamicResource DesktopBorderBrush}" BorderThickness="0,1,0,0"
+                            Padding="0,13,0,0" Margin="0,20,0,0"
+                            Visibility="{Binding UseMock, Converter={StaticResource BooleanVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="Örnek hesaplar" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="{Binding DemoAccounts}" Style="{DynamicResource DesktopCaption}" />
+                            <TextBlock Text="Örnek oturumlar uygulama kapanınca silinir."
+                                       Style="{DynamicResource DesktopCaption}" Margin="0,7,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </controls:Card>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
