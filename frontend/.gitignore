@@ -7,3 +7,7 @@ dist
 
 # polycars modelleri: lisans açık depoda paylaşımı yasaklar; scripts/convert-polycars.mjs ile üretin
 public/models/polycars/
+
+# Ana sayfa 3D vitrin modelleri (garaj: Sketchfab Standard lisansı tek başına dosya olarak
+# dağıtımı yasaklar). Dosyaları Berkay'dan özelden isteyin; README → Adım 4b
+public/models/hero/

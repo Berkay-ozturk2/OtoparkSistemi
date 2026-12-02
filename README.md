@@ -105,6 +105,17 @@ ancak **3D tanıtım sayfası açılmaz** ve krokide araç görselleri çıkmaz.
    ```
    Çıktı `frontend\public\models\polycars\` altına yazılır (bu klasör `.gitignore`'dadır, commitlemeyin).
 
+### Adım 4b — Ana sayfa 3D vitrini (isteğe bağlı)
+Ana sayfanın üstündeki karanlık otopark + spor araba sahnesi iki model dosyası kullanır. Bunlar da
+lisans gereği repoda **yoktur**; yoksa vitrin düz koyu arka planla açılır, başka bir şey bozulmaz.
+1. `garage.glb` ve `hero-car-svj.glb` dosyalarını Berkay'dan **özelden** isteyin.
+2. `frontend\public\models\hero\` klasörüne koyun (klasör `.gitignore`'da, commitlemeyin).
+
+Kaynaklar: garaj — [Basement Parking Garage Environment Underground](https://sketchfab.com/3d-models/basement-parking-garage-environment-underground-1ce0cc998a654a408d25832ab620a5d1),
+PolyNeast (Sketchfab Standard lisansı); araba — [Lamborghini Aventador LP 770-4 SVJ](https://sketchfab.com/3d-models/lamborghini-aventador-lp-770-4-svj-71460dcc354045ddb1e7a8670678ffca),
+amogusstrikesback2 (CC BY 4.0, atıf vitrinin sağ alt köşesinde). Dosyalar web için küçültüldü
+(dokular en fazla 1024 px, arabanın hasar parçaları çıkarıldı): ~24 MB + 4 MB → ~6,6 MB + 3,3 MB.
+
 ### Adım 5 — Çalıştırın
 `scripts\2_baslat.bat` → üç pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
 Giriş bilgileri yukarıdaki tabloda.
@@ -127,7 +138,7 @@ yeniden çalıştırın (zaten kurulu olanları atlar) ya da yalnızca arayüz i
 | 3D tanıtım sayfası boş / "polycars modelleri bulunamadı" | Adım 4'ü yapın |
 | Port kullanımda (5080, 8000, 5173) | Önceki pencereleri kapatın ve `2_baslat.bat`'ı yeniden çalıştırın |
 
-**Commitlemeyin:** `.env`, `otopark.db`, `node_modules`, `.venv`, `frontend/public/models/polycars/`.
+**Commitlemeyin:** `.env`, `otopark.db`, `node_modules`, `.venv`, `frontend/public/models/polycars/`, `frontend/public/models/hero/`.
 Bunlar `.gitignore`'da; GitHub Desktop'ta görünürlerse işaretlerini kaldırın.
 
 ## Kameraları bağlama

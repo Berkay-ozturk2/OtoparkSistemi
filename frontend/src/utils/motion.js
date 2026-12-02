@@ -26,6 +26,33 @@ export const dur = (seconds) => (prefersReducedMotion() ? 0 : seconds);
 
 export { gsap };
 
+/**
+ * 3D sahnede ışıkların yanıp sönmesi (ana sayfa vitrini: açık modda otopark lambaları yanar).
+ * Bir sayıyı (0 = kapalı, 1 = açık) floresan gibi kısa titreşimle açar, kapatırken yumuşakça kısar.
+ * Azaltılmış harekette titreşim yok, değer hemen hedefe geçer.
+ *  target   : { [key]: number } canlandırılacak nesne
+ *  on       : true → yan, false → sön
+ *  onUpdate : her karede çağrılır (sahneyi boyamak için)
+ * Dönen zaman çizelgesi kill() ile durdurulabilir.
+ */
+export function lightSwitch(target, key, on, onUpdate) {
+  const tl = gsap.timeline({ onUpdate });
+  if (prefersReducedMotion()) {
+    tl.set(target, { [key]: on ? 1 : 0 });
+    return tl;
+  }
+  if (on) {
+    tl.to(target, { [key]: 0.55, duration: DUR.micro / 3, ease: 'none' })
+      .to(target, { [key]: 0.08, duration: DUR.micro / 2, ease: 'none' })
+      .to(target, { [key]: 0.8, duration: DUR.micro / 3, ease: 'none' })
+      .to(target, { [key]: 0.3, duration: DUR.micro / 2, ease: 'none' })
+      .to(target, { [key]: 1, duration: DUR.color, ease: EASE.out });
+  } else {
+    tl.to(target, { [key]: 0, duration: DUR.slow, ease: EASE.inOut });
+  }
+  return tl;
+}
+
 // ---------------------------------------------------------------------------
 // Motion presetleri
 // ---------------------------------------------------------------------------

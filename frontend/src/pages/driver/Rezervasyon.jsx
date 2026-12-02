@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   cancelReservation,
   createReservation,
@@ -45,7 +45,14 @@ const RES_STEPS = ['Seçim', 'Ön ödeme', 'Onay'];
 export default function Rezervasyon() {
   const toast = useToast();
   const { lotCode: ctxLot, setLotCode: setCtxLot, lotName } = useLot();
-  const [resLot, setResLot] = useState(ctxLot);
+  // İsteğe bağlı ön seçim (ör. ana sayfa "Rezerve Et"): ?lot=GAZI&zone=B&slot=B01 — yalnızca ilk açılışta uygulanır
+  const [searchParams] = useSearchParams();
+  const [preset] = useState(() => ({
+    lot: searchParams.get('lot') || '',
+    zone: searchParams.get('zone') || '',
+    slot: searchParams.get('slot') || '',
+  }));
+  const [resLot, setResLot] = useState(preset.lot || ctxLot);
   const [slotType, setSlotType] = useState('Standard');
   const [permits, setPermits] = useState([]);
   const [zonesLoading, setZonesLoading] = useState(false);
@@ -55,14 +62,20 @@ export default function Rezervasyon() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [zoneCode, setZoneCode] = useState('');
+  const [zoneCode, setZoneCode] = useState(preset.zone);
   const [plate, setPlate] = useState('');
   const [start, setStart] = useState(toDateTimeInput(nextRoundHour(1)));
   const [end, setEnd] = useState(toDateTimeInput(nextRoundHour(3)));
 
   // Park yeri: 'auto' → sistem atar (ücretsiz), 'choose' → sürücü seçer (yer seçim ücreti)
-  const [slotMode, setSlotMode] = useState('auto');
-  const [slotCode, setSlotCode] = useState('');
+  const [slotMode, setSlotMode] = useState(preset.slot ? 'choose' : 'auto');
+  const [slotCode, setSlotCode] = useState(preset.slot);
+
+  // Ön seçilen otopark genel seçimden farklıysa genel seçili otopark da ona geçer (onLotChange ile aynı davranış)
+  useEffect(() => {
+    if (preset.lot && preset.lot !== ctxLot) setCtxLot(preset.lot);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca ilk açılış
+  }, []);
   const [slotOptions, setSlotOptions] = useState([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [slotsError, setSlotsError] = useState(null);

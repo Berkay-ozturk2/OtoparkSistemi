@@ -92,6 +92,7 @@
   /* Cam yüzey bulanıklığı (moddan bağımsız) */
   --ap-glass-blur: 14px;
   --ap-glass-blur-strong: 24px;
+  --ap-strip-blur: 16px;        /* ana sayfa vitrinindeki yatay cam HUD şeridi */
   --ap-glass-saturate: 160%;
 
   /* Katman sırası */
@@ -268,6 +269,18 @@
   --ap-chrome-3: #1f2229;
   --ap-chrome-text: rgba(247, 250, 252, 0.82);
 
+  /* Vitrin cam şeridi (ana sayfa hero'su; vitrin iki modda koyu kalır, değerler aynı) */
+  --ap-strip-bg: rgba(17, 18, 21, 0.58);
+  --ap-strip-border: rgba(182, 223, 245, 0.16);
+  --ap-strip-divider: rgba(182, 223, 245, 0.14);
+  --ap-strip-ring-track: rgba(182, 223, 245, 0.24); /* %0'da da okunur boş halka izi */
+  --ap-strip-fallback: rgba(17, 18, 21, 0.92);      /* backdrop-filter yoksa */
+  /* Vitrin çerçevesi: açık modda keskin kart (net kenarlık + aşağı derinlik gölgesi, kenar erimesi yok).
+     --ap-hero-fade: kenarların sayfa zeminine erime çarpanı (0 = kapalı, 1 = açık) */
+  --ap-hero-frame-border: rgba(8, 4, 2, 0.1);
+  --ap-hero-frame-shadow: 0 22px 48px -16px rgba(8, 4, 2, 0.22);
+  --ap-hero-fade: 0;
+
   /* ---------- 3) Park yeri durumları ----------
      Okabe–Ito tabanlı, renk körlüğüne dayanıklı palet. Renk TEK işaret değildir:
        boş      → yeşil-turkuaz, "P" harfi, düz dolgu
@@ -437,6 +450,17 @@
   --ap-chrome-1: #080402;
   --ap-chrome-2: #111215;
   --ap-chrome-3: #1f2229;
+
+  /* Vitrin cam şeridi (açık moddakiyle aynı: vitrin her iki modda koyu) */
+  --ap-strip-bg: rgba(17, 18, 21, 0.58);
+  --ap-strip-border: rgba(182, 223, 245, 0.16);
+  --ap-strip-divider: rgba(182, 223, 245, 0.14);
+  --ap-strip-ring-track: rgba(182, 223, 245, 0.24);
+  --ap-strip-fallback: rgba(17, 18, 21, 0.92);
+  /* Vitrin çerçevesi: koyu zeminde çerçevesiz; yalnızca 3D sahne katmanının kenarları zemine erir */
+  --ap-hero-frame-border: transparent;
+  --ap-hero-frame-shadow: none;
+  --ap-hero-fade: 1;
 
   /* Park yeri durumları — koyu zeminde biraz daha açık, aynı ton ailesi */
   --ap-slot-free: #10b981;

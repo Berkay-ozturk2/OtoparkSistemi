@@ -44,6 +44,9 @@ const FALLBACK_TEXT = {
  *  canManage  : görevli/yönetici → detay kartında plaka, giriş saati ve araç atama
  *  onOverride : (slot) => void — "Durumu düzelt"
  *  onSlotsPatched : (code, patch) => void — atama sonrası canlı listeyi anında güncellemek için
+ *  focusRequest : { code, nonce } — dışarıdan cep seçtirir ("Park yeri seç…" ile aynı state); cebin katına geçer,
+ *                 seçili blok o cebi gizliyorsa "Tümü"ye döner. nonce her istekte değişir (aynı cep tekrar istenebilir).
+ *  onSelectedChange : (code | null) => void — seçili cep değişince haber verir
  */
 function ParkingViewBody({
   lot,
@@ -56,6 +59,8 @@ function ParkingViewBody({
   canManage = false,
   onOverride,
   onSlotsPatched,
+  focusRequest,
+  onSelectedChange,
 }) {
   const canWebGL = useMemo(() => webglAvailable(), []);
   const [mode, setMode] = useState(() => {
@@ -89,6 +94,24 @@ function ParkingViewBody({
     (s) => (s.floor != null ? Number(s.floor) : Number(zoneByCode[s.zoneCode]?.floor ?? 0)),
     [zoneByCode],
   );
+
+  // Dışarıdan cep seçimi (ör. ana sayfadaki "B01'i Göster"): "Park yeri seç…" ile aynı seçim state'i
+  const focusNonce = focusRequest?.nonce;
+  useEffect(() => {
+    const code = focusRequest?.code;
+    if (!code) return;
+    const s = slots.find((x) => x.code === code);
+    if (!s) return;
+    setFloorState(floorOf(s));
+    const zone = s.zoneCode || String(s.code).charAt(0);
+    setBlockCode((cur) => (cur && cur !== zone ? '' : cur));
+    setSelectedCode(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca yeni istekte (nonce) çalışır
+  }, [focusNonce]);
+
+  useEffect(() => {
+    onSelectedChange?.(selectedCode);
+  }, [selectedCode, onSelectedChange]);
 
   const floors = useMemo(() => {
     if (Array.isArray(lot?.floors) && lot.floors.length) {
