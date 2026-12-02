@@ -57,6 +57,14 @@ export default async function createDesktopAdapter() {
     checkServerHealth(candidate = config) {
       return invoke('check_server_health', { config: { ...config, ...candidate } });
     },
+    notify({ title = '', body = '', level = 'info' } = {}) {
+      void invoke('show_notification', { title, body, level })
+        .catch(() => reportFailure('Yerel bildirim gösterilemedi'));
+    },
+    playAlertSound(type) {
+      void invoke('play_alert_sound', { eventType: type })
+        .catch(() => reportFailure('Yerel uyarı sesi çalınamadı'));
+    },
     secureStorage: {
       getToken() {
         return token;

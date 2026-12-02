@@ -6,6 +6,8 @@ fn main() {
         "secure_get_token",
         "secure_set_token",
         "secure_clear_token",
+        "show_notification",
+        "play_alert_sound",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Masaüstü komut izinleri hazırlanamadı");

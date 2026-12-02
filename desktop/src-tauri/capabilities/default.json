@@ -1,6 +1,6 @@
 {
-  "identifier": "desktop",
-  "description": "Yerel personel penceresinin sunucu ayarları ve oturum deposu",
+  "identifier": "default",
+  "description": "Yerel personel penceresinin kullandığı komutlar",
   "windows": ["main"],
   "permissions": [
     "allow-get-server-config",
@@ -8,6 +8,8 @@
     "allow-check-server-health",
     "allow-secure-get-token",
     "allow-secure-set-token",
-    "allow-secure-clear-token"
+    "allow-secure-clear-token",
+    "allow-show-notification",
+    "allow-play-alert-sound"
   ]
 }
