@@ -14,20 +14,29 @@ import App from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { ToastProvider } from './components/Toast';
 import { LotProvider } from './lot/LotContext';
+import { initPlatform } from './platform/bridge';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <ToastProvider>
-          <LotProvider>
-            <App />
-          </LotProvider>
-        </ToastProvider>
-      </AuthProvider>
-    </BrowserRouter>
-  </StrictMode>,
-);
+function renderApp() {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <BrowserRouter>
+        <AuthProvider>
+          <ToastProvider>
+            <LotProvider>
+              <App />
+            </LotProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}
+
+if (typeof window.__TAURI_INTERNALS__?.invoke === 'function') {
+  void initPlatform().finally(renderApp);
+} else {
+  renderApp();
+}
 
 // Açılış ekranı (index.html #sp-splash): uygulama ilk kez çizildikten sonra yumuşakça kaldırılır.
 // Çok hızlı yüklemede bir anlık yanıp sönmesin diye sayfa açılışından itibaren en az SPLASH_MIN_MS görünür.

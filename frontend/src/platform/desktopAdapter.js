@@ -1,0 +1,76 @@
+import { getServerConfig, SERVER_CONFIG_EVENT } from './bridge';
+
+const defaults = {
+  apiUrl: 'http://localhost:5080',
+  visionUrl: 'http://localhost:8000',
+  lotCode: 'GAZI',
+};
+
+function reportFailure(operation) {
+  // Anahtar veya sunucu adresi günlük kayıtlarına düşmez.
+  console.error(`[masaüstü] ${operation}.`);
+}
+
+// bridge.initPlatform bu fabrikayı bekler ve sonucu registerDesktopAdapter ile kaydeder.
+export default async function createDesktopAdapter() {
+  const runtime = window.__TAURI_INTERNALS__;
+  if (typeof runtime?.invoke !== 'function') return null;
+
+  const invoke = (command, args) => runtime.invoke(command, args);
+  let config = await invoke('get_server_config').catch(() => {
+    reportFailure('Sunucu ayarları okunamadı');
+    return { ...defaults };
+  });
+  let token = await invoke('secure_get_token', { apiUrl: config.apiUrl }).catch(() => {
+    reportFailure('Oturum deposu okunamadı');
+    return null;
+  });
+  let pending = Promise.resolve();
+
+  function persist(operation, action) {
+    pending = pending.then(action).catch(() => reportFailure(operation));
+  }
+
+  return {
+    getServerConfig() {
+      return { ...config };
+    },
+    setServerConfig(next) {
+      persist('Sunucu ayarları kaydedilemedi', async () => {
+        const updated = next && {
+          ...config,
+          ...next,
+          apiUrl: next.apiUrl || defaults.apiUrl,
+          visionUrl: next.visionUrl && next.visionUrl !== '/vision' ? next.visionUrl : defaults.visionUrl,
+        };
+        const previousApi = config.apiUrl;
+        config = await invoke('set_server_config', { config: updated ?? null });
+        if (config.apiUrl !== previousApi) {
+          // Eski sunucunun bekleyen istekleri ve React oturumu yeni sunucuya taşınmasın.
+          token = null;
+          window.location.reload();
+          return;
+        }
+        window.dispatchEvent(new CustomEvent(SERVER_CONFIG_EVENT, { detail: getServerConfig() }));
+      });
+    },
+    checkServerHealth(candidate = config) {
+      return invoke('check_server_health', { config: { ...config, ...candidate } });
+    },
+    secureStorage: {
+      getToken() {
+        return token;
+      },
+      setToken(value) {
+        token = value;
+        const apiUrl = config.apiUrl;
+        persist('Oturum anahtarı kaydedilemedi', () => invoke('secure_set_token', { apiUrl, token: value }));
+      },
+      clearToken() {
+        token = null;
+        const apiUrl = config.apiUrl;
+        persist('Oturum anahtarı silinemedi', () => invoke('secure_clear_token', { apiUrl }));
+      },
+    },
+  };
+}

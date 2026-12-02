@@ -1,0 +1,13 @@
+{
+  "identifier": "desktop",
+  "description": "Yerel personel penceresinin sunucu ayarları ve oturum deposu",
+  "windows": ["main"],
+  "permissions": [
+    "allow-get-server-config",
+    "allow-set-server-config",
+    "allow-check-server-health",
+    "allow-secure-get-token",
+    "allow-secure-set-token",
+    "allow-secure-clear-token"
+  ]
+}
