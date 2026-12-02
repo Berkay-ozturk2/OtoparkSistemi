@@ -4,3 +4,4 @@ public
 package-lock.json
 # Stil dosyaları tasarım katmanıdır; toplu yeniden biçimlendirilmez
 *.css
+src/types/api.generated.ts

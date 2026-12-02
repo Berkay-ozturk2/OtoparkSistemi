@@ -76,7 +76,7 @@ export function ToastProvider({ children }) {
     return id;
   }, []);
 
-  // Platform katmanı (platform/bridge.js → notify) web'de bu toast'ı kullanır
+  // Platform katmanı (platform/bridge.ts → notify) web'de bu toast'ı kullanır
   useEffect(() => setWebNotifier(show), [show]);
 
   const value = useMemo(

@@ -2,6 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { USER_KEY, setUnauthorizedHandler } from '../api/client';
 import * as authApi from '../api/auth';
 import { secureStorage } from '../platform/bridge';
+import { queryClient } from '../queryClient';
+import { queryKeys } from '../hooks/queries/keys';
+
+const PRIVATE_QUERY_ROOTS = [queryKeys.operator.all, queryKeys.admin.all, queryKeys.driver.all, queryKeys.subscriptions.all];
 
 const AuthContext = createContext(null);
 
@@ -55,6 +59,8 @@ export function AuthProvider({ children }) {
     } catch {
       // yok say
     }
+    // Kullanıcıya özel önbellek bir sonraki oturuma taşınmasın (herkese açık otopark verisi kalır)
+    PRIVATE_QUERY_ROOTS.forEach((queryKey) => queryClient.removeQueries({ queryKey }));
     setState({ token: null, user: null });
   }, []);
 

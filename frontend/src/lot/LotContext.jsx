@@ -1,69 +1,48 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getLots } from '../api/parking';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { DEFAULT_LOT, LOT_STORAGE_KEY, useLotStore } from '../stores/useLotStore';
+import { useParkingLots } from '../hooks/queries/parking';
+import { queryKeys } from '../hooks/queries/keys';
 
-// Çoklu otopark (sözleşme bölüm 11): seçili otopark kodu tarayıcıda saklanır.
-export const LOT_STORAGE_KEY = 'akillipark_lot';
-export const DEFAULT_LOT = 'GAZI';
-const REFRESH_MS = 30000;
-
-const LotContext = createContext(null);
-
-function readStoredLot() {
-  try {
-    return localStorage.getItem(LOT_STORAGE_KEY) || DEFAULT_LOT;
-  } catch {
-    return DEFAULT_LOT;
-  }
-}
+// Uyumluluk katmanı: seçili otopark artık Zustand'da (stores/useLotStore.js), otopark listesi React
+// Query'de (useParkingLots, 30 sn'de bir tazelenir). useLot() eski arayüzü birebir döndürür; yeni kod
+// doğrudan useLotStore / useParkingLots kullanabilir.
+export { DEFAULT_LOT, LOT_STORAGE_KEY };
 
 /**
- * Otopark listesi + seçili otopark.
- * /api/parking/lots ile liste alınır ve boş yer rozetleri için 30 sn'de bir sessizce tazelenir.
+ * Artık bağlam taşımaz; yalnızca saklanan otopark listede yoksa (silinmiş/pasif) varsayılana döner.
+ * main.jsx'teki yeri değişmesin diye bileşen olarak kalır.
  */
 export function LotProvider({ children }) {
-  const [lots, setLots] = useState([]);
-  const [lotCode, setLotCodeState] = useState(readStoredLot);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const timer = useRef(null);
-
-  const reloadLots = useCallback(async () => {
-    try {
-      const list = await getLots();
-      setLots(Array.isArray(list) ? list : []);
-      setError(null);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: lots } = useParkingLots();
+  const lotCode = useLotStore((s) => s.lotCode);
+  const fallbackLotCode = useLotStore((s) => s.fallbackLotCode);
 
   useEffect(() => {
-    reloadLots();
-    timer.current = setInterval(reloadLots, REFRESH_MS);
-    return () => clearInterval(timer.current);
-  }, [reloadLots]);
-
-  // Saklanan kod artık listede yoksa (silinmiş/pasif) varsayılana dön
-  useEffect(() => {
-    if (lots.length && !lots.some((l) => l.code === lotCode)) {
-      const fallback = lots.find((l) => l.code === DEFAULT_LOT)?.code || lots[0].code;
-      setLotCodeState(fallback);
+    if (lots?.length && !lots.some((l) => l.code === lotCode)) {
+      fallbackLotCode(lots.find((l) => l.code === DEFAULT_LOT)?.code || lots[0].code);
     }
-  }, [lots, lotCode]);
+  }, [lots, lotCode, fallbackLotCode]);
 
-  const setLotCode = useCallback((code) => {
-    const next = code || DEFAULT_LOT;
-    setLotCodeState(next);
-    try {
-      localStorage.setItem(LOT_STORAGE_KEY, next);
-    } catch {
-      // yok say
-    }
-  }, []);
+  return children;
+}
 
-  const value = useMemo(() => {
+const EMPTY = [];
+
+/** { lots, lotCode, setLotCode, currentLot, lotName, loading, error, reloadLots } — eski LotContext arayüzü */
+export function useLot() {
+  const lotCode = useLotStore((s) => s.lotCode);
+  const setLotCode = useLotStore((s) => s.setLotCode);
+  const queryClient = useQueryClient();
+  const { data, isPending, error } = useParkingLots();
+  const lots = data || EMPTY;
+
+  const reloadLots = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.parking.lots() }),
+    [queryClient],
+  );
+
+  return useMemo(() => {
     const byCode = {};
     lots.forEach((l) => {
       byCode[l.code] = l;
@@ -74,17 +53,9 @@ export function LotProvider({ children }) {
       setLotCode,
       currentLot: byCode[lotCode] || null,
       lotName: (code) => (code ? byCode[code]?.name || code : '—'),
-      loading,
-      error,
+      loading: isPending,
+      error: error || null,
       reloadLots,
     };
-  }, [lots, lotCode, setLotCode, loading, error, reloadLots]);
-
-  return <LotContext.Provider value={value}>{children}</LotContext.Provider>;
-}
-
-export function useLot() {
-  const ctx = useContext(LotContext);
-  if (!ctx) throw new Error('useLot, LotProvider içinde kullanılmalıdır.');
-  return ctx;
+  }, [lots, lotCode, setLotCode, isPending, error, reloadLots]);
 }

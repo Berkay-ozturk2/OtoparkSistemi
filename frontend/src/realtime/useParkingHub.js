@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import { useQueryClient } from '@tanstack/react-query';
 import { CONNECTION_RESTORED_EVENT, getToken } from '../api/client';
 import { getServerConfig, subscribeServerConfig } from '../platform/bridge';
 import { BACKOFF_BASE_MS, backoffDelay } from '../utils/backoff';
+import { refreshAfterOutage } from '../queryClient';
+import { applyHubEvent } from './hubQuerySync';
 
 const hubUrlFor = (apiUrl) => `${apiUrl}/hubs/parking`;
 
@@ -40,7 +43,10 @@ const HANDLER_KEYS = {
  * Ağ kopmalarına dayanıklıdır: SignalR'ın otomatik yeniden bağlanması ve o da düşerse kendi
  * döngümüz üstel geri çekilmeyle sürekli dener. Tarayıcı yeniden çevrimiçi olduğunda ya da REST
  * istekleri sunucuya yeniden ulaştığında bekleme kısaltılıp hemen denenir. Yeniden bağlanınca
- * onReconnected çağrılır; sayfalar bunu görünümü tazelemek için kullanır.
+ * onReconnected çağrılır ve ekrandaki tüm React Query sorguları tazelenir.
+ *
+ * Her olay önce React Query önbelleğine işlenir (realtime/hubQuerySync.js), sonra sayfanın
+ * işleyicisi çağrılır; sayfa yalnızca yan etkilerle (ses, toast, bariyer) ilgilenir.
  *
  * @param {object} handlers  { onSlotsUpdated, onSummaryUpdated, onGateEvent, onReviewQueueChanged, onAgentsUpdated,
  *                            onViolationDetected, onViolationResolved, onPermitsChanged, onReconnected }
@@ -52,6 +58,9 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
   const [apiUrl, setApiUrl] = useState(() => getServerConfig().apiUrl);
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
+  const queryClient = useQueryClient();
+  const queryClientRef = useRef(queryClient);
+  queryClientRef.current = queryClient;
 
   const token = withAuth ? getToken() : null;
 
@@ -93,6 +102,7 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
 
     Object.entries(HANDLER_KEYS).forEach(([eventName, key]) => {
       connection.on(eventName, (payload) => {
+        applyHubEvent(queryClientRef.current, eventName, payload);
         const fn = handlersRef.current?.[key];
         if (typeof fn === 'function') {
           try {
@@ -112,6 +122,7 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
       if (disposed) return;
       attempt = 0;
       setStatus('connected');
+      refreshAfterOutage();
       handlersRef.current?.onReconnected?.();
     });
 
@@ -143,7 +154,10 @@ export default function useParkingHub(handlers = {}, { withAuth = false, enabled
         const wasRetry = attempt > 0;
         attempt = 0;
         setStatus('connected');
-        if (wasRetry) handlersRef.current?.onReconnected?.();
+        if (wasRetry) {
+          refreshAfterOutage();
+          handlersRef.current?.onReconnected?.();
+        }
       } catch {
         if (disposed) return;
         setStatus('disconnected');

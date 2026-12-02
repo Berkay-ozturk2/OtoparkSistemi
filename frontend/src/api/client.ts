@@ -8,8 +8,8 @@ import { getServerConfig, secureStorage, subscribeServerConfig, TOKEN_KEY } from
 
 // Sunucu adresleri platform katmanından gelir (masaüstü adaptörü → localStorage → .env).
 // `let` dışa aktarımı canlı bağlamadır: adres değişince içe aktaran modüller yeni değeri görür.
-export let API_URL = getServerConfig().apiUrl;
-export let VISION_URL = getServerConfig().visionUrl;
+export let API_URL: string = getServerConfig().apiUrl;
+export let VISION_URL: string = getServerConfig().visionUrl;
 
 try {
   subscribeServerConfig((cfg) => {
@@ -24,64 +24,94 @@ try {
 export { TOKEN_KEY };
 export const USER_KEY = 'akillipark_user';
 
+/** Hangi sunucuya yapılan istek: banner ve tazeleme olayları kaynağa göre süzülür */
+export type RequestSource = 'api' | 'vision';
+
 export const SERVER_STATUS_EVENT = 'akillipark:server-status';
 /** Sunucuya ulaşılamazken tekrar ulaşıldığında (kaynak başına) bir kez yayınlanır: detail = { source } */
 export const CONNECTION_RESTORED_EVENT = 'akillipark:connection-restored';
 
-export class ApiError extends Error {
-  constructor(message, status = 0, data = null) {
+export interface ServerStatusDetail {
+  source: RequestSource | string;
+  online: boolean;
+}
+
+export interface ConnectionRestoredDetail {
+  source: RequestSource | string;
+}
+
+export class ApiError<TData = unknown> extends Error {
+  /** HTTP durum kodu; 0 = ağ hatası (sunucuya ulaşılamadı) */
+  status: number;
+  /** Hata yanıtının gövdesi (JSON ise ayrıştırılmış) */
+  data: TData | null;
+
+  constructor(message: string, status = 0, data: TData | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
   }
 
-  get isNetworkError() {
+  get isNetworkError(): boolean {
     return this.status === 0;
   }
 
-  get isNotFound() {
+  get isNotFound(): boolean {
     return this.status === 404;
   }
 }
 
-export function getToken() {
+export function getToken(): string | null {
   return secureStorage.getToken();
 }
 
-let unauthorizedHandler = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 /** AuthContext, 401 alındığında çağrılacak çıkış fonksiyonunu buraya kaydeder. */
-export function setUnauthorizedHandler(fn) {
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
   unauthorizedHandler = fn;
 }
 
 // Kaynak başına son bilinen durum: çevrimdışı → çevrimiçi geçişinde görünümler tazelensin diye
-const lastOnline = {};
+const lastOnline: Record<string, boolean> = {};
 
-function emitServerStatus(source, online) {
+function emitServerStatus(source: string, online: boolean): void {
   try {
     const wasOffline = lastOnline[source] === false;
     lastOnline[source] = online;
-    window.dispatchEvent(new CustomEvent(SERVER_STATUS_EVENT, { detail: { source, online } }));
+    window.dispatchEvent(new CustomEvent<ServerStatusDetail>(SERVER_STATUS_EVENT, { detail: { source, online } }));
     if (online && wasOffline) {
-      window.dispatchEvent(new CustomEvent(CONNECTION_RESTORED_EVENT, { detail: { source } }));
+      window.dispatchEvent(
+        new CustomEvent<ConnectionRestoredDetail>(CONNECTION_RESTORED_EVENT, { detail: { source } }),
+      );
     }
   } catch {
     // SSR / test ortamı: yok say
   }
 }
 
-function extractMessage(data, status) {
+/** ASP.NET hata gövdeleri: { message } (uygulama) ya da ProblemDetails ({ title, detail, errors }) */
+interface ErrorBody {
+  message?: unknown;
+  errors?: unknown;
+  detail?: unknown;
+  title?: unknown;
+}
+
+function extractMessage(data: unknown, status: number): string {
   if (data && typeof data === 'object') {
-    if (typeof data.message === 'string' && data.message) return data.message;
+    const body = data as ErrorBody;
+    if (typeof body.message === 'string' && body.message) return body.message;
     // ASP.NET doğrulama hatası (ProblemDetails)
-    if (data.errors && typeof data.errors === 'object') {
-      const list = Object.values(data.errors).flat().filter(Boolean);
+    if (body.errors && typeof body.errors === 'object') {
+      const list = Object.values(body.errors as Record<string, unknown>)
+        .flat()
+        .filter(Boolean);
       if (list.length) return list.join(' ');
     }
-    if (typeof data.detail === 'string' && data.detail) return data.detail;
-    if (typeof data.title === 'string' && data.title) return data.title;
+    if (typeof body.detail === 'string' && body.detail) return body.detail;
+    if (typeof body.title === 'string' && body.title) return body.title;
   }
   if (typeof data === 'string' && data && data.length < 300 && !data.trim().startsWith('<')) {
     return data;
@@ -106,7 +136,7 @@ function extractMessage(data, status) {
   }
 }
 
-async function parseBody(res) {
+async function parseBody(res: Response): Promise<unknown> {
   if (res.status === 204 || res.status === 205) return null;
   const type = res.headers.get('content-type') || '';
   const text = await res.text();
@@ -121,24 +151,34 @@ async function parseBody(res) {
   return text;
 }
 
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
+export interface RequestOptions {
+  method?: HttpMethod;
+  /** Nesne → JSON; FormData ve string olduğu gibi gönderilir */
+  body?: unknown;
+  /** false → Authorization başlığı eklenmez (herkese açık uçlar) */
+  auth?: boolean;
+  /** Varsayılan API_URL; görüntü servisi için VISION_URL */
+  base?: string;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  source?: RequestSource;
+}
+
+/** api.get / post / put / del için: yöntem ve gövde ayrı verilir */
+export type MethodOptions = Omit<RequestOptions, 'method' | 'body'>;
+
 /**
  * Temel istek fonksiyonu.
- * @param {string} path  /api/... gibi yol (base önüne eklenir)
- * @param {object} opts  { method, body, auth, base, headers, signal, source }
+ * @param path  /api/... gibi yol (base önüne eklenir)
+ * @typeParam T  başarılı yanıt gövdesinin türü (ör. LoginResponse); 204 → null
  */
-export async function request(path, opts = {}) {
-  const {
-    method = 'GET',
-    body,
-    auth = true,
-    base = API_URL,
-    headers = {},
-    signal,
-    source = 'api',
-  } = opts;
+export async function request<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, auth = true, base = API_URL, headers = {}, signal, source = 'api' } = opts;
 
-  const finalHeaders = { Accept: 'application/json', ...headers };
-  let finalBody = body;
+  const finalHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
+  let finalBody: BodyInit | undefined = body as BodyInit | undefined;
 
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && body !== null && !isForm && typeof body !== 'string') {
@@ -149,11 +189,11 @@ export async function request(path, opts = {}) {
   const token = auth ? getToken() : null;
   if (token) finalHeaders.Authorization = `Bearer ${token}`;
 
-  let res;
+  let res: Response;
   try {
     res = await fetch(`${base}${path}`, { method, headers: finalHeaders, body: finalBody, signal });
   } catch (err) {
-    if (err && err.name === 'AbortError') throw err;
+    if ((err as { name?: unknown } | null)?.name === 'AbortError') throw err;
     emitServerStatus(source, false);
     throw new ApiError(
       source === 'vision'
@@ -178,18 +218,20 @@ export async function request(path, opts = {}) {
     }
     throw new ApiError(extractMessage(data, res.status), res.status, data);
   }
-  return data;
+  return data as T;
 }
 
 export const api = {
-  get: (path, opts) => request(path, { ...opts, method: 'GET' }),
-  post: (path, body, opts) => request(path, { ...opts, method: 'POST', body }),
-  put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body }),
-  del: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  get: <T = unknown>(path: string, opts?: MethodOptions) => request<T>(path, { ...opts, method: 'GET' }),
+  post: <T = unknown>(path: string, body?: unknown, opts?: MethodOptions) =>
+    request<T>(path, { ...opts, method: 'POST', body }),
+  put: <T = unknown>(path: string, body?: unknown, opts?: MethodOptions) =>
+    request<T>(path, { ...opts, method: 'PUT', body }),
+  del: <T = unknown>(path: string, opts?: MethodOptions) => request<T>(path, { ...opts, method: 'DELETE' }),
 };
 
 /** Sorgu dizesi oluşturur; boş değerleri atlar. */
-export function qs(params) {
+export function qs(params?: Record<string, unknown> | null): string {
   const sp = new URLSearchParams();
   Object.entries(params || {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && v !== '') sp.append(k, String(v));
