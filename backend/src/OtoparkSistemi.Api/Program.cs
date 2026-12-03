@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OtoparkSistemi.Api.BackgroundServices;
@@ -221,6 +222,17 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+// ---------------- Mahremiyet (KVKK anonimleştirme + diferansiyel mahremiyet) ----------------
+// HMAC anahtarı depoda/veritabanında tutulmaz: ortam değişkeni Privacy__PlateHmacKey veya dotnet user-secrets.
+builder.Services.Configure<PrivacyOptions>(config.GetSection(PrivacyOptions.SectionName));
+builder.Services.Configure<DifferentialPrivacyOptions>(config.GetSection(DifferentialPrivacyOptions.SectionName));
+(config.GetSection(DifferentialPrivacyOptions.SectionName).Get<DifferentialPrivacyOptions>() ?? new DifferentialPrivacyOptions()).Validate();
+builder.Services.AddSingleton(sp => PlateAnonymizer.FromOptions(
+    sp.GetRequiredService<IOptions<PrivacyOptions>>().Value,
+    sp.GetRequiredService<ILogger<PlateAnonymizer>>()));
+builder.Services.AddSingleton<IDiscreteNoise>(_ => new DiscreteLaplaceSampler());
+builder.Services.AddScoped<DpReleaseService>();
+
 // ---------------- Uygulama servisleri ----------------
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();
@@ -252,6 +264,15 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await SchemaGuard.EnsureDatabaseAsync(db, app.Logger, sharedTest: sharedTest);
+
+    // KVKK: eski anahtarsız SHA-256 özetlerini ("HASH:") rastgele belirteçle değiştir, denetim kayıtlarındaki plakaları maskele
+    var legacy = await PrivacyMaintenance.MigrateLegacyAsync(db);
+    if (legacy.Total > 0)
+        app.Logger.LogWarning("KVKK geçişi: {Tokenized} eski plaka özeti rastgele belirteçle değiştirildi, {Masked} denetim kaydı maskelendi.",
+            legacy.TokenizedPlates, legacy.MaskedAuditLogs);
+    var anonymizer = scope.ServiceProvider.GetRequiredService<PlateAnonymizer>();
+    app.Logger.LogInformation("Plaka anonimleştirme kipi: {Mode} ({KeyState} anahtar)", anonymizer.Mode,
+        anonymizer.KeyIsEphemeral ? "geçici" : "yapılandırılmış");
 }
 
 var paymentProvider = config["Payment:Provider"] ?? "Mock";

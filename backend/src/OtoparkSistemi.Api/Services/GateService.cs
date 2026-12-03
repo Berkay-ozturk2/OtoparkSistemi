@@ -220,7 +220,9 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                 EntryTime = now,
                 Status = SessionStatus.Active,
                 IsManualEntry = isManual,
-                IsDisabledPermit = hasPermit
+                IsDisabledPermit = hasPermit,
+                // Diferansiyel mahremiyet katkı sınırı: plaka henüz açıkken günlük sıra yazılır
+                DailyEntryRank = await DpContribution.NextDailyRankAsync(db, plate, now, ct)
             };
             db.ParkingSessions.Add(reservedSession);
             var code = reservation.Zone?.Code;
@@ -274,7 +276,8 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             EntryTime = now,
             Status = SessionStatus.Active,
             IsManualEntry = isManual,
-            IsDisabledPermit = hasPermit
+            IsDisabledPermit = hasPermit,
+            DailyEntryRank = await DpContribution.NextDailyRankAsync(db, plate, now, ct)
         };
         db.ParkingSessions.Add(session);
 

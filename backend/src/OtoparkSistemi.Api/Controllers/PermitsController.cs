@@ -23,7 +23,7 @@ public class PermitsController(PermitService permits, AuditService audit) : Cont
     public async Task<ActionResult<DisabledPermitDto>> Create([FromBody] CreatePermitRequest request, CancellationToken ct)
     {
         var dto = await permits.CreateAsync(User.GetUserId(), request, ct);
-        await audit.LogAsync("Engelli izni başvurusu", $"Başvuru #{dto.Id} ({dto.Plate})", ct: ct);
+        await audit.LogAsync("Engelli izni başvurusu", $"Başvuru #{dto.Id} ({PlateHelper.Mask(dto.Plate)})", ct: ct);
         return StatusCode(StatusCodes.Status201Created, dto);
     }
 

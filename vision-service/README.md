@@ -262,6 +262,7 @@ Ortam değişkenleri `.env` değerlerini ezer.
 - Backend'e yalnızca **plaka kırpıntısı** gönderilir (tam kare/yüz/araç içi gönderilmez). `SEND_PLATE_CROP=false` ile tamamen kapatılabilir.
 - Doluluk kamerası hiçbir görüntü göndermez; yalnızca cep kodu + dolu/boş bilgisi.
 - RTSP kullanıcı adı/parolası API çıktısında ve loglarda gizlenir.
+- Plaka metni loglara **maskeli** yazılır (`34 *** 23`, `tr_plate.mask`); açık plaka yalnızca backend'e gönderilen olayda bulunur.
 - Saklama süresi (`dataRetentionDays`) ve ilgili kişi talepleri backend tarafındadır.
 - Demo görüntülerini (`samples/`) git'e eklemeyin (`.gitignore` hazır).
 

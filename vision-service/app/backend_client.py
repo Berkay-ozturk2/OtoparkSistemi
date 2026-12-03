@@ -20,6 +20,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
+from app.pipeline import tr_plate
+
 log = logging.getLogger(__name__)
 
 
@@ -106,7 +108,8 @@ class BackendClient:
                                     lot_code=lot_code)
         ok, body, _ = self.post_json("/api/vision/plate-events", payload)
         if ok:
-            log.info("Plaka olayı gönderildi: %s %s %s (güven %.2f) -> %s", camera_id, gate, plate, confidence,
+            # KVKK: plaka loga maskeli yazılır (açık plaka yalnızca backend'e gider)
+            log.info("Plaka olayı gönderildi: %s %s %s (güven %.2f) -> %s", camera_id, gate, tr_plate.mask(plate), confidence,
                      (body or {}).get("decision") if isinstance(body, dict) else body)
         return ok, body
 

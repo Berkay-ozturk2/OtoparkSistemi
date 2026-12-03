@@ -112,7 +112,7 @@ class GateAgent(BaseCameraAgent):
         self.last_plate_at = utc_now_iso()
         self.plates_decided += 1
         image_b64 = to_base64_jpeg(decision.crop, quality=85, max_width=400) if self.send_crop else None
-        log.info("[%s] karar: %s (geçerli=%s, güven=%.2f, oy %d/%d)", self.id, decision.plate, decision.valid,
+        log.info("[%s] karar: %s (geçerli=%s, güven=%.2f, oy %d/%d)", self.id, tr_plate.mask(decision.plate), decision.valid,
                  decision.confidence, decision.votes, decision.total)
         self._overlay_text = f"{tr_plate.format_display(decision.plate)} -> gonderiliyor"
         self._overlay_until = time.time() + 4

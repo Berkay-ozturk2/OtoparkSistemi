@@ -49,7 +49,7 @@ public class OperatorController(
         var email = User.GetEmail();
         var result = await gate.ResolveReviewAsync(id, request.CorrectedPlate, request.Approve, email, ct);
         await audit.LogAsync(request.Approve ? "Onay kuyruğu: onaylandı" : "Onay kuyruğu: reddedildi",
-            $"Kayıt #{id}, düzeltilmiş plaka: {request.CorrectedPlate ?? "-"}, karar: {result.Decision}", email, ct);
+            $"Kayıt #{id}, düzeltilmiş plaka: {(string.IsNullOrWhiteSpace(request.CorrectedPlate) ? "-" : PlateHelper.Mask(request.CorrectedPlate))}, karar: {result.Decision}", email, ct);
         return Ok(result);
     }
 
@@ -213,7 +213,7 @@ public class OperatorController(
             LotCode: request.LotCode), ct);
 
         await audit.LogAsync(gateType == GateType.Entry ? "Manuel giriş" : "Manuel çıkış",
-            $"{result.LotCode}: {PlateHelper.Normalize(request.Plate)}: {result.Decision} - {result.Message}", email, ct);
+            $"{result.LotCode}: {PlateHelper.Mask(request.Plate)}: {result.Decision} - {result.Message}", email, ct);
         return Ok(result);
     }
 }

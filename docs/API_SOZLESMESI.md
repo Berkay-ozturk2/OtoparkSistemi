@@ -385,3 +385,60 @@ Kurallar:
   İzin: girişteki `IsDisabledPermit` ya da şu an geçerli engelli izni. Arayüz de atamayı engeller ve aynı uyarıyı gösterir.
 - Aktif oturum yok → 404; cep kullanım dışı ya da başka araç kayıtlı → 409.
 - Plaka kişisel veri olduğundan herkese açık `SlotDto` değişmedi; plaka ve giriş saati yalnızca bu uçlardan döner.
+
+## 15. Mahremiyet: anonimleştirme ve diferansiyel mahremiyetli açık veri (Konu 3)
+
+Ayrıntı ve gerekçeler: [MAHREMIYET.md](MAHREMIYET.md).
+
+### 15.1 Anonimleştirme (veritabanı)
+- Saklama süresi (`dataRetentionDays`) sonunda plaka, `Privacy:Mode`'a göre değiştirilir:
+  `Hmac` (varsayılan) → `"HMAC:" + 24 onaltılık hane` (gizli anahtarlı HMAC-SHA256), `Delete` → `"ANON:" + 24 onaltılık hane` (rastgele).
+- KVKK silme talebi (`PUT /api/admin/privacy-requests/{id}` → `Resolved`, tür `Delete`) her zaman `ANON:` kullanır.
+- Eski `"HASH:"` değerleri (anahtarsız SHA-256) açılışta `ANON:` belirtecine çevrilir; yeni kayıtta üretilmez.
+- İstemciler `:` içeren plaka değerini "anonim" olarak göstermelidir (`PlateHelper.IsAnonymized`).
+- Denetim kaydı ayrıntılarında plaka maskelidir: `34 *** 23`.
+- Anahtar: ortam değişkeni `Privacy__PlateHmacKey` veya `dotnet user-secrets` (≥ 32 bayt; `base64:` ön eki desteklenir). Depoda yoktur.
+- `ParkingSession.DailyEntryRank` (int, yeni sütun; eski veritabanına `SchemaGuard` veri silmeden ekler): plakanın o günkü kaçıncı girişi olduğu.
+
+### 15.2 Herkese açık uç nokta
+
+| Yöntem | Yol | Yanıt |
+|---|---|---|
+| GET | /api/open/entries/hourly?lot=&from=&to= | Yayımlanmış gürültülü saatlik giriş sayıları. `from`/`to` = `yyyy-MM-dd` (Türkiye günü, varsayılan son 30 gün, en çok 366 gün); `lot` verilmezse tüm otoparklar. Hatalı tarih → 400. |
+
+```json
+{ "protectedUnit": "Araç-gün (bir plakanın bir gündeki tüm girişleri)",
+  "mechanism": "Ayrık Laplace (CKS20, kesin örnekleme)",
+  "note": "...", "from": "2026-11-01", "to": "2026-11-30",
+  "items": [ { "lotCode": "GAZI", "date": "2026-11-24",
+               "counts":      [0,2,1,0,0,0,2,5,12,9,4,3,5,4,3,2,6,10,11,7,3,1,0,0],
+               "noisyCounts": [-1,2,1,0,-3,0,2,5,12,9,4,3,5,4,3,2,6,10,11,7,3,1,0,-2],
+               "total": 90, "noisyTotal": 84, "epsilon": 1.0, "contributionBound": 2,
+               "noiseScale": 2.0, "expectedAbsoluteErrorPerHour": 1.92,
+               "publishedAt": "2026-11-25T00:15:00Z" } ] }
+```
+- `counts[h]`: saat `h` (00..23, Türkiye saati) için 0'ın altı kırpılmış değer (gösterim). `noisyCounts[h]`: yansız gürültülü değer (negatif olabilir; analizde bu kullanılmalı).
+- Plaka, oturum veya kişi düzeyinde alan yoktur. Değerler gün bitince bir kez üretilip saklanır; aynı sorgu hep aynı sonucu döner.
+- Yalnızca tamamlanmış günler yayımlanır (gün bitiminden `DifferentialPrivacy:PublishDelayMinutes`, vars. 15 dk sonra).
+- Anlık doluluk (`/api/parking/*`) bu yayının kapsamında değildir ve gürültüsüzdür.
+
+### 15.3 Yönetici (rol: Admin)
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | /api/admin/privacy/status | `{anonymizationMode, hmacKeyConfigured, hmacKeyEphemeral, legacyHashRecords, hmacRecords, tokenRecords, dpEnabled, dpEpsilon, dpContributionBound, dpNoiseScale, dpExpectedAbsoluteErrorPerHour, dpPublishedDays, dpLastPublishedDate, dpProtectedUnit, dpMechanism}` |
+| POST | /api/admin/privacy/legacy-migration | `{tokenizedPlates, maskedAuditLogs, message}` — eski `HASH:` değerlerini rastgele belirteçle değiştirir, denetim kayıtlarındaki plakaları maskeler (tekrar çalıştırılabilir) |
+| POST | /api/admin/privacy/dp-releases/publish | `{publishedDays, dates, message}` — bekleyen günleri yayımlar; yayımlanmış gün yeniden üretilmez |
+
+### 15.4 Yapılandırma
+
+| Anahtar | Açıklama | Varsayılan |
+|---|---|---|
+| `Privacy:PlateHmacKey` | HMAC anahtarı (≥ 32 bayt). **appsettings'e yazmayın.** Boşsa açılışta geçici anahtar | — |
+| `Privacy:Mode` | `Hmac` veya `Delete` | `Hmac` |
+| `DifferentialPrivacy:Enabled` | Yeni yayın üretilsin mi | `true` |
+| `DifferentialPrivacy:Epsilon` | Günlük yayın bütçesi ε (0 < ε ≤ 10, en çok 6 ondalık) | `1.0` |
+| `DifferentialPrivacy:ContributionBound` | Katkı sınırı k (günde en çok k giriş) | `2` |
+| `DifferentialPrivacy:BackfillDays` | İlk çalıştırmada geriye dönük yayın günü | `30` |
+| `DifferentialPrivacy:PublishDelayMinutes` | Gün bitiminden sonra bekleme | `15` |
+

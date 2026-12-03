@@ -197,7 +197,8 @@ export default function KvkkTalepleri() {
             {editing.type === 'Delete' && (
               <div className="alert alert-info small">
                 <i aria-hidden="true" className="bi bi-info-circle me-1" />
-                Silme talebinde plakaya ait giriş-çıkış kayıtları, yasal saklama yükümlülüğü olmayanlar için anonimleştirilmelidir.
+                Silme talebi çözüldü olarak kaydedilince plakaya ait tamamlanmış oturum, geçiş, onay ve rezervasyon
+                kayıtlarındaki plaka tamamen silinir (rastgele belirteçle değiştirilir); başvurudaki plaka maskelenir.
               </div>
             )}
             <div className="mb-3">

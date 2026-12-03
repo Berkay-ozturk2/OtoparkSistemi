@@ -149,6 +149,9 @@ Kapsam: ücret hesabı (ücretsiz süre, dilimler, günlük tavan, çok günlü)
 sahte ödeme sağlayıcısı (test kartları, Luhn), giriş/çıkış senaryoları (çift giriş reddi, ödeme gerekli → ödeme → çıkış,
 grace aşımı fark ücreti, düşük güven → onay kuyruğu, dolu otopark reddi, rezervasyonlu giriş ve ön ödeme düşümü),
 rezervasyon kapasitesi, rezervasyon süre aşımı ve KVKK anonimleştirme.
+Mahremiyet (`PrivacyTests.cs`): eski SHA-256 özetinin kaba kuvvetle bulunması ve HMAC takma adının bulunamaması,
+Delete kipi, eski `HASH:` geçişi, denetim kaydı maskeleme, ayrık Laplace örnekleyicinin dağılımı (ε→ölçek, MAE),
+katkı sınırı (günlük sıra, anonimleştirme sonrası korunması), yayının bir kez üretilmesi ve bitmemiş günün yayımlanmaması.
 Çoklu otopark / engelli yerleri: seed (4 otopark, cep ve engelli sayıları, tuvale sığma, aynı katta çakışmama),
 izinsiz aracın yalnızca engelli yer boşken reddi, izinli araca engelli cep önerisi, izinsiz engelli rezervasyonu → 403,
 ihlalin açılması/kapanması, izinli araç içerideyken ihlal açılmaması, izin başvurusu/onayı/iptali.
@@ -164,6 +167,9 @@ ihlalin açılması/kapanması, izinli araç içerideyken ihlal açılmaması, i
 | `Vision:ApiKey` | Görüntü servisinin `X-Api-Key` değeri | `dev-vision-key` |
 | `Payment:Provider` | `Mock` (iyzico için `IPaymentProvider` uygulanmalı) | `Mock` |
 | `Cors:Origins` | İzinli web adresleri | `http://localhost:5173` |
+| `Privacy:PlateHmacKey` | Plaka HMAC anahtarı (≥ 32 bayt). **Depoya yazmayın**: `Privacy__PlateHmacKey` ortam değişkeni veya `dotnet user-secrets`. Boşsa açılışta geçici anahtar | — |
+| `Privacy:Mode` | `Hmac` (takma ad) veya `Delete` (plaka tamamen silinir) | `Hmac` |
+| `DifferentialPrivacy:*` | `Enabled`, `Epsilon` (1.0), `ContributionBound` (2), `BackfillDays` (30), `PublishDelayMinutes` (15) — bkz. `docs/MAHREMIYET.md` | |
 
 İş ayarları (güven eşiği, ücretsiz süre, günlük tavan, grace süresi, rezervasyon saatlik ücreti, veri saklama süresi)
 veritabanındadır ve `GET/PUT /api/admin/settings` ile yönetilir.
@@ -178,10 +184,12 @@ src/OtoparkSistemi.Api/
   Services/            FeeCalculator (saf), GateService (giriş/çıkış kararı), ParkingService (doluluk/öneri/konum),
                        ReservationService, PaymentService + IPaymentProvider/MockPaymentProvider, ReportService,
                        AuditService, TokenService, AgentStatusStore, RealtimeNotifier, DemoDataService,
-                       PermitService (+ PermitRules), LotHelpers (varsayılan otopark, kat/süs JSON)
+                       PermitService (+ PermitRules), LotHelpers (varsayılan otopark, kat/süs JSON),
+                       Privacy/ (PlateAnonymizer, PrivacyMaintenance, DpContribution, DiscreteLaplaceSampler, DpReleaseService)
   BackgroundServices/  DataRetentionWorker (KVKK, saatlik), ReservationExpiryWorker (dakikalık)
   Hubs/                ParkingHub (operators grubu)
-  Controllers/         Auth, Parking, Vision, Vehicles, Reservations, Sessions, Payments, Privacy, Permits, Operator, Admin, Reports
+  Controllers/         Auth, Parking, Vision, Vehicles, Reservations, Sessions, Payments, Privacy, Permits, Operator, Admin, Reports,
+                       OpenData (/api/open), AdminPrivacy (/api/admin/privacy)
   Middleware/          Hata → { message }, X-Api-Key filtresi
 tests/OtoparkSistemi.Tests/
 ```
@@ -195,9 +203,13 @@ tests/OtoparkSistemi.Tests/
   Ödemeden sonra `gracePeriodMinutes` içinde çıkış ücretsizdir; aşılırsa fark ücreti istenir.
 - **Rezervasyon:** başlangıçtan 30 dk önce gelen araç rezervasyonlu kabul edilir. Ödenmeyen rezervasyon 15 dk sonra iptal,
   süresi biten onaylı rezervasyon `Expired` olur.
-- **KVKK:** kart numarasının yalnızca son 4 hanesi saklanır; `dataRetentionDays` sonrası plakalar SHA-256 özetine çevrilir,
-  plaka görüntüleri en geç 7 günde silinir, denetim kayıtları 90 günde silinir. Plaka içeren SignalR olayları yalnızca
-  `operators` grubuna gider.
+- **KVKK:** kart numarasının yalnızca son 4 hanesi saklanır; `dataRetentionDays` sonrası plakalar gizli anahtarlı
+  HMAC-SHA256 takma adına (`HMAC:`) çevrilir ya da `Privacy:Mode=Delete` ile tamamen silinir (`ANON:` rastgele belirteç);
+  eski anahtarsız SHA-256 (`HASH:`) değerleri açılışta rastgele belirtece çevrilir. Plaka görüntüleri en geç 7 günde,
+  denetim kayıtları 90 günde silinir; denetim kayıtlarında plaka maskelidir (`34 *** 23`). Plaka içeren SignalR olayları
+  yalnızca `operators` grubuna gider.
+- **Diferansiyel mahremiyet:** `/api/open/entries/hourly` yalnızca günde bir kez üretilip saklanan gürültülü saatlik
+  giriş sayılarını döner (araç-gün, k = 2, ayrık Laplace b = k/ε). Ayrıntı: `docs/MAHREMIYET.md`.
 - **Saat:** tüm tarihler UTC saklanır ve ISO-8601 (`Z`) döner; raporlarda saat/gün gruplaması Türkiye saatine göredir.
 
 ## .NET 8'e düşürme

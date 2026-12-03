@@ -7,6 +7,8 @@
     <RootNamespace>OtoparkSistemi.Api</RootNamespace>
     <AssemblyName>OtoparkSistemi.Api</AssemblyName>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Privacy:PlateHmacKey gibi gizli ayarlar için: dotnet user-secrets set "Privacy:PlateHmacKey" "<anahtar>" -->
+    <UserSecretsId>otoparksistemi-api-8f3c2a71</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

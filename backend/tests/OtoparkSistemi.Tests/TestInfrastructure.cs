@@ -28,6 +28,12 @@ public sealed class TestDb : IDisposable
     public PaymentService Payments { get; }
     public ReservationService Reservations { get; }
     public PermitService Permits { get; }
+    public AuditService Audit { get; }
+
+    /// <summary>Testlere özel sabit HMAC anahtarı (gerçek ortamda anahtar depoda tutulmaz).</summary>
+    public static readonly byte[] TestHmacKey = System.Text.Encoding.UTF8.GetBytes("test-anahtari-0123456789-abcdefghijklmnop");
+
+    public PlateAnonymizer Anonymizer { get; } = new(TestHmacKey);
 
     public TestDb()
     {
@@ -45,6 +51,7 @@ public sealed class TestDb : IDisposable
         Parking = new ParkingService(Db, Clock);
         Gate = new GateService(Db, Parking, new NullRealtimeNotifier(), Clock);
         var audit = new AuditService(Db, new HttpContextAccessor(), Clock);
+        Audit = audit;
         Payments = new PaymentService(Db, Parking, new MockPaymentProvider(Clock), audit, Clock);
         Reservations = new ReservationService(Db, Parking, Clock);
         Permits = new PermitService(Db, new NullRealtimeNotifier(), Clock);

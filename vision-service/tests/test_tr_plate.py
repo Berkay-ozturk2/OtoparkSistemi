@@ -119,3 +119,21 @@ class LevenshteinTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaskTests(unittest.TestCase):
+    """KVKK: loglarda plaka maskeli yazılır (backend PlateHelper.Mask ile aynı biçim)."""
+
+    def test_valid_plates(self):
+        self.assertEqual(tp.mask("34ABC123"), "34 *** 23")
+        self.assertEqual(tp.mask("34 abc 123"), "34 *** 23")
+        self.assertEqual(tp.mask("06A1234"), "06 *** 34")
+
+    def test_invalid_and_empty(self):
+        self.assertEqual(tp.mask("XYZ987"), "XY *** 87")
+        self.assertEqual(tp.mask("AB"), "***")
+        self.assertEqual(tp.mask(""), "")
+        self.assertEqual(tp.mask(None), "")
+
+    def test_plate_not_in_output(self):
+        self.assertNotIn("ABC", tp.mask("34ABC123"))

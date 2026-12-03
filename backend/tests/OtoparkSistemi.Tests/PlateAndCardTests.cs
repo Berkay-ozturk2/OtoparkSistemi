@@ -45,13 +45,29 @@ public class PlateHelperTests
     }
 
     [Fact]
-    public void Anonimlestirme_geri_dondurulemez_ve_tekrarlanabilirdir()
+    public void Anonimlestirme_anahtarli_ve_tekrarlanabilirdir()
     {
-        var a = PlateHelper.Anonymize("34ABC123");
-        Assert.StartsWith(PlateHelper.HashPrefix, a);
+        var anonymizer = new PlateAnonymizer(TestDb.TestHmacKey);
+        var a = anonymizer.Pseudonymize("34ABC123");
+        Assert.StartsWith(PlateHelper.HmacPrefix, a);
         Assert.DoesNotContain("34ABC123", a);
-        Assert.Equal(a, PlateHelper.Anonymize("34ABC123"));
-        Assert.Equal(a, PlateHelper.Anonymize(a)); // iki kez hash'lenmez
+        Assert.Equal(a, anonymizer.Pseudonymize("34 abc 123")); // normalize edilerek aynı takma ad
+        Assert.Equal(a, anonymizer.Pseudonymize(a)); // iki kez işlenmez
+        Assert.True(a.Length <= 32); // plaka sütunlarına sığar
+    }
+
+    [Theory]
+    [InlineData("34ABC123", "34 *** 23")]
+    [InlineData("34 abc 123", "34 *** 23")]
+    [InlineData("06A1234", "06 *** 34")]
+    [InlineData("35AB12", "35 *** 12")]
+    [InlineData("XYZ987", "XY *** 87")]
+    [InlineData("AB", "***")]
+    [InlineData("", "")]
+    [InlineData("HMAC:0123456789ABCDEF01234567", "[anonim]")]
+    public void Plaka_maskelenir(string input, string expected)
+    {
+        Assert.Equal(expected, PlateHelper.Mask(input));
     }
 }
 
