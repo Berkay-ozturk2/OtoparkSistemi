@@ -171,8 +171,23 @@ cd backend && dotnet test
 ## KVKK
 
 Ham video ağ dışına çıkmaz; doluluk görüntüsü kaydedilmez; yalnızca plaka kırpıntısı onay için saklanır ve 7 günde silinir;
-tamamlanmış oturum plakaları 30 gün sonra SHA-256 ile anonimleştirilir; ödeme kartının yalnızca son 4 hanesi tutulur;
-web'de aydınlatma metni ve ilgili kişi başvuru formu bulunur.
+tamamlanmış oturum plakaları 30 gün sonra **gizli anahtarlı HMAC-SHA256** ile anonimleştirilir (anahtar depoda ve
+veritabanında tutulmaz; `Privacy:Mode=Delete` ile plaka tamamen silinir); KVKK silme talebinde plaka rastgele belirteçle
+silinir; denetim kayıtlarında ve görüntü servisi loglarında plaka maskelidir (`34 *** 23`); ödeme kartının yalnızca son
+4 hanesi tutulur; web'de aydınlatma metni ve ilgili kişi başvuru formu bulunur.
+
+Dışarı yayımlanan istatistik (`GET /api/open/entries/hourly`, otopark başına saatlik giriş sayısı) **diferansiyel
+mahremiyet** ile korunur: korunan birim araç-gün, katkı sınırı k = 2, ayrık Laplace gürültüsü (ε = 1). Ayrıntı, TÜBİTAK
+2026–2028 öncelikli konusu ile eşleme ve ε–hata deneyi: [docs/MAHREMIYET.md](docs/MAHREMIYET.md).
+
+```powershell
+# Kalıcı HMAC anahtarı (geliştirme): user-secrets
+cd backend\src\OtoparkSistemi.Api
+dotnet user-secrets set "Privacy:PlateHmacKey" "base64:$([Convert]::ToBase64String((1..32|%{Get-Random -Max 256})))"
+# ε–hata deneyi
+pip install -r analytics\requirements.txt
+python analytics\dp_deney.py --sentetik
+```
 
 ## Lisans notları
 

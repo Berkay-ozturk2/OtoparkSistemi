@@ -563,3 +563,49 @@ public record SubscriptionReportDto(
     int Pending,
     int ExpiringSoon,
     List<SubscriptionReportMonthDto> Months);
+
+// ---------- Mahremiyet: anonimleştirme durumu ve diferansiyel mahremiyetli açık veri ----------
+
+/// <summary>Bir otoparkın bir gündeki gürültülü saatlik giriş sayıları (24 eleman, saat 00..23, Türkiye saati).</summary>
+public record OpenHourlyEntriesDto(
+    string LotCode,
+    string Date,
+    int[] Counts,
+    long[] NoisyCounts,
+    int Total,
+    long NoisyTotal,
+    double Epsilon,
+    int ContributionBound,
+    double NoiseScale,
+    double ExpectedAbsoluteErrorPerHour,
+    DateTime PublishedAt);
+
+public record OpenHourlyEntriesResponse(
+    string ProtectedUnit,
+    string Mechanism,
+    string Note,
+    string From,
+    string To,
+    List<OpenHourlyEntriesDto> Items);
+
+/// <summary>Yönetici: anonimleştirme ve diferansiyel mahremiyet durumu.</summary>
+public record PrivacyStatusDto(
+    string AnonymizationMode,
+    bool HmacKeyConfigured,
+    bool HmacKeyEphemeral,
+    int LegacyHashRecords,
+    int HmacRecords,
+    int TokenRecords,
+    bool DpEnabled,
+    double DpEpsilon,
+    int DpContributionBound,
+    double DpNoiseScale,
+    double DpExpectedAbsoluteErrorPerHour,
+    int DpPublishedDays,
+    string? DpLastPublishedDate,
+    string DpProtectedUnit,
+    string DpMechanism);
+
+public record LegacyMigrationResultDto(int TokenizedPlates, int MaskedAuditLogs, string Message);
+
+public record DpPublishResultDto(int PublishedDays, List<string> Dates, string Message);

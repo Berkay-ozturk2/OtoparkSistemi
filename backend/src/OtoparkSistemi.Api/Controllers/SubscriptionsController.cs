@@ -27,7 +27,7 @@ public class SubscriptionsController(SubscriptionService subscriptions, AuditSer
     public async Task<ActionResult<SubscriptionDto>> Create([FromBody] CreateSubscriptionRequest request, CancellationToken ct)
     {
         var dto = await subscriptions.CreateAsync(User.GetUserId(), request, ct);
-        await audit.LogAsync("Abonelik başvurusu", $"Başvuru #{dto.Id} ({dto.Plate}, {dto.LotCode}, {dto.Plan})", ct: ct);
+        await audit.LogAsync("Abonelik başvurusu", $"Başvuru #{dto.Id} ({PlateHelper.Mask(dto.Plate)}, {dto.LotCode}, {dto.Plan})", ct: ct);
         return StatusCode(StatusCodes.Status201Created, dto);
     }
 
@@ -36,7 +36,7 @@ public class SubscriptionsController(SubscriptionService subscriptions, AuditSer
     public async Task<ActionResult<SubscriptionDto>> Cancel(int id, CancellationToken ct)
     {
         var dto = await subscriptions.CancelOwnAsync(User.GetUserId(), id, ct);
-        await audit.LogAsync("Abonelik başvurusu geri çekildi", $"Başvuru #{dto.Id} ({dto.Plate})", ct: ct);
+        await audit.LogAsync("Abonelik başvurusu geri çekildi", $"Başvuru #{dto.Id} ({PlateHelper.Mask(dto.Plate)})", ct: ct);
         return Ok(dto);
     }
 }
@@ -57,7 +57,7 @@ public class AdminSubscriptionsController(SubscriptionService subscriptions, Aud
     {
         var email = User.GetEmail();
         var dto = await subscriptions.AdminUpdateAsync(id, request, email, ct);
-        await audit.LogAsync("Abonelik güncellendi", $"Abonelik #{dto.Id} ({dto.Plate}) → {dto.Status}", email, ct);
+        await audit.LogAsync("Abonelik güncellendi", $"Abonelik #{dto.Id} ({PlateHelper.Mask(dto.Plate)}) → {dto.Status}", email, ct);
         return Ok(dto);
     }
 

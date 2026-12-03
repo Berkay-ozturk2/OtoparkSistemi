@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DisabledPermit> DisabledPermits => Set<DisabledPermit>();
     public DbSet<Violation> Violations => Set<Violation>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<DpRelease> DpReleases => Set<DpRelease>();
 
     // SQLite DateTime'ı Kind=Unspecified döndürür, Npgsql (timestamptz) ise Kind=Utc ister.
     // Bu dönüştürücüler yazarken UTC'ye çevirir, okurken Kind=Utc işaretler.
@@ -237,6 +238,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.Status);
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Not: Bu tablo eski veritabanlarına SchemaGuard.CreateMissingTablesAsync ile (veri silinmeden) eklenir.
+        modelBuilder.Entity<DpRelease>(e =>
+        {
+            e.Property(x => x.LotCode).HasMaxLength(20).IsRequired();
+            e.Property(x => x.LocalDate).HasMaxLength(10).IsRequired();
+            e.Property(x => x.NoisyHourlyJson).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.Mechanism).HasMaxLength(100);
+            e.Property(x => x.ProtectedUnit).HasMaxLength(100);
+            e.Property(x => x.ReleaseBatch).HasMaxLength(32);
+            // Bir otopark-gün için tek yayın (yeniden üretim engeli)
+            e.HasIndex(x => new { x.LotId, x.LocalDate }).IsUnique();
+            e.HasIndex(x => x.LocalDate);
         });
 
         // Tüm DateTime alanlarına UTC dönüştürücüsü uygula

@@ -186,8 +186,13 @@ export default function KvkkAydinlatma() {
               <h2>6. Saklama süresi</h2>
               <p>
                 Giriş-çıkış kayıtlarındaki plaka bilgisi, sistem ayarlarında belirlenen saklama süresi (varsayılan 30 gün)
-                sonunda otomatik olarak anonimleştirilir (geri döndürülemez şekilde özetlenir). Mali kayıtlar ilgili
-                mevzuattaki süreler boyunca saklanır.
+                sonunda otomatik olarak anonimleştirilir: plaka, veritabanında tutulmayan gizli bir anahtarla üretilen ve bu
+                anahtar olmadan geri çözülemeyen bir takma ada çevrilir. Silme talebinizde plakanız kayıtlardan tamamen silinir. Denetim
+                kayıtlarında plaka maskeli tutulur (ör. 34 *** 23). Mali kayıtlar ilgili mevzuattaki süreler boyunca saklanır.
+              </p>
+              <p>
+                Dışarıya yalnızca otopark başına saatlik giriş sayıları gibi toplu istatistikler, diferansiyel mahremiyet
+                yöntemiyle eklenen kontrollü gürültüyle yayımlanır; bu verilerden tek bir aracın varlığı güvenilir biçimde anlaşılamaz.
               </p>
 
               <h2>7. Haklarınız (KVKK md. 11)</h2>

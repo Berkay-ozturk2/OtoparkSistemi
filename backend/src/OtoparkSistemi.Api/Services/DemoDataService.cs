@@ -9,7 +9,10 @@ namespace OtoparkSistemi.Api.Services;
 /// Rapor ekranları için son 30 güne ait gerçekçi örnek veri üretir
 /// (sabah 08-10 ve akşam 17-19 pikli girişler, kart/nakit ödemeler, açık ve terk edilmiş oturumlar).
 /// Oturumlar aktif otoparklara dağıtılır (her otopark için ayrı günlük giriş sayısı, kapasiteyle orantılı).
+/// Her otoparkın küçük bir "düzenli araç" havuzu vardır: bu araçlar birçok gün ve bazen günde birden çok kez gelir;
+/// böylece diferansiyel mahremiyet katkı sınırı (günde en çok k giriş) demo verisinde de etkisini gösterir.
 /// Yalnızca /api/admin/demo-data ile çağrılır; uygulama açılışında otomatik çalışmaz.
+/// Plakalar rastgele üretilir (gerçek araç plakası kullanılmaz).
 /// </summary>
 public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvider clock)
 {
@@ -20,6 +23,10 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
     };
 
     private const string PlateLetters = "ABCDEFGHJKLMNPRSTUVYZ";
+
+    /// <summary>Otopark başına düzenli araç sayısı ve bir girişin bu havuzdan gelme olasılığı.</summary>
+    private const int RegularsPerLot = 10;
+    private const double RegularShare = 0.25;
 
     public async Task<DemoDataResultDto> GenerateAsync(CancellationToken ct = default)
     {
@@ -50,6 +57,9 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
 
         var sessions = new List<ParkingSession>();
         var payments = new List<Payment>();
+        var regulars = lotZones.ToDictionary(
+            x => x.Lot.Id,
+            x => Enumerable.Range(0, RegularsPerLot).Select(i => RandomPlate(rnd)).ToArray());
 
         for (var offset = 30; offset >= 0; offset--)
         {
@@ -72,9 +82,12 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
 
                     var fee = FeeCalculator.Calculate(exitUtc - entryUtc, ctx.Tariffs, settings.FreeMinutes, settings.DailyMaxFee);
                     DateTime? paidAt = fee > 0m ? exitUtc.AddMinutes(-rnd.Next(1, 10)) : null;
+                    var plate = rnd.NextDouble() < RegularShare
+                        ? regulars[lot.Id][rnd.Next(RegularsPerLot)]
+                        : RandomPlate(rnd);
                     var session = new ParkingSession
                     {
-                        Plate = RandomPlate(rnd),
+                        Plate = plate,
                         LotId = lot.Id,
                         ZoneId = lotZoneList[rnd.Next(lotZoneList.Count)].Id,
                         EntryTime = entryUtc,

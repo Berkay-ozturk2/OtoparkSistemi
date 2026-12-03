@@ -131,6 +131,13 @@ public class ParkingSession
     public DateTime? PaidAt { get; set; }
     public SessionStatus Status { get; set; } = SessionStatus.Active;
     public bool IsManualEntry { get; set; }
+
+    /// <summary>
+    /// Diferansiyel mahremiyet katkı sınırı için: bu girişin, aynı plakanın aynı gündeki (Türkiye saati) kaçıncı
+    /// girişi olduğu (1, 2, 3 …). Giriş anında, plaka henüz açıkken hesaplanır; anonimleştirme sonrası da korunur.
+    /// 0 = bilinmiyor (bu özellikten önceki kayıtlar; yayın sırasında tamamlanır). Bkz. <c>DpContribution</c>.
+    /// </summary>
+    public int DailyEntryRank { get; set; }
 }
 
 public class Reservation
@@ -359,4 +366,39 @@ public class Subscription
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
     public string? ReviewedBy { get; set; }
+}
+
+/// <summary>
+/// Diferansiyel mahremiyetle yayımlanmış günlük istatistik: bir otoparkın bir gündeki saatlik giriş sayıları.
+/// Her gün için yayın BİR KEZ üretilir ve saklanır; aynı gün için yeniden gürültü üretilmez (bütçe tekrar harcanmaz).
+/// Aynı günün tüm otoparkları tek yayındır (aynı <see cref="ReleaseBatch"/>); ε bu yayının tamamı içindir.
+/// </summary>
+public class DpRelease
+{
+    public int Id { get; set; }
+
+    /// <summary>Otopark kimliği (otopark silinse de yayın korunur; yabancı anahtar yoktur).</summary>
+    public int LotId { get; set; }
+    public string LotCode { get; set; } = string.Empty;
+
+    /// <summary>Türkiye saatine göre gün, "yyyy-MM-dd".</summary>
+    public string LocalDate { get; set; } = string.Empty;
+
+    /// <summary>Günün başlangıcı (UTC).</summary>
+    public DateTime DayStartUtc { get; set; }
+
+    /// <summary>24 elemanlı JSON tamsayı dizisi: saat 00..23 için gürültülü giriş sayısı (negatif olabilir).</summary>
+    public string NoisyHourlyJson { get; set; } = "[]";
+
+    public double Epsilon { get; set; }
+    public int ContributionBound { get; set; }
+
+    /// <summary>Laplace ölçeği b = k / ε.</summary>
+    public double NoiseScale { get; set; }
+    public string Mechanism { get; set; } = string.Empty;
+    public string ProtectedUnit { get; set; } = string.Empty;
+
+    /// <summary>Aynı günün yayınını oluşturan satırları bağlar.</summary>
+    public string ReleaseBatch { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
 }

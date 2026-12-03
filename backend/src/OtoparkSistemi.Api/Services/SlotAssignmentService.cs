@@ -66,7 +66,7 @@ public class SlotAssignmentService(
         var result = await parking.ApplySlotStatesAsync(lot, states, actor, ct);
         await parking.PublishSlotUpdateAsync(notifier, lot, result, ct);
         await audit.LogAsync("Araç cebe atandı",
-            $"{lot.Code}/{slot.Code} ← {normalized}{(previousCode != null ? $" (önceki cep {previousCode})" : "")}", actor, ct);
+            $"{lot.Code}/{slot.Code} ← {PlateHelper.Mask(normalized)}{(previousCode != null ? $" (önceki cep {previousCode})" : "")}", actor, ct);
 
         return await BuildDetailAsync(slot, lot, ct);
     }
@@ -85,7 +85,7 @@ public class SlotAssignmentService(
         var result = await parking.ApplySlotStatesAsync(lot, new[] { (slot.Code, false, (double?)null) }, actor, ct);
         await parking.PublishSlotUpdateAsync(notifier, lot, result, ct);
         await audit.LogAsync("Cep ataması kaldırıldı",
-            $"{lot.Code}/{slot.Code}: {string.Join(", ", sessions.Select(s => s.Plate))}", actor, ct);
+            $"{lot.Code}/{slot.Code}: {string.Join(", ", sessions.Select(s => PlateHelper.Mask(s.Plate)))}", actor, ct);
 
         return await BuildDetailAsync(slot, lot, ct);
     }

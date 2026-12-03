@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -17,10 +16,26 @@ public class AppException(int statusCode, string message) : Exception(message)
     public static AppException Conflict(string message) => new(409, message);
 }
 
-/// <summary>Türk plakası normalize etme, doğrulama, biçimlendirme ve anonimleştirme.</summary>
+/// <summary>Türk plakası normalize etme, doğrulama, biçimlendirme ve maskeleme. Anonimleştirme: <see cref="PlateAnonymizer"/>.</summary>
 public static class PlateHelper
 {
-    public const string HashPrefix = "HASH:";
+    /// <summary>
+    /// ESKİ ve GÜVENSİZ yöntemin ön eki (anahtarsız SHA-256). Yeni kayıtta üretilmez; mevcut değerler
+    /// <see cref="PrivacyMaintenance.MigrateLegacyAsync"/> ile rastgele belirteçle değiştirilir.
+    /// </summary>
+    public const string LegacyHashPrefix = "HASH:";
+
+    /// <summary>Gizli anahtarlı HMAC-SHA256 takma adı.</summary>
+    public const string HmacPrefix = "HMAC:";
+
+    /// <summary>Plaka tamamen silindi; yerine rastgele belirteç.</summary>
+    public const string TokenPrefix = "ANON:";
+
+    /// <summary>
+    /// Tüm anonim değerlerde bulunan ayraç. Normalize edilmiş plaka yalnızca A-Z ve 0-9 içerdiğinden
+    /// sorgularda <c>!x.Plate.Contains(AnonymizedMarker)</c> "henüz anonimleştirilmemiş" anlamına gelir.
+    /// </summary>
+    public const string AnonymizedMarker = ":";
 
     // İl kodu 01-81, 1-3 harf, 2-5 rakam
     private static readonly Regex Pattern = new(@"^(0[1-9]|[1-7][0-9]|8[01])([A-Z]{1,3})([0-9]{2,5})$", RegexOptions.Compiled);
@@ -78,12 +93,50 @@ public static class PlateHelper
         return m.Success ? $"{m.Groups[1].Value} {m.Groups[2].Value} {m.Groups[3].Value}" : plate ?? string.Empty;
     }
 
-    /// <summary>KVKK: plakayı geri döndürülemez SHA-256 özetine çevirir ("HASH:xxxxxxxxxxxxxxxx").</summary>
-    public static string Anonymize(string plate)
+    /// <summary>Değer anonim mi (HMAC takma adı, rastgele belirteç ya da eski HASH)?</summary>
+    public static bool IsAnonymized(string? value) =>
+        !string.IsNullOrEmpty(value) && value.Contains(AnonymizedMarker, StringComparison.Ordinal);
+
+    /// <summary>Eski, geri çözülebilir SHA-256 özeti mi?</summary>
+    public static bool IsLegacyHash(string? value) =>
+        !string.IsNullOrEmpty(value) && value.StartsWith(LegacyHashPrefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Denetim kaydı ve log için maskeleme: "34ABC123" → "34 *** 23" (il kodu + son iki rakam).
+    /// TR biçimine uymayan okumalarda yalnız ilk ve son iki karakter kalır; anonim değerler "[anonim]" olur.
+    /// </summary>
+    public static string Mask(string? plate)
     {
-        if (plate.StartsWith(HashPrefix, StringComparison.Ordinal)) return plate;
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(plate)));
-        return HashPrefix + hash.Substring(0, 16);
+        if (string.IsNullOrWhiteSpace(plate)) return string.Empty;
+        if (IsAnonymized(plate)) return "[anonim]";
+        var n = Normalize(plate);
+        if (n.Length == 0) return "***";
+        var m = Pattern.Match(n);
+        if (m.Success && IsValid(n))
+        {
+            var digits = m.Groups[3].Value;
+            return $"{m.Groups[1].Value} *** {digits.Substring(digits.Length - 2)}";
+        }
+        return n.Length >= 5 ? $"{n.Substring(0, 2)} *** {n.Substring(n.Length - 2)}" : "***";
+    }
+
+    // Serbest metin içindeki TR plakası: "34ABC123" ya da "34 ABC 123" (büyük harf, ASCII).
+    private static readonly Regex InTextPattern = new(
+        @"(?<![A-Z0-9])(0[1-9]|[1-7][0-9]|8[01]) ?([A-Z]{1,3}) ?([0-9]{2,5})(?![A-Z0-9])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Serbest metindeki (ör. denetim kaydı ayrıntısı) TR plakalarını maskeler. Derinlemesine savunma içindir:
+    /// çağıran kod plakayı zaten <see cref="Mask"/> ile yazmalıdır. Maskelenmiş metne tekrar uygulanabilir.
+    /// </summary>
+    public static string MaskPlatesInText(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        return InTextPattern.Replace(text, m =>
+        {
+            var compact = m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value;
+            return IsValid(compact) ? Mask(compact) : m.Value;
+        });
     }
 }
 

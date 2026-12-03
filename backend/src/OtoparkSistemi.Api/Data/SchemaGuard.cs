@@ -61,6 +61,8 @@ public static class SchemaGuard
             ("Reservations", "SlotChosen", sqlite ? "INTEGER" : "boolean", sqlite ? "0" : "false"),
             ("Reservations", "SlotSelectionFee", sqlite ? "TEXT" : "numeric(10,2)", sqlite ? "'0.0'" : "0"),
             ("Settings", "ReservationSlotSelectionFee", sqlite ? "TEXT" : "numeric(10,2)", sqlite ? "'15.0'" : "15"),
+            // Diferansiyel mahremiyet katkı sınırı: aynı plakanın gün içindeki giriş sırası (0 = bilinmiyor)
+            ("ParkingSessions", "DailyEntryRank", sqlite ? "INTEGER" : "integer", "0"),
         };
         foreach (var (table, column, type, defaultSql) in columns)
         {
@@ -75,7 +77,7 @@ public static class SchemaGuard
     }
 
     /// <summary>Sonradan eklenen, veri silmeden oluşturulabilen tablolar.</summary>
-    public static readonly string[] AddableTables = ["Subscriptions"];
+    public static readonly string[] AddableTables = ["Subscriptions", "DpReleases"];
 
     /// <summary>
     /// EnsureCreated var olan veritabanına yeni tablo eklemez. Eksik tablolar, EF'in bu sağlayıcı için ürettiği

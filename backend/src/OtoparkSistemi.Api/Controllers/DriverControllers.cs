@@ -75,7 +75,7 @@ public class VehiclesController(AppDbContext db, AuditService audit, TimeProvide
         };
         db.Vehicles.Add(vehicle);
         await db.SaveChangesAsync(ct);
-        await audit.LogAsync("Araç eklendi", $"Araç #{vehicle.Id} ({plate})", ct: ct);
+        await audit.LogAsync("Araç eklendi", $"Araç #{vehicle.Id} ({PlateHelper.Mask(plate)})", ct: ct);
 
         var statuses = await PermitStatusesAsync(new List<string> { plate }, ct);
         return StatusCode(StatusCodes.Status201Created,
@@ -90,7 +90,7 @@ public class VehiclesController(AppDbContext db, AuditService audit, TimeProvide
                       ?? throw AppException.NotFound("Araç bulunamadı.");
         db.Vehicles.Remove(vehicle);
         await db.SaveChangesAsync(ct);
-        await audit.LogAsync("Araç silindi", $"Araç #{id} ({vehicle.Plate})", ct: ct);
+        await audit.LogAsync("Araç silindi", $"Araç #{id} ({PlateHelper.Mask(vehicle.Plate)})", ct: ct);
         return NoContent();
     }
 }
@@ -119,7 +119,7 @@ public class ReservationsController(ReservationService reservations, AuditServic
     {
         var dto = await reservations.CreateAsync(User.GetUserId(), request, ct);
         await audit.LogAsync("Rezervasyon oluşturuldu",
-            $"Rezervasyon #{dto.Id}, {dto.Plate}, otopark {dto.LotCode}, bölge {dto.ZoneCode} ({dto.SlotType}), cep {dto.SlotCode} ({(dto.SlotChosen ? "sürücü seçti" : "otomatik")}), {dto.Amount} TL", ct: ct);
+            $"Rezervasyon #{dto.Id}, {PlateHelper.Mask(dto.Plate)}, otopark {dto.LotCode}, bölge {dto.ZoneCode} ({dto.SlotType}), cep {dto.SlotCode} ({(dto.SlotChosen ? "sürücü seçti" : "otomatik")}), {dto.Amount} TL", ct: ct);
         return StatusCode(StatusCodes.Status201Created, dto);
     }
 

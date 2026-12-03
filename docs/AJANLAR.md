@@ -36,7 +36,7 @@ ajanını diğerlerini beklemeden geliştirebilir.
 | 6 | **Geçiş karar servisi** | `backend/.../Services/GateService.cs` | Giriş/çıkış kararı, rezervasyon eşleştirme, onay kuyruğu | Çağatay Oğuz | Osmancan Küçdemir |
 | 7 | **Ücret & ödeme** | `FeeCalculator`, `PaymentService` | Tarife dilimleri, günlük tavan, sanal POS (Mock / iyzico sandbox) | Çağatay Oğuz | Osmancan Küçdemir |
 | 8 | **Rezervasyon & rapor** | `ReservationService`, `ReportService` | UC-04, UC-09, UC-10, UC-11 | Osmancan Küçdemir | Çağatay Oğuz |
-| 9 | **Veritabanı & KVKK** | `backend/.../Data`, `DataRetentionWorker`, `database/` | Şema, seed, 30 gün sonra plaka hash'leme | Ramazan Ay | Osmancan Küçdemir |
+| 9 | **Veritabanı & KVKK** | `backend/.../Data`, `DataRetentionWorker`, `Services/Privacy/`, `database/` | Şema, seed, saklama süresi sonunda gizli anahtarlı HMAC ile anonimleştirme, diferansiyel mahremiyetli açık veri ([MAHREMIYET.md](MAHREMIYET.md)) | Ramazan Ay | Osmancan Küçdemir |
 | 10 | **Web arayüzü** | `frontend/` | Sürücü, operatör, yönetici panelleri; canlı kroki | Osmancan Küçdemir | Berkay Öztürk |
 | 11 | **Test & dokümantasyon** | `backend/tests`, `vision-service/tests`, `docs/` | xUnit, pytest, kabul testleri, UML | Ramazan Ay | Çağatay Oğuz |
 | 12 | **DevOps** | `docker-compose.yml`, `scripts/` | Tek komutla çalıştırma, CI | İsmail Onur Koru | Çağatay Oğuz |

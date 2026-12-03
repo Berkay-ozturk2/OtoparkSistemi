@@ -270,10 +270,13 @@ public class GateServiceTests : IDisposable
         });
         await _t.Db.SaveChangesAsync();
 
-        await DataRetentionWorker.ApplyRetentionAsync(_t.Db, _t.Now);
+        await DataRetentionWorker.ApplyRetentionAsync(_t.Db, _t.Anonymizer, _t.Now);
 
         var plates = await _t.Db.ParkingSessions.Select(s => s.Plate).ToListAsync();
-        Assert.Contains(plates, p => p.StartsWith(PlateHelper.HashPrefix));
+        // Eski anahtarsız SHA-256 yerine gizli anahtarlı HMAC takma adı
+        Assert.Contains(_t.Anonymizer.Pseudonymize("34ABC123"), plates);
+        Assert.DoesNotContain(plates, p => p.StartsWith(PlateHelper.LegacyHashPrefix));
+        Assert.DoesNotContain("34ABC123", plates);
         Assert.Contains("06ABC123", plates);
     }
 }

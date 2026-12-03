@@ -412,7 +412,7 @@ public class MultiLotAndPermitTests : IDisposable
     [Fact]
     public async Task Saklama_gorevi_engelli_izinlerine_dokunmaz()
     {
-        await DataRetentionWorker.ApplyRetentionAsync(_t.Db, _t.Now.AddDays(400));
+        await DataRetentionWorker.ApplyRetentionAsync(_t.Db, _t.Anonymizer, _t.Now.AddDays(400));
         var plates = await _t.Db.DisabledPermits.AsNoTracking().Select(p => p.Plate).ToListAsync();
         Assert.Contains("06ENG061", plates);
         Assert.Contains("34ENG034", plates);

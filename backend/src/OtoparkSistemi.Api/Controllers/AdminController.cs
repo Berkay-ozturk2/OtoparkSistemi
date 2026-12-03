@@ -18,6 +18,7 @@ public class AdminController(
     PermitService permits,
     AuditService audit,
     IRealtimeNotifier notifier,
+    PlateAnonymizer anonymizer,
     TimeProvider clock) : ControllerBase
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -231,7 +232,7 @@ public class AdminController(
     {
         var email = User.GetEmail();
         var dto = await permits.AdminCreateAsync(request, email, ct);
-        await audit.LogAsync("Engelli izni verildi", $"İzin #{dto.Id} ({dto.Plate}), geçerlilik: {dto.ValidUntil?.ToString("yyyy-MM-dd") ?? "süresiz"}", email, ct);
+        await audit.LogAsync("Engelli izni verildi", $"İzin #{dto.Id} ({PlateHelper.Mask(dto.Plate)}), geçerlilik: {dto.ValidUntil?.ToString("yyyy-MM-dd") ?? "süresiz"}", email, ct);
         return StatusCode(StatusCodes.Status201Created, dto);
     }
 
@@ -241,7 +242,7 @@ public class AdminController(
     {
         var email = User.GetEmail();
         var dto = await permits.AdminUpdateAsync(id, request, email, ct);
-        await audit.LogAsync("Engelli izni güncellendi", $"İzin #{dto.Id} ({dto.Plate}) → {dto.Status}", email, ct);
+        await audit.LogAsync("Engelli izni güncellendi", $"İzin #{dto.Id} ({PlateHelper.Mask(dto.Plate)}) → {dto.Status}", email, ct);
         return Ok(dto);
     }
 
@@ -352,8 +353,10 @@ public class AdminController(
     }
 
     /// <summary>
-    /// Talep durumunu günceller. "Delete" türündeki talep Resolved yapılırsa, plakaya ait
-    /// tamamlanmış oturum ve geçiş kayıtlarındaki plaka anonimleştirilir.
+    /// Talep durumunu günceller. "Delete" türündeki talep Resolved yapılırsa plakaya ait tamamlanmış oturum,
+    /// geçiş olayı (görüntüsüyle), sonuçlanmış onay kaydı ve kapanmış rezervasyonlarda plaka TAMAMEN SİLİNİR
+    /// (yerine her kayıtta farklı rastgele belirteç; eşleştirilemez, geri bulunamaz). Başvurudaki plaka maskelenir.
+    /// Açık oturum, aktif rezervasyon ve engelli izni hizmetin sürmesi için korunur.
     /// </summary>
     [HttpPut("privacy-requests/{id:int}")]
     public async Task<ActionResult<PrivacyRequestDto>> UpdatePrivacy(int id, [FromBody] UpdatePrivacyRequest r, CancellationToken ct)
@@ -368,14 +371,28 @@ public class AdminController(
         {
             var plate = entity.Plate;
             var sessions = await db.ParkingSessions.Where(s => s.Plate == plate && s.Status == SessionStatus.Completed).ToListAsync(ct);
-            foreach (var s in sessions) s.Plate = PlateHelper.Anonymize(s.Plate);
+            foreach (var s in sessions) s.Plate = anonymizer.Erase(s.Plate);
             var events = await db.GateEvents.Where(e => e.Plate == plate).ToListAsync(ct);
             foreach (var e in events)
             {
-                e.Plate = PlateHelper.Anonymize(e.Plate);
+                e.Plate = anonymizer.Erase(e.Plate);
                 e.ImageBase64 = null;
             }
-            anonymized = sessions.Count + events.Count;
+            var reviews = await db.PlateReviews
+                .Where(rv => rv.Status != ReviewStatus.Pending && (rv.PlateRead == plate || rv.CorrectedPlate == plate))
+                .ToListAsync(ct);
+            foreach (var rv in reviews)
+            {
+                rv.PlateRead = anonymizer.Erase(rv.PlateRead);
+                if (rv.CorrectedPlate != null) rv.CorrectedPlate = anonymizer.Erase(rv.CorrectedPlate);
+            }
+            var reservations = await db.Reservations
+                .Where(rs => rs.Plate == plate
+                             && (rs.Status == ReservationStatus.Completed || rs.Status == ReservationStatus.Cancelled || rs.Status == ReservationStatus.Expired))
+                .ToListAsync(ct);
+            foreach (var rs in reservations) rs.Plate = anonymizer.Erase(rs.Plate);
+            anonymized = sessions.Count + events.Count + reviews.Count + reservations.Count;
+            entity.Plate = PlateHelper.Mask(plate);
         }
 
         await db.SaveChangesAsync(ct);

@@ -117,6 +117,21 @@ def format_display(plate: Optional[str]) -> str:
     return " ".join(parts)
 
 
+def mask(plate: Optional[str]) -> str:
+    """Log için KVKK maskesi: "34ABC123" -> "34 *** 23" (il kodu + son iki rakam).
+
+    Backend'deki PlateHelper.Mask ile aynı biçimdir. TR biçimine uymayan okumada yalnız ilk ve son iki
+    karakter kalır; çok kısa değerler tamamen gizlenir. Plaka metni loglara açık yazılmaz.
+    """
+    n = normalize(plate)
+    if not n:
+        return ""
+    parts = split_plate(n)
+    if parts is not None and is_valid(n):
+        return f"{parts[0]} *** {parts[2][-2:]}"
+    return f"{n[:2]} *** {n[-2:]}" if len(n) >= 5 else "***"
+
+
 def _convert(segment: str, to_digit: bool) -> Optional[Tuple[str, int]]:
     """Bir bölgeyi rakam ya da harf bölgesine dönüştürür; (sonuç, değişiklik sayısı)."""
     out = []

@@ -7,10 +7,14 @@ namespace OtoparkSistemi.Api.BackgroundServices;
 
 /// <summary>
 /// KVKK veri saklama görevi (saatte bir):
-///  - dataRetentionDays'ten eski TAMAMLANMIŞ oturumların, geçiş olaylarının, sonuçlanmış onay kayıtlarının ve
-///    kapanmış rezervasyonların plakaları SHA-256 özetiyle ("HASH:...") anonimleştirilir.
-///  - Plaka görüntüleri (imageBase64) min(dataRetentionDays, 7) günden eskiyse silinir.
-///  - 90 günden eski denetim kayıtları silinir.
+///  0. Tamamlanmış günlerin diferansiyel mahremiyetli istatistiği (varsa) ÖNCE yayımlanır (bkz. DpReleaseService).
+///  1. dataRetentionDays'ten eski TAMAMLANMIŞ oturumların, geçiş olaylarının, sonuçlanmış onay kayıtlarının ve
+///     kapanmış rezervasyonların plakaları <see cref="PlateAnonymizer"/> ile anonimleştirilir:
+///     Privacy:Mode = Hmac → gizli anahtarlı HMAC-SHA256 takma adı ("HMAC:…"),
+///     Privacy:Mode = Delete → plaka tamamen silinir, yerine rastgele belirteç ("ANON:…").
+///     (Eski anahtarsız SHA-256 "HASH:" yöntemi kaldırıldı; geri çözülebiliyordu.)
+///  2. Plaka görüntüleri (imageBase64) min(dataRetentionDays, 7) günden eskiyse silinir.
+///  3. 90 günden eski denetim kayıtları silinir.
 /// Engelli izinleri (DisabledPermit) BU GÖREVİN KAPSAMI DIŞINDADIR: izin kayıtları geçerlilik süresi boyunca
 /// saklanır ve plakaları anonimleştirilmez (aksi hâlde izinli araç tanınamaz). İhlal kayıtları plaka içermez.
 /// </summary>
@@ -33,7 +37,20 @@ public class DataRetentionWorker(IServiceScopeFactory scopeFactory, TimeProvider
                 {
                     using var scope = scopeFactory.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                    var affected = await ApplyRetentionAsync(db, clock.GetUtcNow().UtcDateTime, stoppingToken);
+                    var anonymizer = scope.ServiceProvider.GetRequiredService<PlateAnonymizer>();
+
+                    // Önce yayın: katkı sınırı ve sayım, anonimleştirmeden önce yapılır.
+                    var releases = scope.ServiceProvider.GetRequiredService<DpReleaseService>();
+                    try
+                    {
+                        await releases.PublishPendingAsync(stoppingToken);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        logger.LogError(ex, "Diferansiyel mahremiyet yayını başarısız oldu; saklama görevi sürdürülüyor.");
+                    }
+
+                    var affected = await ApplyRetentionAsync(db, anonymizer, clock.GetUtcNow().UtcDateTime, stoppingToken);
                     if (affected > 0)
                         logger.LogInformation("KVKK saklama görevi: {Count} kayıt anonimleştirildi/silindi.", affected);
                 }
@@ -50,30 +67,32 @@ public class DataRetentionWorker(IServiceScopeFactory scopeFactory, TimeProvider
     }
 
     /// <summary>Tek seferlik saklama işlemi (testten de çağrılabilir). Etkilenen kayıt sayısını döner.</summary>
-    public static async Task<int> ApplyRetentionAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
+    public static async Task<int> ApplyRetentionAsync(AppDbContext db, PlateAnonymizer anonymizer, DateTime nowUtc, CancellationToken ct = default)
     {
         var settings = await db.Settings.AsNoTracking().OrderBy(s => s.Id).FirstOrDefaultAsync(ct);
         var retentionDays = Math.Max(1, settings?.DataRetentionDays ?? 30);
         var cutoff = nowUtc.AddDays(-retentionDays);
         var imageCutoff = nowUtc.AddDays(-Math.Min(retentionDays, MaxImageRetentionDays));
+        var marker = PlateHelper.AnonymizedMarker;
         var affected = 0;
 
         var sessions = await db.ParkingSessions
             .Where(s => s.Status == SessionStatus.Completed
                         && s.ExitTime != null && s.ExitTime < cutoff
-                        && !s.Plate.StartsWith(PlateHelper.HashPrefix))
+                        && s.Plate != ""
+                        && !s.Plate.Contains(marker))
             .Take(BatchSize)
             .ToListAsync(ct);
-        foreach (var s in sessions) s.Plate = PlateHelper.Anonymize(s.Plate);
+        foreach (var s in sessions) s.Plate = anonymizer.Anonymize(s.Plate);
         affected += sessions.Count;
 
         var oldEvents = await db.GateEvents
-            .Where(e => e.CreatedAt < cutoff && !e.Plate.StartsWith(PlateHelper.HashPrefix))
+            .Where(e => e.CreatedAt < cutoff && e.Plate != "" && !e.Plate.Contains(marker))
             .Take(BatchSize)
             .ToListAsync(ct);
         foreach (var e in oldEvents)
         {
-            e.Plate = PlateHelper.Anonymize(e.Plate);
+            e.Plate = anonymizer.Anonymize(e.Plate);
             e.ImageBase64 = null;
         }
         affected += oldEvents.Count;
@@ -88,23 +107,25 @@ public class DataRetentionWorker(IServiceScopeFactory scopeFactory, TimeProvider
         var reviews = await db.PlateReviews
             .Where(r => r.CreatedAt < cutoff
                         && r.Status != ReviewStatus.Pending
-                        && !r.PlateRead.StartsWith(PlateHelper.HashPrefix))
+                        && ((r.PlateRead != "" && !r.PlateRead.Contains(marker))
+                            || (r.CorrectedPlate != null && r.CorrectedPlate != "" && !r.CorrectedPlate.Contains(marker))))
             .Take(BatchSize)
             .ToListAsync(ct);
         foreach (var r in reviews)
         {
-            r.PlateRead = PlateHelper.Anonymize(r.PlateRead);
-            if (r.CorrectedPlate != null) r.CorrectedPlate = PlateHelper.Anonymize(r.CorrectedPlate);
+            r.PlateRead = anonymizer.Anonymize(r.PlateRead);
+            if (r.CorrectedPlate != null) r.CorrectedPlate = anonymizer.Anonymize(r.CorrectedPlate);
         }
         affected += reviews.Count;
 
         var reservations = await db.Reservations
             .Where(r => r.EndTime < cutoff
                         && (r.Status == ReservationStatus.Completed || r.Status == ReservationStatus.Cancelled || r.Status == ReservationStatus.Expired)
-                        && !r.Plate.StartsWith(PlateHelper.HashPrefix))
+                        && r.Plate != ""
+                        && !r.Plate.Contains(marker))
             .Take(BatchSize)
             .ToListAsync(ct);
-        foreach (var r in reservations) r.Plate = PlateHelper.Anonymize(r.Plate);
+        foreach (var r in reservations) r.Plate = anonymizer.Anonymize(r.Plate);
         affected += reservations.Count;
 
         // Not: db.DisabledPermits'e bilinçli olarak dokunulmaz (bkz. sınıf açıklaması).
