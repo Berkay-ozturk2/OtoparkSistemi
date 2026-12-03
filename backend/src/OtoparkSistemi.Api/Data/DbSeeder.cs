@@ -14,6 +14,10 @@ namespace OtoparkSistemi.Api.Data;
 /// </summary>
 public static class DbSeeder
 {
+    private const string DefaultAdminPassword = "Admin123!";
+    private const string DefaultOperatorPassword = "Operator123!";
+    private const string DefaultDriverPassword = "Surucu123!";
+
     /// <summary>
     /// Otoparkların varsayılan konumları (Ankara, WGS84). Yaklaşık değerlerdir; Yönetici > Otoparklar
     /// sayfasından ya da PUT /api/admin/lots/{code} ile düzeltilebilir.
@@ -27,7 +31,7 @@ public static class DbSeeder
             ["HASTANE"] = (39.90098, 32.75704)   // Ankara Bilkent Şehir Hastanesi, Çankaya
         };
 
-    public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default)
+    public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default, SharedTestSettings? sharedTest = null)
     {
         var now = DateTime.UtcNow;
 
@@ -38,7 +42,7 @@ public static class DbSeeder
                 FullName = "Sistem Yöneticisi",
                 Email = "admin@otopark.local",
                 Phone = "05000000001",
-                PasswordHash = Passwords.Hash("Admin123!"),
+                PasswordHash = Passwords.Hash(sharedTest?.AdminPassword ?? DefaultAdminPassword),
                 Role = UserRole.Admin,
                 KvkkAccepted = true,
                 KvkkAcceptedAt = now,
@@ -49,7 +53,7 @@ public static class DbSeeder
                 FullName = "Otopark Görevlisi",
                 Email = "operator@otopark.local",
                 Phone = "05000000002",
-                PasswordHash = Passwords.Hash("Operator123!"),
+                PasswordHash = Passwords.Hash(sharedTest?.OperatorPassword ?? DefaultOperatorPassword),
                 Role = UserRole.Operator,
                 KvkkAccepted = true,
                 KvkkAcceptedAt = now,
@@ -60,7 +64,7 @@ public static class DbSeeder
                 FullName = "Örnek Sürücü",
                 Email = "surucu@otopark.local",
                 Phone = "05000000003",
-                PasswordHash = Passwords.Hash("Surucu123!"),
+                PasswordHash = Passwords.Hash(sharedTest?.DriverPassword ?? DefaultDriverPassword),
                 Role = UserRole.Driver,
                 KvkkAccepted = true,
                 KvkkAcceptedAt = now,
@@ -70,6 +74,23 @@ public static class DbSeeder
             driver.Vehicles.Add(new Vehicle { Plate = "06ENG061", Nickname = "Annemin aracı", CreatedAt = now });
 
             db.Users.AddRange(admin, op, driver);
+            await db.SaveChangesAsync(ct);
+        }
+        else if (sharedTest is not null)
+        {
+            var demoUsers = await db.Users.Where(u =>
+                u.Email == "admin@otopark.local" || u.Email == "operator@otopark.local" || u.Email == "surucu@otopark.local").ToListAsync(ct);
+            foreach (var user in demoUsers)
+            {
+                var (defaultPassword, testPassword) = user.Email switch
+                {
+                    "admin@otopark.local" => (DefaultAdminPassword, sharedTest.AdminPassword),
+                    "operator@otopark.local" => (DefaultOperatorPassword, sharedTest.OperatorPassword),
+                    _ => (DefaultDriverPassword, sharedTest.DriverPassword)
+                };
+                if (Passwords.Verify(defaultPassword, user.PasswordHash))
+                    user.PasswordHash = Passwords.Hash(testPassword);
+            }
             await db.SaveChangesAsync(ct);
         }
 

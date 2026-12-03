@@ -18,10 +18,13 @@ public static class SchemaInfo
 /// </summary>
 public static class SchemaGuard
 {
-    public static async Task EnsureDatabaseAsync(AppDbContext db, ILogger logger, CancellationToken ct = default)
+    public static async Task EnsureDatabaseAsync(AppDbContext db, ILogger logger, CancellationToken ct = default, SharedTestSettings? sharedTest = null)
     {
         if (await NeedsResetAsync(db, logger, ct))
         {
+            if (sharedTest is not null)
+                throw new InvalidOperationException("Ortak test veritabanı eski şemada. Başlatmadan önce şema güncellenmelidir.");
+
             logger.LogWarning(
                 "Veritabanı şeması eski sürümde (beklenen sürüm: {Version}). Prototip modunda veritabanı SİLİNİP yeniden oluşturuluyor; " +
                 "önceki oturum/ödeme kayıtları kaybolur. Hazır kullanıcılar ve otoparklar yeniden eklenecek.",
@@ -34,7 +37,7 @@ public static class SchemaGuard
         await db.Database.EnsureCreatedAsync(ct);
         await AddMissingColumnsAsync(db, logger, ct);
         await CreateMissingTablesAsync(db, logger, ct);
-        await DbSeeder.SeedAsync(db, ct);
+        await DbSeeder.SeedAsync(db, ct, sharedTest);
     }
 
     /// <summary>

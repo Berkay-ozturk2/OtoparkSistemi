@@ -21,6 +21,7 @@ var config = builder.Configuration;
 var dbProvider = config["Database:Provider"] ?? "Sqlite";
 var usePostgres = dbProvider.Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase)
                   || dbProvider.Equals("Postgres", StringComparison.OrdinalIgnoreCase);
+var sharedTest = SharedTestSettings.Read(config, usePostgres);
 
 string connectionString;
 if (usePostgres)
@@ -250,7 +251,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await SchemaGuard.EnsureDatabaseAsync(db, app.Logger);
+    await SchemaGuard.EnsureDatabaseAsync(db, app.Logger, sharedTest: sharedTest);
 }
 
 var paymentProvider = config["Payment:Provider"] ?? "Mock";
