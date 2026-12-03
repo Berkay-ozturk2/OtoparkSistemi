@@ -42,5 +42,9 @@ graphify-out/*
 !graphify-out/graph.json
 !graphify-out/GRAPH_REPORT.md
 
+
 # Analiz çıktıları (yeniden üretilebilir)
 analytics/cikti/
+# Ortak Neon veritabani baglanti bilgileri (gizli, yalnizca yerel)
+backend/src/OtoparkSistemi.Api/appsettings.Neon.json
+
