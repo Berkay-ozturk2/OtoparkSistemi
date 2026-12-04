@@ -92,7 +92,12 @@ export function getAdminLots() {
 export function updateLot(code, { name, address, description, isActive, latitude, longitude }) {
   return api.put(`/api/admin/lots/${encodeURIComponent(code)}`, { name, address, description, isActive, latitude, longitude });
 }
-/** Cep türü / kullanım durumu: { type: 'Standard' | 'Disabled', isActive } */
-export function updateSlot(id, { type, isActive }) {
-  return api.put(`/api/admin/slots/${id}`, { type, isActive });
+/** Cep türü / kullanım durumu / şarj ünitesi: { type: 'Standard' | 'Disabled', isActive, hasCharger? } */
+/** Şarj yerlerini yönetmelikteki en az sayıya (%10) tamamlar; güncel otopark özetini döndürür. */
+export function completeEvChargers(code) {
+  return api.post(`/api/admin/lots/${encodeURIComponent(code)}/ev-chargers/complete`);
+}
+
+export function updateSlot(id, { type, isActive, hasCharger }) {
+  return api.put(`/api/admin/slots/${id}`, { type, isActive, hasCharger });
 }

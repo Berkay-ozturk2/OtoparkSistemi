@@ -7,10 +7,12 @@ import { useLot } from '../lot/LotContext';
 import { formatPercent } from '../utils/format';
 import { freeBadgeClass } from './LotSelector';
 import MeterBar from './MeterBar';
+import { EvChip } from './map/evSlot';
 import styles from './LotCards.module.css';
 
 /**
- * Otopark kartları ızgarası (ana sayfa): ad, adres, doluluk çubuğu, boş normal yer, boş engelli yer (♿), "Krokiyi gör".
+ * Otopark kartları ızgarası (ana sayfa): ad, adres, doluluk çubuğu, boş normal yer, boş engelli yer (♿),
+ * elektrikli araç şarj yerleri (⚡), "Krokiyi gör".
  *  onShowMap(code) : "Krokiyi gör" tıklandığında (seçili otopark ayrıca LotContext'te değiştirilir)
  * Kartın boş bir yerine tıklamak otoparkı seçer (fare kolaylığı; klavye yolu "Krokiyi gör" düğmesi).
  */
@@ -113,6 +115,11 @@ export default function LotCards({ onShowMap }) {
                   <span className="small text-secondary">
                     {total} cep{floorCount > 1 ? ` · ${floorCount} kat` : ''}
                   </span>
+                  {Number(l.evTotal) > 0 && (
+                    <EvChip title={`Elektrikli araç şarj yeri: ${l.evFree ?? 0} boş / ${l.evTotal}`}>
+                      {l.evFree ?? 0}/{l.evTotal}
+                    </EvChip>
+                  )}
                   <button
                     type="button"
                     className={`btn btn-sm ms-auto ${active ? 'btn-primary' : 'btn-outline-primary'}`}

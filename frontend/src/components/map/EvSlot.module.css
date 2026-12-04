@@ -1,0 +1,57 @@
+/* Elektrikli araç şarj yeri (Konu 1) — 2D kroki, lejant ve rozetler. Yalnızca tokens.css değişkenleri; animasyon yok. */
+
+/* Boş şarjlı cep: açık camgöbeği zemin (engelli cepteki gibi tür rengi), kod koyu */
+.slot .freeRect {
+  fill: var(--ap-slot-ev-soft);
+}
+
+.slot .freeCode {
+  fill: var(--ap-slot-ev-text);
+}
+
+/* Kesikli iç kenarlık: renk görmeyen için ikinci işaret (desen) */
+.inner {
+  fill: none;
+  stroke: var(--ap-slot-ev);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.bolt {
+  fill: var(--ap-slot-ev);
+}
+
+/* Dolu / rezerve şarjlı cepte köşe rozeti */
+.badgeBg {
+  fill: var(--ap-slot-ev);
+  stroke: var(--ap-slot-outline);
+  stroke-width: 1.5;
+}
+
+.badgeBolt {
+  fill: var(--ap-slot-ev-fg);
+}
+
+/* Lejant noktası (global .legend-dot ile birlikte kullanılır) */
+.legendDot {
+  background: var(--ap-slot-ev-soft);
+  border: 2px dashed var(--ap-slot-ev);
+  color: var(--ap-slot-ev-text);
+}
+
+.legendDot::after {
+  content: '⚡';
+  font-size: 9px;
+}
+
+/* Rozet (detay kartı, kat sekmeleri, listeler) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ap-space-1);
+  border: 1px solid var(--ap-slot-ev);
+  background: var(--ap-slot-ev-soft);
+  color: var(--ap-slot-ev-text);
+  font-weight: var(--ap-weight-semibold);
+}

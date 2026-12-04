@@ -255,15 +255,15 @@ Bu bölüm önceki bölümleri **genişletir**. Çelişki olursa bu bölüm geç
 Herkese açık:
 | Yöntem | Yol | Yanıt |
 |---|---|---|
-| GET | /api/parking/lots | `[{id, code, name, address, description, floors, totalSlots, freeSlots, disabledTotal, disabledFree, occupancyRate}]` (`freeSlots` = normal araçlar için boş = boş Standard) |
+| GET | /api/parking/lots | `[{id, code, name, address, description, floors, totalSlots, freeSlots, disabledTotal, disabledFree, occupancyRate, evTotal, evFree, evRequired}]` (`freeSlots` = normal araçlar için boş = boş Standard; `evTotal/evFree/evRequired` §16.6) |
 | GET | /api/parking/lots/{code}/layout | `{lot:{...ParkingLot}, zones:[{id, code, name, floor}], slots:[Slot]}` — krokiyi çizmek için tek çağrı |
-| GET | /api/parking/summary?lot= | `{lotCode, total, occupied, free, reserved, occupancyRate, disabledTotal, disabledOccupied, disabledFree}` |
-| GET | /api/parking/zones?lot= | `[{id, code, name, floor, totalSlots, freeSlots, disabledTotal, disabledFree}]` |
+| GET | /api/parking/summary?lot= | `{lotCode, total, occupied, free, reserved, occupancyRate, disabledTotal, disabledOccupied, disabledFree, evTotal, evFree}` |
+| GET | /api/parking/zones?lot= | `[{id, code, name, floor, totalSlots, freeSlots, disabledTotal, disabledFree, evTotal, evFree}]` |
 | GET | /api/parking/slots?lot= | `[Slot]` |
 | GET | /api/parking/recommendation?lot=&disabled=false | `{lotCode, zoneCode, zoneName, floor, freeSlots, slotCode, slotType}` |
 | GET | /api/parking/locate/{plate} | önceki alanlara ek `lotCode, lotName` (otopark parametresi gerekmez; aktif oturum hangi otoparktaysa) |
 
-`Slot` (genişletilmiş): `{id, code, lotCode, zoneCode, floor, type:"Standard"|"Disabled", isOccupied, isReserved, hasViolation, isActive, updatedAt, mapX, mapY, mapW, mapH}`.
+`Slot` (genişletilmiş): `{id, code, lotCode, zoneCode, floor, type:"Standard"|"Disabled", isOccupied, isReserved, hasViolation, isActive, updatedAt, mapX, mapY, mapW, mapH, hasCharger}` (`hasCharger`: elektrikli araç şarj ünitesi, §16.6).
 
 Sürücü:
 | Yöntem | Yol | Açıklama |
@@ -293,9 +293,10 @@ Yönetici (Admin):
 | GET | /api/admin/permits?status= | tüm engelli izin başvuruları |
 | POST | /api/admin/permits | `{plate, holderName, documentNo, validUntil}` → doğrudan `Approved` izin (gişede belge görülerek) |
 | PUT | /api/admin/permits/{id} | `{status, validUntil, note}` (onay/ret/iptal) |
-| PUT | /api/admin/slots/{id} | `{type, isActive}` — krokide cebe tıklayıp engelli/normal yapma, cebi kullanım dışı bırakma |
+| PUT | /api/admin/slots/{id} | `{type, isActive, hasCharger?}` — krokide cebe tıklayıp engelli/normal yapma, şarj ünitesi ekleme/kaldırma, cebi kullanım dışı bırakma |
 | GET | /api/admin/lots | otopark listesi (pasifler dâhil) |
 | PUT | /api/admin/lots/{code} | `{name, address, description, isActive}` |
+| POST | /api/admin/lots/{code}/ev-chargers/complete | şarj yerlerini yönetmelikteki en az sayıya tamamlar (mevcutlar korunur, kat sınırı aşılmaz) → `LotSummary` (§16.6) |
 | GET | /api/admin/reports/occupancy, revenue | isteğe bağlı `lot` parametresi (verilmezse tüm otoparklar) |
 | GET | /api/admin/abandoned?lot= | |
 
@@ -513,7 +514,7 @@ method, serviceAvailable, isSampleData, isSyntheticModel, dataSource }` — `typ
 
 | Yöntem | Yol | Yanıt |
 |---|---|---|
-| GET | /api/open/occupancy | `{generatedAt, note, lots: [{lotCode, name, capacity, occupied, free, occupancyRate, latitude, longitude}]}` — anlık **toplu** sayılar |
+| GET | /api/open/occupancy | `{generatedAt, note, lots: [{lotCode, name, capacity, occupied, free, occupancyRate, latitude, longitude, evTotal, evFree}]}` — anlık **toplu** sayılar |
 
 Geçmiş istatistikler yalnızca diferansiyel mahremiyetle (§15.2, `/api/open/entries/hourly`) yayımlanır.
 
@@ -559,3 +560,29 @@ Backend ile makineler arası, durumsuz (geçmişi backend gönderir). Kimlik do�
 | `Mobility:ObservationRetentionDays` | Gözlem saklama süresi | `180` |
 | `Mobility:Impact:*` | `AvoidedSearchMinutes` 3 · `CruisingSpeedKmh` 15 · `EmissionGramsPerKm` 107 · `Co2KgPerLiter` 2.31 · `FullThresholdFree` 0 | |
 | `RateLimiting:Guidance` | `PermitLimit` / `WindowSeconds` | `30` / `60` |
+
+### 16.6 Elektrikli araç şarj yerleri
+
+- Her cepte `hasCharger` (bool) alanı vardır; cep türünden (`Standard` / `Disabled`) bağımsızdır. Şarjlı cep normal
+  kapasitenin parçasıdır: `total`, `free` ve doluluk oranına dâhildir, ayrıca `evTotal` / `evFree` ile gösterilir.
+- **Sayı yönetmeliğe göredir:** park yeri sayısının **en az %10'u, yukarı yuvarlanır, en az 1**
+  (`evRequired = ⌈kapasite / 10⌉`). Dayanak: Otopark Yönetmeliği md. 6(5) — bölge/genel otopark ve AVM otoparklarında
+  en az %10; md. 5(1)(j) — 20 ve üzeri otopark gereken yapılarda en az %5, 1'den az olamaz. %10 kuralı ikisini de karşılar.
+  Hazır otoparklarda: GAZI (28) **3** `C06–C08`; HASTANE (60) **6** `Z09–Z14`; MERKEZ (96) **10** `ZM-11–ZM-16`,
+  `B1-15–16`, `K1-15–16`; AVM (144) **15** `F-17–F-24`, `F-06–F-12`. Bilinmeyen otoparkta girişe en yakın standart
+  cepler (önce zemin kat) seçilir. (Önceki sürümdeki 3 / 5 / 7 kuralı MERKEZ ve AVM'de %10'un altında kalıyordu.)
+- **Kapalı otopark kat sınırı** (Bina Yangın Yönetmeliği, RG 27.11.2026, yürürlük 01.01.2028): dışarıya doğrudan
+  giriş-çıkışı olan katta (zemin, `floor = 0`) kat kapasitesinin en çok %20'si, diğer katlarda en çok %10'u şarj yeri
+  olabilir (aşağı yuvarlanır); bir kat payını karşılayamazsa toplam oran korunarak diğer katlar kullanılır. MERKEZ
+  kapalı sayılır (zemin ≤ 6, B1 ≤ 3, K1 ≤ 3); bilinmeyen otopark birden fazla katlıysa kapalı sayılır. Araçların asansörle
+  taşındığı otoparklarda şarj sistemi kurulamaz (projede böyle otopark yoktur). `PUT /api/admin/slots/{id}` ile sınırı
+  aşan ekleme **400** ve gerekçe mesajı döner.
+- **Atama ve yükseltme:** yeni veritabanında seed sırasında. Var olan veritabanında `Settings.EvPolicyVersion`
+  (`SchemaGuard` ile eklenir, eski satır 0) `EvCharging.PolicyVersion` değerinden küçükse açılışta her otopark bir kez
+  en az sayıya **tamamlanır** (mevcut şarj yerleri korunur; 3 / 5 / 7 ile atanmış veritabanında HASTANE +1, MERKEZ +5,
+  AVM +8). Sonrasında yönetici değiştirir; eksik kalırsa yönetici panelinde uyarı ve "Yönetmeliğe göre tamamla" düğmesi
+  (`POST /api/admin/lots/{code}/ev-chargers/complete`) görünür.
+- Bu oranlar yönetmelikte **yeni yapılacak** otoparklar içindir; projedeki otoparklar tasarım gereği yeni otopark gibi ele alınmıştır.
+- Öneri (`/recommendation`, giriş `suggestedSlot`) ve otomatik rezervasyon ataması şarjlı cepleri **en sona** bırakır;
+  diğer cepler doluysa şarjlı cep de verilir. Plakadan aracın elektrikli olup olmadığı bilinmez; sürücü şarjlı cebi rezervasyonda kendisi seçebilir.
+- `evFree`: şarjlı, kullanımdaki, krokiye göre boş (dolu değil, ayrılmamış) cep sayısı. `/api/open/occupancy` öğelerinde de `evTotal`, `evFree` vardır.

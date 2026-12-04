@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getAdminLots, updateLot, updateSlot } from '../../api/admin';
+import { completeEvChargers, getAdminLots, updateLot, updateSlot } from '../../api/admin';
 import useParkingLive from '../../realtime/useParkingLive';
 import PageHeader from '../../components/PageHeader';
 import ParkingMap, { STATE_LABEL, slotState } from '../../components/ParkingMap';
@@ -11,29 +11,36 @@ import Modal from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { useLot } from '../../lot/LotContext';
 import { formatDateTime, formatPercent, slotTypeLabel } from '../../utils/format';
+import { EvChip } from '../../components/map/evSlot';
+import EvCompliance from '../../components/admin/EvCompliance';
 
-/** Krokide seçilen cebin düzenleme paneli: tür (Standart/Engelli) ve kullanım dışı */
+/** Krokide seçilen cebin düzenleme paneli: tür (Standart/Engelli), elektrikli araç şarj ünitesi ve kullanım dışı */
 function SlotPanel({ slot, zoneName, floorName, onClose, onSaved }) {
   const toast = useToast();
   const [type, setType] = useState(slot.type || 'Standard');
   const [isActive, setIsActive] = useState(slot.isActive !== false);
+  const [hasCharger, setHasCharger] = useState(slot.hasCharger === true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setType(slot.type || 'Standard');
     setIsActive(slot.isActive !== false);
+    setHasCharger(slot.hasCharger === true);
   }, [slot]);
 
-  const dirty = type !== (slot.type || 'Standard') || isActive !== (slot.isActive !== false);
+  const dirty =
+    type !== (slot.type || 'Standard') || isActive !== (slot.isActive !== false) || hasCharger !== (slot.hasCharger === true);
   const st = slotState(slot);
 
   const save = async (override) => {
-    const body = { type, isActive, ...(override || {}) };
+    const body = { type, isActive, hasCharger, ...(override || {}) };
     setBusy(true);
     try {
       const res = await updateSlot(slot.id, body);
       onSaved({ ...slot, ...body, ...(res && typeof res === 'object' && res.code ? res : {}) });
-      toast.success(`${slot.code} cebi güncellendi: ${slotTypeLabel(body.type)}${body.isActive ? '' : ', kullanım dışı'}.`);
+      toast.success(
+        `${slot.code} cebi güncellendi: ${slotTypeLabel(body.type)}${body.hasCharger ? ', şarj ünitesi var' : ''}${body.isActive ? '' : ', kullanım dışı'}.`,
+      );
     } catch (err) {
       toast.error(err);
     } finally {
@@ -79,6 +86,20 @@ function SlotPanel({ slot, zoneName, floorName, onClose, onSaved }) {
           <input type="radio" className="btn-check" id="sp-dis" checked={type === 'Disabled'} onChange={() => setType('Disabled')} />
           <label className="btn btn-outline-primary" htmlFor="sp-dis">
             <span aria-hidden="true">♿</span> Engelli
+          </label>
+        </div>
+
+        <div className="form-check form-switch mb-2">
+          <input
+            className="form-check-input"
+            type="checkbox"
+            role="switch"
+            id="sp-ev"
+            checked={hasCharger}
+            onChange={(e) => setHasCharger(e.target.checked)}
+          />
+          <label className="form-check-label" htmlFor="sp-ev">
+            <span aria-hidden="true">⚡</span> Elektrikli araç şarj ünitesi
           </label>
         </div>
 
@@ -244,6 +265,8 @@ export default function Otoparklar() {
   const [selected, setSelected] = useState(ctxLot);
   const [editLot, setEditLot] = useState(null);
   const [selectedSlotCode, setSelectedSlotCode] = useState(null);
+  const [completing, setCompleting] = useState(false);
+  const toast = useToast();
 
   const loadLots = useCallback(async () => {
     setLotsError(null);
@@ -275,18 +298,37 @@ export default function Otoparklar() {
   const stats = useMemo(() => {
     const disabled = slots.filter((s) => s.type === 'Disabled').length;
     const inactive = slots.filter((s) => s.isActive === false).length;
-    return { total: slots.length, disabled, inactive };
+    const ev = slots.filter((s) => s.hasCharger === true).length;
+    return { total: slots.length, disabled, inactive, ev };
   }, [slots]);
 
   // Herkese açık listedeki anlık sayılarla birleştir (doluluk sütunu için)
   const rows = lots.map((l) => ({ ...(publicLots.find((p) => p.code === l.code) || {}), ...l }));
+  const selectedRow = lots.find((l) => l.code === selected);
+
+  const completeChargers = async () => {
+    if (!selected) return;
+    setCompleting(true);
+    try {
+      const before = selectedRow?.evTotal ?? 0;
+      const updated = await completeEvChargers(selected);
+      setLots((list) => list.map((l) => (l.code === updated.code ? { ...l, ...updated } : l)));
+      toast.success(`Şarj yerleri yönetmeliğe göre tamamlandı (${Math.max(0, (updated.evTotal ?? 0) - before)} cep eklendi).`);
+      reload();
+      reloadLots();
+    } catch (err) {
+      toast.error(err);
+    } finally {
+      setCompleting(false);
+    }
+  };
 
   return (
     <div>
       <PageHeader
         icon="bi-buildings"
         title="Otoparklar ve Kroki"
-        subtitle="Otopark bilgilerini düzenleyin; krokide bir cebe tıklayarak engelli/standart yapın veya kullanım dışı bırakın."
+        subtitle="Otopark bilgilerini düzenleyin; krokide bir cebe tıklayarak engelli/standart yapın, elektrikli araç şarj ünitesi ekleyin ya da kullanım dışı bırakın."
         actions={
           <button
             type="button"
@@ -357,6 +399,14 @@ export default function Otoparklar() {
                               <span aria-hidden="true">♿</span> {l.disabledTotal}
                             </span>
                           )}
+                          {l.evRequired > 0 && (
+                            <EvChip
+                              className={`ms-1${(l.evTotal ?? 0) < l.evRequired ? ' border border-warning' : ''}`}
+                              title={`Şarj yeri: ${l.evTotal ?? 0} · yönetmeliğe göre en az ${l.evRequired}`}
+                            >
+                              {l.evTotal ?? 0}/{l.evRequired}
+                            </EvChip>
+                          )}
                         </td>
                         <td className="small">{l.occupancyRate != null ? formatPercent(l.occupancyRate) : '—'}</td>
                         <td>
@@ -405,12 +455,19 @@ export default function Otoparklar() {
                 {lot?.name || selected} krokisi
               </span>
               <span className="d-flex align-items-center gap-2 small fw-normal text-secondary">
-                {stats.total} cep · <span aria-hidden="true">♿</span> {stats.disabled} engelli · {stats.inactive} kullanım dışı
+                {stats.total} cep · <span aria-hidden="true">♿</span> {stats.disabled} engelli · <EvChip className="align-baseline">{stats.ev} şarj</EvChip> ·{' '}
+                {stats.inactive} kullanım dışı
                 <LiveBadge status={hubStatus} />
               </span>
             </div>
             <div className="card-body">
               <ErrorAlert error={error} onRetry={reload} className="mb-3" />
+              <EvCompliance
+                total={selectedRow?.evTotal ?? 0}
+                required={selectedRow?.evRequired ?? 0}
+                busy={completing}
+                onComplete={completeChargers}
+              />
               {loading ? (
                 <Loading text="Kroki yükleniyor…" />
               ) : (
