@@ -323,18 +323,35 @@ if (!paymentProvider.Equals("Mock", StringComparison.OrdinalIgnoreCase))
 app.Logger.LogInformation("Veritabanı sağlayıcısı: {Provider}", usePostgres ? "PostgreSQL" : "Sqlite");
 
 // ---------------- HTTP hattı ----------------
-// Ters vekil (Render vb.) arkasında istemci IP'si X-Forwarded-For'dan okunur; yoksa tüm istemciler vekilin
-// IP'sini paylaşır ve IP başına istek sınırları herkesi birlikte sınırlar. Yalnızca vekil arkasında açın
-// (ForwardedHeaders__Enabled=true): doğrudan erişilen sunucuda başlık sahte gönderilerek sınır aşılabilir.
-if (config.GetValue<bool>("ForwardedHeaders:Enabled"))
+// Render Free web servisleri özel ağdan istek almaz. Bu açık tercih yalnızca
+// Cloudflare üzerinden gelen genel isteklerin kabul edildiği kurulumlar içindir.
+var renderFreeIngress = config.GetValue<bool>("ForwardedHeaders:RenderFreePublicIngress");
+if (renderFreeIngress || config.GetValue<bool>("ForwardedHeaders:Enabled"))
 {
     var forwarded = new ForwardedHeadersOptions
     {
         ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
         ForwardLimit = 1
     };
-    forwarded.KnownIPNetworks.Clear();
-    forwarded.KnownProxies.Clear();
+    if (renderFreeIngress)
+    {
+        if (!config.GetValue<bool>("RENDER") ||
+            !string.Equals(config["RENDER_SERVICE_TYPE"], "web", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("RenderFreePublicIngress yalnızca Render web servisinde kullanılabilir.");
+
+        forwarded.ForwardedForHeaderName = "CF-Connecting-IP";
+        forwarded.KnownIPNetworks.Clear();
+        forwarded.KnownProxies.Clear();
+    }
+    else
+    {
+        foreach (var proxy in config.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+        {
+            if (!System.Net.IPAddress.TryParse(proxy, out var address))
+                throw new InvalidOperationException("ForwardedHeaders:KnownProxies geçerli IP adresleri içermelidir.");
+            forwarded.KnownProxies.Add(address);
+        }
+    }
     app.UseForwardedHeaders(forwarded);
 }
 app.UseMiddleware<ErrorHandlingMiddleware>();
