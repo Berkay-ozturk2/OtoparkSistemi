@@ -2,6 +2,8 @@
 #  Yalnızca veritabanı:   docker compose up -d db
 #  Tüm sistem (sunucu):   docker compose --profile tam up -d --build
 #
+# Doluluk tahmin servisi (Konu 1) "tam" profilinde 8100 portunda açılır; kapalıysa backend anlık değerle çalışır.
+#
 # Not: Görüntü işleme servisi kameralara yakın kenar biriminde (saha dizüstü) çalışacağı için
 # varsayılan olarak Docker dışında çalıştırılır (scripts\2_baslat.bat). "tam" profili sunucu demosu içindir.
 
@@ -41,8 +43,23 @@ services:
       # (en az 32 karakter; ör. PowerShell: [Convert]::ToBase64String((1..32|%{Get-Random -Max 256})) → "base64:..." ).
       # Boş bırakılırsa her açılışta geçici anahtar üretilir (güvenli, ancak takma adlar yeniden başlatmada eşleşmez).
       Privacy__PlateHmacKey: ${PLATE_HMAC_KEY:-}
+      # Konu 1: doluluk tahmin servisi (kapalıysa /forecast anlık boş yer sayısını döndürür)
+      Forecast__BaseUrl: http://forecast:8100
     ports:
       - "5080:5080"
+
+  forecast:
+    profiles: ["tam"]
+    build: ./forecast-service
+    container_name: otopark-forecast
+    environment:
+      FORECAST_MODEL_DIR: /app/models
+      FORECAST_AUTO_TRAIN: "true"
+      FORECAST_UTC_OFFSET_MINUTES: "180"
+    volumes:
+      - otopark-forecast-models:/app/models
+    ports:
+      - "8100:8100"
 
   vision:
     profiles: ["tam"]
@@ -67,3 +84,4 @@ services:
 
 volumes:
   otopark-pgdata:
+  otopark-forecast-models:

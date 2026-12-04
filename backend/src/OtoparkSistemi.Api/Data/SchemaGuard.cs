@@ -77,7 +77,7 @@ public static class SchemaGuard
     }
 
     /// <summary>Sonradan eklenen, veri silmeden oluşturulabilen tablolar.</summary>
-    public static readonly string[] AddableTables = ["Subscriptions", "DpReleases"];
+    public static readonly string[] AddableTables = ["Subscriptions", "DpReleases", "OccupancyObservations", "GuidanceEvents"];
 
     /// <summary>
     /// EnsureCreated var olan veritabanına yeni tablo eklemez. Eksik tablolar, EF'in bu sağlayıcı için ürettiği

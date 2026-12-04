@@ -20,6 +20,24 @@ namespace OtoparkSistemi.Api.Controllers;
 public class OpenDataController(DpReleaseService releases) : ControllerBase
 {
     /// <summary>
+    /// Konu 1 açık veri: otoparkların ANLIK toplu doluluğu (plaka, oturum, kişi yok). Geçmiş istatistikler
+    /// diferansiyel mahremiyetle /api/open/entries/hourly üzerinden yayımlanır.
+    /// </summary>
+    [HttpGet("occupancy")]
+    public async Task<ActionResult<OpenOccupancyResponse>> Occupancy([FromServices] ParkingService parking, CancellationToken ct)
+    {
+        var lots = await parking.GetLotsAsync(includeInactive: false, ct);
+        var items = lots.Select(l =>
+        {
+            var occupied = (int)Math.Round(l.OccupancyRate * l.TotalSlots, MidpointRounding.AwayFromZero);
+            return new OpenLotOccupancyDto(l.Code, l.Name, l.TotalSlots, occupied, l.FreeSlots, l.OccupancyRate, l.Latitude, l.Longitude);
+        }).ToList();
+        return Ok(new OpenOccupancyResponse(parking.UtcNow,
+            "Anlık toplu sayılardır (free: normal araçlar için boş yer). Geçmiş saatlik girişler: /api/open/entries/hourly (diferansiyel mahremiyetli).",
+            items));
+    }
+
+    /// <summary>
     /// Otopark başına saatlik giriş sayıları (Türkiye saati). from/to "yyyy-MM-dd"; verilmezse son 30 gün.
     /// lot verilmezse tüm otoparklar. En çok 366 günlük aralık.
     /// </summary>

@@ -10,6 +10,9 @@ public static class RateLimitPolicies
     /// içerdiği için (KVKK) plaka taramasını zorlaştırmak amacıyla istemci IP'si başına sınırlandırılır.
     /// </summary>
     public const string PlateLookup = "plate-lookup";
+
+    /// <summary>Girişsiz yönlendirme kaydı (POST /api/mobility/guidance): sahte kayıtla CO2 tahminini şişirmeyi zorlaştırır.</summary>
+    public const string Guidance = "guidance";
 }
 
 /// <summary>Sabit pencereli istek sınırı ayarları.</summary>

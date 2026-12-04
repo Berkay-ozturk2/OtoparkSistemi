@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/PageHeader';
 import CityMap from '../../components/CityMap';
+import ArrivalForecast from '../../components/ArrivalForecast';
+import useSmartGuidance from '../../hooks/useSmartGuidance';
 import { useLot } from '../../lot/LotContext';
 import { useAuth } from '../../auth/AuthContext';
 import { ROLES } from '../../auth/roles';
 import { getMyReservations } from '../../api/driver';
 import { formatDateTime } from '../../utils/format';
+import { methodLabel } from '../../utils/lotScoring';
 import {
   DEMO_STARTS,
   fetchRoute,
@@ -26,6 +29,7 @@ function hasLocation(l) {
 /**
  * Yol tarifi: Ankara'daki otoparkları haritada gösterir; bulunduğunuz konumdan seçilen
  * (ya da rezervasyon yaptığınız) otoparka araç rotası, süre ve Türkçe adım adım tarif verir.
+ * Akıllı öneri (Konu 1): otoparklar mesafe, VARIŞTAKİ tahmini boş yer ve ücrete göre puanlanır (useSmartGuidance).
  */
 export default function YolTarifi() {
   const [params, setParams] = useSearchParams();
@@ -121,11 +125,11 @@ export default function YolTarifi() {
     return d;
   }, [origin, located]);
 
-  const nearestFree = useMemo(() => {
-    if (!origin) return null;
-    return [...located].filter((l) => Number(l.freeSlots) > 0)
-      .sort((a, b) => (distances[a.code] ?? Infinity) - (distances[b.code] ?? Infinity))[0] || null;
-  }, [origin, located, distances]);
+  // Eski "en yakın boş" yerine: mesafe + varıştaki tahmini boş yer + ücret puanı
+  const guidance = useSmartGuidance({ origin, lots: located, distances, target, route });
+  const suggested = guidance.best ? located.find((l) => l.code === guidance.best.code) || null : null;
+  const targetForecast = guidance.targetForecast;
+  const fullAtArrival = !!targetForecast && Number(targetForecast.predictedFree) <= 0 && Number(target?.freeSlots) > 0;
 
   const sortedLots = useMemo(
     () => (origin ? [...located].sort((a, b) => (distances[a.code] ?? 0) - (distances[b.code] ?? 0)) : located),
@@ -230,13 +234,24 @@ export default function YolTarifi() {
             <div className="card-header fw-semibold d-flex align-items-center">
               <i aria-hidden="true" className="bi bi-p-square me-2 text-accent" />
               Otoparklar
-              {nearestFree && (
-                <button type="button" className="btn btn-sm btn-success ms-auto" onClick={() => selectLot(nearestFree.code)}>
-                  <i aria-hidden="true" className="bi bi-lightning-charge me-1" />
-                  En yakın boş
+              {suggested && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-success ms-auto"
+                  onClick={() => selectLot(suggested.code)}
+                  title={`${suggested.name}: ${guidance.best.reasons.join(' · ')}`}
+                >
+                  <i aria-hidden="true" className="bi bi-stars me-1" />
+                  Akıllı öneri
                 </button>
               )}
             </div>
+            {origin && (
+              <div className="small text-secondary px-3 pt-2">
+                Sıralama: mesafe, varış anındaki <strong>tahmini</strong> boş yer ve ücret.{' '}
+                <Link to="/akilli-ulasim">Nasıl çalışır?</Link>
+              </div>
+            )}
             <div className="list-group list-group-flush">
               {sortedLots.length === 0 && (
                 <div className="list-group-item small text-secondary">Konumu tanımlı otopark yok.</div>
@@ -262,6 +277,17 @@ export default function YolTarifi() {
                       )}
                       {origin && distances[l.code] != null && (
                         <div className="small mt-1">{formatDistance(distances[l.code])}</div>
+                      )}
+                      {origin && guidance.forecasts[l.code] && (
+                        <div className="small mt-1">
+                          <ArrivalForecast forecast={guidance.forecasts[l.code]} />
+                        </div>
+                      )}
+                      {suggested?.code === l.code && (
+                        <div className="small mt-1 fw-semibold">
+                          <i aria-hidden="true" className="bi bi-stars me-1" />
+                          Önerilen
+                        </div>
                       )}
                     </div>
                   </div>
@@ -334,6 +360,19 @@ export default function YolTarifi() {
                           {target.freeSlots}
                         </div>
                       </div>
+                      {targetForecast && (
+                        <div title={methodLabel(targetForecast.method)}>
+                          <div className="small text-secondary">Varışta (tahmini)</div>
+                          <div className={`fs-5 fw-bold ${Number(targetForecast.predictedFree) > 0 ? 'text-success' : 'text-danger'}`}>
+                            ~{Math.max(0, Math.round(targetForecast.predictedFree))}
+                            {targetForecast.predictedFreeLow !== targetForecast.predictedFreeHigh && (
+                              <span className="small fw-normal text-secondary ms-1">
+                                ({targetForecast.predictedFreeLow}–{targetForecast.predictedFreeHigh})
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -349,18 +388,29 @@ export default function YolTarifi() {
                     bağlantısını kullanabilirsiniz.
                   </div>
                 )}
-                {Number(target.freeSlots) <= 0 && (
-                  <div className="alert alert-danger small py-2 mt-3 mb-0">
-                    Bu otopark şu an dolu.
-                    {nearestFree && nearestFree.code !== target.code && (
+                {(Number(target.freeSlots) <= 0 || fullAtArrival) && (
+                  <div className={`alert ${fullAtArrival ? 'alert-warning' : 'alert-danger'} small py-2 mt-3 mb-0`}>
+                    <i aria-hidden="true" className="bi bi-exclamation-triangle me-1" />
+                    {fullAtArrival
+                      ? `Şu an boş yer var ama ${targetForecast.minutes} dk sonraki varışınızda dolu olması bekleniyor (tahmin).`
+                      : 'Bu otopark şu an dolu.'}
+                    {suggested && suggested.code !== target.code && (
                       <>
                         {' '}
-                        Size en yakın boş otopark:{' '}
-                        <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => selectLot(nearestFree.code)}>
-                          {nearestFree.name}
+                        Önerilen otopark:{' '}
+                        <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => selectLot(suggested.code)}>
+                          {suggested.name}
                         </button>
                       </>
                     )}
+                  </div>
+                )}
+                {targetForecast && (targetForecast.isSampleData || targetForecast.method === 'anlik') && (
+                  <div className="small text-secondary mt-2">
+                    <i aria-hidden="true" className="bi bi-info-circle me-1" />
+                    {targetForecast.method === 'anlik'
+                      ? 'Tahmin servisi şu an kapalı; varış değeri anlık boş yer sayısıdır.'
+                      : 'Bu otoparkın geçmişi örnek veridir; tahmin gösterim amaçlıdır.'}
                   </div>
                 )}
 

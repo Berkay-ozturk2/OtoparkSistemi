@@ -11,6 +11,9 @@ namespace OtoparkSistemi.Api.Services;
 /// Oturumlar aktif otoparklara dağıtılır (her otopark için ayrı günlük giriş sayısı, kapasiteyle orantılı).
 /// Her otoparkın küçük bir "düzenli araç" havuzu vardır: bu araçlar birçok gün ve bazen günde birden çok kez gelir;
 /// böylece diferansiyel mahremiyet katkı sınırı (günde en çok k giriş) demo verisinde de etkisini gösterir.
+/// Akıllı ulaşım için de örnek veri üretir: oturumlardan türetilen 15 dakikalık doluluk geçmişi (tahmin modeli ve
+/// grafikler) ve örnek yönlendirme kayıtları (tahmini CO2). Bunlar IsSample = true ile işaretlenir; arayüzde
+/// "örnek veri" yazar ve her üretimde öncekiler silinip yeniden oluşturulur.
 /// Yalnızca /api/admin/demo-data ile çağrılır; uygulama açılışında otomatik çalışmaz.
 /// Plakalar rastgele üretilir (gerçek araç plakası kullanılmaz).
 /// </summary>
@@ -158,9 +161,71 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
         db.Payments.AddRange(payments);
         await db.SaveChangesAsync(ct);
 
+        // ---- Akıllı ulaşım örnek verisi (Konu 1) ----
+        var fromUtc = TurkeyTime.ToUtc(todayLocal.AddDays(-30));
+        await db.OccupancyObservations.Where(o => o.IsSample).ExecuteDeleteAsync(ct);
+        var observationCount = 0;
+        foreach (var (lot, _, capacity) in lotZones)
+        {
+            var lotSessions = sessions.Where(s => s.LotId == lot.Id).Select(s => (s.EntryTime, s.ExitTime)).ToList();
+            var observations = OccupancyRecorder.FromSessions(lot.Id, capacity, lotSessions, fromUtc, now);
+            db.OccupancyObservations.AddRange(observations);
+            observationCount += observations.Count;
+        }
+        await db.GuidanceEvents.Where(g => g.IsSample).ExecuteDeleteAsync(ct);
+        var guidance = SampleGuidance(rnd, lotZones.Select(x => x.Lot.Code).ToList(), todayLocal, now);
+        db.GuidanceEvents.AddRange(guidance);
+        await db.SaveChangesAsync(ct);
+
         var completed = sessions.Count - activeCount - abandonedCount;
         return new DemoDataResultDto(completed, payments.Count, activeCount, abandonedCount,
-            $"{completed} tamamlanmış oturum, {payments.Count} ödeme, {activeCount} açık ve {abandonedCount} terk edilmiş oturum üretildi.");
+            $"{completed} tamamlanmış oturum, {payments.Count} ödeme, {activeCount} açık ve {abandonedCount} terk edilmiş oturum üretildi. " +
+            $"Akıllı ulaşım için {observationCount} örnek doluluk gözlemi ve {guidance.Count} örnek yönlendirme kaydı eklendi.");
+    }
+
+    /// <summary>
+    /// Son 30 güne ait örnek yönlendirme kayıtları: kayıtların yaklaşık %35'inde en yakın otopark varışta dolu tahmin
+    /// edilmiş ve sürücü başka otoparka yönelmiştir. Yalnızca demo içindir (IsSample).
+    /// </summary>
+    private static List<GuidanceEvent> SampleGuidance(Random rnd, List<string> lotCodes, DateTime todayLocal, DateTime nowUtc)
+    {
+        var result = new List<GuidanceEvent>();
+        if (lotCodes.Count == 0) return result;
+        var quarter = TimeSpan.FromMinutes(15).Ticks;
+        for (var offset = 29; offset >= 0; offset--)
+        {
+            var day = todayLocal.AddDays(-offset);
+            var weekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            var count = weekend ? rnd.Next(4, 10) : rnd.Next(8, 19);
+            for (var i = 0; i < count; i++)
+            {
+                var utc = TurkeyTime.ToUtc(day.AddHours(PickHour(rnd)).AddMinutes(rnd.Next(60)));
+                if (utc > nowUtc) continue;
+                var nearest = lotCodes[rnd.Next(lotCodes.Count)];
+                var redirect = lotCodes.Count > 1 && rnd.NextDouble() < 0.35;
+                var chosen = nearest;
+                if (redirect)
+                {
+                    while (chosen == nearest) chosen = lotCodes[rnd.Next(lotCodes.Count)];
+                }
+                var nearestFree = redirect ? 0 : rnd.Next(2, 21);
+                result.Add(new GuidanceEvent
+                {
+                    CreatedAt = new DateTime(utc.Ticks - utc.Ticks % quarter, DateTimeKind.Utc),
+                    NearestLotCode = nearest,
+                    ChosenLotCode = chosen,
+                    NearestPredictedFree = nearestFree,
+                    ChosenPredictedFree = redirect ? rnd.Next(3, 16) : nearestFree,
+                    // Örnek: yakındaki başka bir otoparka 100–600 m ek yol (gerçek kayıtta tarayıcıdaki mesafe farkı)
+                    DetourMeters = redirect ? rnd.Next(1, 7) * 100 : 0,
+                    EtaMinutes = rnd.Next(5, 26),
+                    Method = "model",
+                    Redirected = redirect,
+                    IsSample = true
+                });
+            }
+        }
+        return result;
     }
 
     private static int PickHour(Random rnd)

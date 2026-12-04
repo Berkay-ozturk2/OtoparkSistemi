@@ -54,6 +54,20 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest
 
+  forecast:
+    name: Tahmin servisi (Konu 1)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: forecast-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest
+      
   frontend:
     runs-on: ubuntu-latest
     steps:

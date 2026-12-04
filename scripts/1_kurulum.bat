@@ -9,7 +9,7 @@ set ROOT=%~dp0..
 cd /d "%ROOT%"
 
 echo.
-echo [1/4] Araclar kontrol ediliyor...
+echo [1/5] Araclar kontrol ediliyor...
 REM Gercek Python'u bul (Windows Store'un sahte "python" kisayolunu atla)
 set PY=
 for %%P in ("%USERPROFILE%\anaconda3\python.exe" "%USERPROFILE%\miniconda3\python.exe" "%ProgramData%\anaconda3\python.exe" "%LOCALAPPDATA%\anaconda3\python.exe") do (
@@ -30,7 +30,7 @@ node --version
 dotnet --version
 
 echo.
-echo [2/4] Goruntu isleme servisi icin sanal ortam (vision-service\.venv) kuruluyor...
+echo [2/5] Goruntu isleme servisi icin sanal ortam (vision-service\.venv) kuruluyor...
 cd /d "%ROOT%\vision-service"
 if not exist .venv\Scripts\python.exe (
   if "%PY%"=="py -3" ( py -3 -m venv .venv ) else ( "%PY%" -m venv .venv )
@@ -43,12 +43,25 @@ if not exist .env if exist .env.example copy .env.example .env >nul
 call deactivate
 
 echo.
-echo [3/4] Backend paketleri indiriliyor...
+echo [3/5] Doluluk tahmin servisi icin sanal ortam (forecast-service\.venv) kuruluyor...
+cd /d "%ROOT%\forecast-service"
+if not exist .venv\Scripts\python.exe (
+  if "%PY%"=="py -3" ( py -3 -m venv .venv ) else ( "%PY%" -m venv .venv )
+  if errorlevel 1 goto :hata
+)
+call .venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+pip install -r requirements.txt || goto :hata
+if not exist .env if exist .env.example copy .env.example .env >nul
+call deactivate
+
+echo.
+echo [4/5] Backend paketleri indiriliyor...
 cd /d "%ROOT%\backend"
 dotnet restore || goto :hata
 
 echo.
-echo [4/4] Arayuz paketleri indiriliyor...
+echo [5/5] Arayuz paketleri indiriliyor...
 cd /d "%ROOT%\frontend"
 call npm install || goto :hata
 

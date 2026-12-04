@@ -55,4 +55,19 @@ public class ParkingController(ParkingService parking) : ControllerBase
     [HttpGet("tariffs")]
     public async Task<ActionResult<List<TariffDto>>> Tariffs(CancellationToken ct) =>
         Ok(await parking.GetActiveTariffsAsync(ct));
+
+    /// <summary>
+    /// Konu 1: varış anındaki boş yer tahmini (minutes: 0–180, varsayılan 30). Tahmin servisi kapalıysa anlık boş
+    /// sayısı döner (method = "anlik"). predictedFree normal araçlar içindir; predictedFreeLow/High %80 aralık.
+    /// </summary>
+    [HttpGet("lots/{code}/forecast")]
+    public async Task<ActionResult<ForecastDto>> Forecast(string code, [FromServices] ForecastService forecasts,
+        [FromQuery] int minutes = 30, CancellationToken ct = default) =>
+        Ok(await forecasts.GetForecastAsync(code, minutes, ct));
+
+    /// <summary>Tüm etkin otoparklar için aynı ufukta tahmin.</summary>
+    [HttpGet("forecast")]
+    public async Task<ActionResult<List<ForecastDto>>> ForecastAll([FromServices] ForecastService forecasts,
+        [FromQuery] int minutes = 30, CancellationToken ct = default) =>
+        Ok(await forecasts.GetAllForecastsAsync(minutes, ct));
 }

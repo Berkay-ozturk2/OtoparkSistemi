@@ -609,3 +609,109 @@ public record PrivacyStatusDto(
 public record LegacyMigrationResultDto(int TokenizedPlates, int MaskedAuditLogs, string Message);
 
 public record DpPublishResultDto(int PublishedDays, List<string> Dates, string Message);
+
+// ---------- Akıllı ulaşım: doluluk tahmini, yönlendirme ve tahmini etki ----------
+
+/// <summary>
+/// Varış anındaki boş yer tahmini. Method: model | gecen-hafta | son-deger | anlik (servis kapalı: anlık boş sayısı).
+/// PredictedFree normal araçlar içindir (engelli cepler hariç). Low/High %80 tahmin aralığıdır.
+/// </summary>
+public record ForecastDto(
+    string LotCode,
+    string LotName,
+    int Minutes,
+    DateTime TargetTime,
+    int Capacity,
+    int CurrentOccupied,
+    int CurrentFree,
+    int PredictedFree,
+    int PredictedFreeLow,
+    int PredictedFreeHigh,
+    double PredictedOccupancyRate,
+    string Method,
+    bool ServiceAvailable,
+    bool IsSampleData,
+    bool IsSyntheticModel,
+    bool Extrapolated,
+    string? ModelVersion,
+    string? DataSource,
+    decimal EstimatedFee1h,
+    string Note);
+
+public record OutlookPointDto(DateTime Time, double OccupancyRate, int Occupied, int Free);
+
+public record OutlookForecastPointDto(int Minutes, DateTime Time, double OccupancyRate, double LowerRate, double UpperRate, int PredictedFree);
+
+public record TypicalHourDto(int Hour, double? Weekday, double? Weekend);
+
+/// <summary>Akıllı ulaşım sayfası için bir otoparkın geçmiş + tahmin + tipik gün profili.</summary>
+public record LotOutlookDto(
+    string LotCode,
+    string LotName,
+    int Capacity,
+    DateTime GeneratedAt,
+    List<OutlookPointDto> History,
+    List<OutlookForecastPointDto> Forecast,
+    List<TypicalHourDto> TypicalProfile,
+    string Method,
+    bool ServiceAvailable,
+    bool IsSampleData,
+    bool IsSyntheticModel,
+    string? DataSource);
+
+public record GuidanceRequest(
+    string? ChosenLotCode,
+    string? NearestLotCode,
+    int? NearestPredictedFree,
+    int? ChosenPredictedFree,
+    double? ChosenDistanceMeters,
+    double? NearestDistanceMeters,
+    int? EtaMinutes,
+    string? Method);
+
+public record GuidanceResultDto(bool Recorded, bool Redirected);
+
+public record ImpactAssumptionsDto(
+    double AvoidedSearchMinutes,
+    double CruisingSpeedKmh,
+    double AvoidedSearchKmPerTrip,
+    double EmissionGramsPerKm,
+    double Co2KgPerLiter,
+    int FullThresholdFree,
+    List<string> Sources);
+
+public record ImpactDailyDto(string Date, int GuidedTrips, int RedirectedTrips, double NetKm, double Co2Kg);
+
+public record ImpactLotDto(string LotCode, string LotName, int RedirectedTo, int RedirectedFrom);
+
+/// <summary>Tahmini (ölçülmemiş) etki özeti. Ham sayılar da döner; arayüz varsayımları değiştirip yeniden hesaplayabilir.</summary>
+public record ImpactSummaryDto(
+    int Days,
+    DateTime From,
+    DateTime To,
+    int GuidedTrips,
+    int RedirectedTrips,
+    double DetourKm,
+    double AvoidedSearchKm,
+    double NetKm,
+    double Co2Kg,
+    double FuelLiters,
+    double SearchMinutesAvoided,
+    bool HasSampleData,
+    bool HasRealData,
+    ImpactAssumptionsDto Assumptions,
+    List<ImpactDailyDto> Daily,
+    List<ImpactLotDto> ByLot,
+    string Note);
+
+public record OpenLotOccupancyDto(
+    string LotCode,
+    string Name,
+    int Capacity,
+    int Occupied,
+    int Free,
+    double OccupancyRate,
+    double? Latitude,
+    double? Longitude);
+
+public record OpenOccupancyResponse(DateTime GeneratedAt, string Note, List<OpenLotOccupancyDto> Lots);
