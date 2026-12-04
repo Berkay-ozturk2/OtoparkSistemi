@@ -15,6 +15,7 @@ set "CFG=%ROOT%\backend\src\OtoparkSistemi.Api\appsettings.Neon.json"
 
 if not exist "%CFG%" (
   echo appsettings.Neon.json bulunamadi: %CFG%
+  echo Ornek dosyayi kopyalayip doldurun: backend\src\OtoparkSistemi.Api\appsettings.Neon.example.json
   pause
   exit /b 1
 )
