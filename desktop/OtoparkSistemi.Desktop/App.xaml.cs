@@ -46,10 +46,15 @@ public partial class App : Application
             var appStopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
             var useMock = builder.Configuration.GetValue("UseMock", false);
             var cameraStream = services.GetService<MjpegStreamService>();
+            var quickLoginAccounts = GetQuickLoginAccounts(builder.Configuration, useMock);
 
             LoginViewModel ShowLogin(string? error)
             {
-                var login = new LoginViewModel(api, useMock, OpenWorkspace, appStopping) { ErrorMessage = error };
+                var login = new LoginViewModel(api, useMock, OpenWorkspace, appStopping)
+                {
+                    ErrorMessage = error,
+                    QuickLoginAccounts = quickLoginAccounts
+                };
                 navigation.NavigateTo(login);
                 return login;
             }
@@ -73,6 +78,40 @@ public partial class App : Application
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    private static IReadOnlyList<QuickLoginAccount> GetQuickLoginAccounts(IConfiguration config, bool useMock)
+    {
+        if (useMock)
+        {
+            return
+            [
+                new("Görevli", MockApiClient.OperatorEmail, MockApiClient.DemoPassword),
+                new("Yönetici", MockApiClient.AdminEmail, MockApiClient.DemoPassword)
+            ];
+        }
+
+        if (!string.Equals(config["ApiBaseUrl"]?.Trim().TrimEnd('/'), "https://sharkpark-api-test.onrender.com",
+                StringComparison.OrdinalIgnoreCase))
+            return [];
+
+        var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "OtoparkSistemi", "quick-login.json");
+        IConfiguration? localSettings = null;
+        try
+        {
+            localSettings = new ConfigurationBuilder().AddJsonFile(settingsPath, optional: true).Build();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // Yerel hızlı giriş ayarı okunamadığında normal giriş kullanılabilir.
+        }
+
+        return
+        [
+            new("Görevli", "operator@otopark.local", localSettings?["OperatorPassword"]),
+            new("Yönetici", "admin@otopark.local", localSettings?["AdminPassword"])
+        ];
     }
 
     protected override void OnExit(ExitEventArgs e)

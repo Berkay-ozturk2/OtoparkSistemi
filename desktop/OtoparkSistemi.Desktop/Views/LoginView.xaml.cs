@@ -10,6 +10,17 @@ public partial class LoginView : UserControl
 
     private void FocusEmail(object sender, RoutedEventArgs e) => EmailInput.Focus();
 
+    private void UseQuickLogin(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not LoginViewModel login || login.IsBusy ||
+            sender is not Button { DataContext: QuickLoginAccount account })
+            return;
+
+        login.Email = account.Email;
+        PasswordInput.Password = account.Password ?? "";
+        PasswordInput.Focus();
+    }
+
     private async void Submit(object sender, RoutedEventArgs e)
     {
         if (DataContext is not LoginViewModel login || login.IsBusy)
