@@ -1,0 +1,20 @@
+===== Masaustu derleme (Release) ===== 
+  Geri yüklenecek projeler belirleniyor...
+  C:\Users\Berkay\Desktop\OtoparkSistemi\desktop\OtoparkSistemi.Desktop.Tests\OtoparkSistemi.Desktop.Tests.csproj geri yüklendi (2,5 sn içinde).
+  Geri yükleme için 3 proje içinden 2 tanesi güncel.
+  OtoparkSistemi.Desktop.Core -> C:\Users\Berkay\Desktop\OtoparkSistemi\desktop\OtoparkSistemi.Desktop.Core\bin\Release\net10.0\OtoparkSistemi.Desktop.Core.dll
+  OtoparkSistemi.Desktop.Tests -> C:\Users\Berkay\Desktop\OtoparkSistemi\desktop\OtoparkSistemi.Desktop.Tests\bin\Release\net10.0\OtoparkSistemi.Desktop.Tests.dll
+  OtoparkSistemi.Desktop -> C:\Users\Berkay\Desktop\OtoparkSistemi\desktop\OtoparkSistemi.Desktop\bin\Release\net10.0-windows10.0.19041.0\OtoparkSistemi.Desktop.dll
+
+Oluşturma başarılı oldu.
+    0 Uyarı
+    0 Hata
+
+Geçen Süre 00:00:13.72
+DERLEME_SONUC=0 
+===== Masaustu testleri ===== 
+C:\Users\Berkay\Desktop\OtoparkSistemi\desktop\OtoparkSistemi.Desktop.Tests\bin\Release\net10.0\OtoparkSistemi.Desktop.Tests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+
+Başarılı!  - Başarısız:     0, Başarılı:    52, Atlanan:     0, Toplam:    52, Süre: 2 s - OtoparkSistemi.Desktop.Tests.dll (net10.0)
+TEST_SONUC=0 
