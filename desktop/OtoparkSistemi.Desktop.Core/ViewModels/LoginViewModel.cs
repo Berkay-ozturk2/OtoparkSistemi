@@ -4,6 +4,8 @@ using OtoparkSistemi.Desktop.Core.Api;
 
 namespace OtoparkSistemi.Desktop.Core.ViewModels;
 
+public sealed record QuickLoginAccount(string Label, string Email, string? Password);
+
 public sealed partial class LoginViewModel(
     IApiClient api, bool useMock, Action<User> openWorkspace, CancellationToken appStopping = default) : ObservableObject
 {
@@ -20,7 +22,8 @@ public sealed partial class LoginViewModel(
     private string? _errorMessage;
 
     public bool UseMock { get; } = useMock;
-    public string DemoAccounts => $"Görevli  {MockApiClient.OperatorEmail}\nYönetici  {MockApiClient.AdminEmail}\nOrtak parola  {MockApiClient.DemoPassword}";
+    public IReadOnlyList<QuickLoginAccount> QuickLoginAccounts { get; init; } = [];
+    public bool HasQuickLoginAccounts => QuickLoginAccounts.Count > 0;
 
     public Task SubmitAsync(string password) => RunAsync(async () =>
     {

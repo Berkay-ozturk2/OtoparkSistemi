@@ -64,12 +64,24 @@
                     </Border>
                     <Border BorderBrush="{DynamicResource DesktopBorderBrush}" BorderThickness="0,1,0,0"
                             Padding="0,13,0,0" Margin="0,20,0,0"
-                            Visibility="{Binding UseMock, Converter={StaticResource BooleanVisibility}}">
+                            Visibility="{Binding HasQuickLoginAccounts, Converter={StaticResource BooleanVisibility}}">
                         <StackPanel>
-                            <TextBlock Text="Örnek hesaplar" FontWeight="SemiBold" Margin="0,0,0,4" />
-                            <TextBlock Text="{Binding DemoAccounts}" Style="{DynamicResource DesktopCaption}" />
-                            <TextBlock Text="Örnek oturumlar uygulama kapanınca silinir."
-                                       Style="{DynamicResource DesktopCaption}" Margin="0,7,0,0" />
+                            <TextBlock Text="Hızlı test girişi" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding QuickLoginAccounts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="UseQuickLogin" HorizontalContentAlignment="Left"
+                                                AutomationProperties.Name="{Binding Label}" Margin="0,0,0,6">
+                                            <StackPanel Margin="4">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Email}" Style="{DynamicResource DesktopCaption}" />
+                                                <TextBlock Text="{Binding Password, TargetNullValue=Parolayı elle girin}"
+                                                           Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                 </StackPanel>
