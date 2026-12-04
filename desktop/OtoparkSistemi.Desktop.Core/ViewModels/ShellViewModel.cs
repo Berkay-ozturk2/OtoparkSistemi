@@ -14,6 +14,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly StaffPage LotStructurePage = new("Otopark Yapısı", "\uE80F");
     private static readonly StaffPage AuditPage = new("Denetim Logu", "\uE9F9");
     private static readonly StaffPage PrivacyPage = new("KVKK Talepleri", "\uE72E");
+    private static readonly StaffPage DataPrivacyPage = new("Veri Mahremiyeti", "\uEA18");
     private static readonly StaffPage TariffsPage = new("Tarifeler", "\uE8C7");
     private static readonly StaffPage UsersPage = new("Kullanıcılar", "\uE716");
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
@@ -29,7 +30,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly StaffPage[] AdminPages =
     [
         TariffsPage, UsersPage, ReportsPage,
-        AbandonedPage, LotStructurePage, AuditPage, PrivacyPage
+        AbandonedPage, LotStructurePage, AuditPage, PrivacyPage, DataPrivacyPage
     ];
 
     private readonly IApiClient _api;
@@ -85,6 +86,7 @@ public sealed partial class ShellViewModel : ObservableObject
             LotStructure = new LotStructureViewModel(api, _session.Token);
             Audit = new AuditLogViewModel(api, _session.Token);
             Privacy = new PrivacyViewModel(api, _session.Token);
+            DataPrivacy = new DataPrivacyViewModel(api, _session.Token);
         }
         Pages = user.Role == UserRole.Admin
             ? Array.AsReadOnly<StaffPage>([DashboardPage, ..OperatorPages, ..AdminPages])
@@ -109,6 +111,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public LotStructureViewModel? LotStructure { get; }
     public AuditLogViewModel? Audit { get; }
     public PrivacyViewModel? Privacy { get; }
+    public DataPrivacyViewModel? DataPrivacy { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
         var page when page == CameraPage => Camera,
@@ -124,6 +127,7 @@ public sealed partial class ShellViewModel : ObservableObject
         var page when page == LotStructurePage => LotStructure,
         var page when page == AuditPage => Audit,
         var page when page == PrivacyPage => Privacy,
+        var page when page == DataPrivacyPage => DataPrivacy,
         _ => null
     };
 
@@ -141,6 +145,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value == LotStructurePage && LotStructure is { } structure) _ = structure.RefreshAsync();
         if (value == AuditPage && Audit is { } audit) _ = audit.RefreshAsync();
         if (value == PrivacyPage && Privacy is { } privacy) _ = privacy.RefreshAsync();
+        if (value == DataPrivacyPage && DataPrivacy is { } dataPrivacy) _ = dataPrivacy.RefreshAsync();
     }
 
     public string ConnectionLabel => ConnectionState switch

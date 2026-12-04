@@ -8,7 +8,7 @@ public class StaffWorkspaceTests
 {
     [Theory]
     [InlineData(MockApiClient.OperatorEmail, UserRole.Operator, "Canlı Kamera", 5)]
-    [InlineData(MockApiClient.AdminEmail, UserRole.Admin, "Gösterge Paneli", 13)]
+    [InlineData(MockApiClient.AdminEmail, UserRole.Admin, "Gösterge Paneli", 14)]
     public async Task LoginOpensTheRoleMenuAndSignOutStopsTheSession(
         string email, UserRole role, string initialPage, int pageCount)
     {
@@ -31,6 +31,7 @@ public class StaffWorkspaceTests
         Assert.Contains(workspace.Pages, page => page.Label == "Onay Kuyruğu");
         Assert.Equal(RealtimeState.Connected, workspace.ConnectionState);
         Assert.Equal(role == UserRole.Admin, workspace.Pages.Any(page => page.Label == "Kullanıcılar"));
+        Assert.Equal(role == UserRole.Admin, workspace.Pages.Any(page => page.Label == "Veri Mahremiyeti"));
         await workspace.SignOutCommand.ExecuteAsync(null);
         Assert.True(signedOut);
         Assert.Equal(RealtimeState.Disconnected, workspace.ConnectionState);

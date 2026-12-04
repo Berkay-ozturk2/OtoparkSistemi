@@ -47,4 +47,10 @@ public interface IApiClient
     Task<IReadOnlyList<AuditLog>> GetAuditLogsAsync(int limit = 100, CancellationToken ct = default);
     Task<IReadOnlyList<PrivacyRequest>> GetPrivacyRequestsAsync(CancellationToken ct = default);
     Task<PrivacyRequest> UpdatePrivacyRequestAsync(int id, PrivacyRequestStatus status, string? note, CancellationToken ct = default);
+
+    // Mahremiyet: anonimleştirme ve diferansiyel mahremiyetli açık veri (docs/MAHREMIYET.md, API_SOZLESMESI.md §15)
+    Task<PrivacyStatus> GetPrivacyStatusAsync(CancellationToken ct = default);
+    Task<LegacyMigrationResult> MigrateLegacyPlatesAsync(CancellationToken ct = default);
+    Task<DpPublishResult> PublishDpReleasesAsync(CancellationToken ct = default);
+    Task<OpenHourlyEntries> GetOpenHourlyEntriesAsync(string? lotCode, DateOnly from, DateOnly to, CancellationToken ct = default);
 }
