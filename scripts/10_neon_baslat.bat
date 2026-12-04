@@ -15,13 +15,14 @@ set "CFG=%ROOT%\backend\src\OtoparkSistemi.Api\appsettings.Neon.json"
 
 if not exist "%CFG%" (
   echo appsettings.Neon.json bulunamadi: %CFG%
+  echo Ayni klasordeki appsettings.Neon.example.json dosyasini appsettings.Neon.json adi ile kopyalayin.
   pause
   exit /b 1
 )
 findstr /C:"BURAYA_" "%CFG%" >nul
 if not errorlevel 1 (
   echo appsettings.Neon.json icindeki BURAYA_... alanlari henuz doldurulmamis.
-  echo Neon baglanti bilgilerini ve ortak test parolalarini Cagatay'dan alip doldurun.
+  echo Yetkili test ortaminin baglanti ve anahtar bilgilerini yalnizca yerel dosyaya girin.
   pause
   exit /b 1
 )
