@@ -1,0 +1,82 @@
+{
+  "version": "hgb-1",
+  "trainedAt": "2026-12-04T09:08:38Z",
+  "dataSource": "sentetik (otomatik başlangıç modeli)",
+  "isSynthetic": true,
+  "lots": [
+    "AVM",
+    "GAZI",
+    "HASTANE",
+    "MERKEZ",
+    "SENTETIK-A",
+    "SENTETIK-B"
+  ],
+  "rows": 120846,
+  "trainUntil": "2026-11-02 00:00:00",
+  "testFrom": "2026-11-02 00:00:00",
+  "testTo": "2026-11-15 23:45:00",
+  "horizons": [
+    15,
+    30,
+    60
+  ],
+  "features": [
+    "hour_sin",
+    "hour_cos",
+    "dow",
+    "weekend",
+    "holiday",
+    "log_capacity",
+    "rate_now",
+    "rate_15",
+    "rate_60",
+    "delta_15",
+    "rate_week"
+  ],
+  "intervals": {
+    "15": 0.046528096419151205,
+    "30": 0.06111771079442972,
+    "60": 0.07914302127042624
+  },
+  "intervalQuantile": 0.8,
+  "metrics": {
+    "15": {
+      "testRows": 8058,
+      "trainRows": 32226,
+      "maeModel": 0.028259466147996383,
+      "maeLastValue": 0.03228298703447623,
+      "maeLastWeek": 0.08968546982787488,
+      "maeModelVehicles": 1.7088584241790874,
+      "maeLastValueVehicles": 1.9504839910647804,
+      "maeLastWeekVehicles": 5.497393894266567,
+      "intervalCoverage": 0.8121121866468106,
+      "beatsBothBaselines": true
+    },
+    "30": {
+      "testRows": 8052,
+      "trainRows": 32220,
+      "maeModel": 0.037239418877308306,
+      "maeLastValue": 0.04957609368470024,
+      "maeLastWeek": 0.0896985812457124,
+      "maeModelVehicles": 2.2721153871987974,
+      "maeLastValueVehicles": 2.998012916045703,
+      "maeLastWeekVehicles": 5.49826130153999,
+      "intervalCoverage": 0.809612518628912,
+      "beatsBothBaselines": true
+    },
+    "60": {
+      "testRows": 8040,
+      "trainRows": 32208,
+      "maeModel": 0.04770974379341321,
+      "maeLastValue": 0.0805304084735055,
+      "maeLastWeek": 0.08971731126115455,
+      "maeModelVehicles": 2.930879454430125,
+      "maeLastValueVehicles": 4.846517412935324,
+      "maeLastWeekVehicles": 5.499378109452737,
+      "intervalCoverage": 0.8162935323383085,
+      "beatsBothBaselines": true
+    }
+  },
+  "sklearnVersion": "1.9.1",
+  "split": "zaman (son %20 test)"
+}
