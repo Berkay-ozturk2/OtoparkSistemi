@@ -57,6 +57,7 @@ public partial class ReportPlotControl : UserControl
     {
         "%" => $"%{value:0}",
         "saat" => $"{value:00}:00",
+        "araç" => value.ToString("N0", CultureInfo.GetCultureInfo("tr-TR")),
         _ => $"{value.ToString("N0", CultureInfo.GetCultureInfo("tr-TR"))} TL"
     };
 

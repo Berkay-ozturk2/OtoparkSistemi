@@ -164,6 +164,9 @@
                     <DataTemplate DataType="{x:Type viewModels:PrivacyViewModel}">
                         <views:PrivacyView />
                     </DataTemplate>
+                    <DataTemplate DataType="{x:Type viewModels:DataPrivacyViewModel}">
+                        <views:DataPrivacyView />
+                    </DataTemplate>
                 </ContentControl.Resources>
             </ContentControl>
         </Grid>

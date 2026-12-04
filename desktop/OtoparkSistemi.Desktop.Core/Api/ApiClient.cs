@@ -13,6 +13,7 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
     private const string Parking = "api/parking/";
     private const string Operator = "api/operator/";
     private const string Admin = "api/admin/";
+    private const string Open = "api/open/";
 
     public static void ConfigureJson(JsonSerializerOptions options) =>
         options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
@@ -213,6 +214,20 @@ public sealed class ApiClient(HttpClient http, IAccessTokenStore tokens) : IApiC
 
     public Task<PrivacyRequest> UpdatePrivacyRequestAsync(int id, PrivacyRequestStatus status, string? note, CancellationToken ct = default) =>
         ReadAsync<PrivacyRequest>(HttpMethod.Put, Admin + $"privacy-requests/{id}", ct, new { status, note });
+
+    public Task<PrivacyStatus> GetPrivacyStatusAsync(CancellationToken ct = default) =>
+        GetAsync<PrivacyStatus>(Admin + "privacy/status", ct);
+
+    public Task<LegacyMigrationResult> MigrateLegacyPlatesAsync(CancellationToken ct = default) =>
+        ReadAsync<LegacyMigrationResult>(HttpMethod.Post, Admin + "privacy/legacy-migration", ct);
+
+    public Task<DpPublishResult> PublishDpReleasesAsync(CancellationToken ct = default) =>
+        ReadAsync<DpPublishResult>(HttpMethod.Post, Admin + "privacy/dp-releases/publish", ct);
+
+    /// <summary>Herkese açık uç nokta: oturum anahtarı gönderilmez. Tarihler Türkiye günüdür (yyyy-MM-dd).</summary>
+    public Task<OpenHourlyEntries> GetOpenHourlyEntriesAsync(string? lotCode, DateOnly from, DateOnly to, CancellationToken ct = default) =>
+        GetAsync<OpenHourlyEntries>(Query(Open + "entries/hourly", ("lot", lotCode), ("from", OpenDataDay.ToKey(from)),
+            ("to", OpenDataDay.ToKey(to))), ct, authenticated: false);
 
     private Task<T> GetAsync<T>(string path, CancellationToken ct, bool authenticated = true) =>
         ReadAsync<T>(HttpMethod.Get, path, ct, authenticated: authenticated);

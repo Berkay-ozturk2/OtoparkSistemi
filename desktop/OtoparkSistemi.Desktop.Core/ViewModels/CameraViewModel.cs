@@ -155,7 +155,7 @@ public sealed partial record CameraReading(
                 => (ReadingOutcome.Payment, "Ödeme bekliyor"),
             _ => (ReadingOutcome.Denied, "Geçiş reddedildi")
         };
-        var plate = PlatePattern().Replace(reading.Plate, "$1 $2 $3");
+        var plate = PlateText.IsAnonymized(reading.Plate) ? PlateText.Anonymous : PlatePattern().Replace(reading.Plate, "$1 $2 $3");
         return new(reading.Id, reading.CameraId, plate, (int)Math.Round(Math.Clamp(reading.Confidence, 0, 1) * 100),
             entry ? "Giriş" : "Çıkış", reading.CreatedAt, outcome, result);
     }

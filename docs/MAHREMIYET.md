@@ -159,6 +159,20 @@ gürültüsüzdür.
 
 Ayrıntılı alanlar: `docs/API_SOZLESMESI.md` §15.
 
+### 4.4 Masaüstü uygulaması
+
+Yönetici masaüstü uygulamasındaki **Veri Mahremiyeti** sayfası (`desktop/OtoparkSistemi.Desktop.Core/ViewModels/DataPrivacyViewModel.cs`)
+yukarıdaki üç yönetici uç noktasını ve açık veri uç noktasını kullanır:
+
+- Kip, HMAC anahtarı (tanımlı/geçici), eski `HASH:` sayısı, `HMAC:` ve `ANON:` kayıt sayıları gösterilir. Eski özet varsa
+  veya anahtar geçiciyse sayfanın üstünde uyarı çıkar.
+- **Eski özetleri temizle** onay alındıktan sonra `legacy-migration` çağırır.
+- **Bekleyen günleri yayımla** `dp-releases/publish` çağırır; yayımlanmış günler değişmez.
+- **Açık veri önizlemesi** seçilen otopark ve tarih aralığındaki yayını gösterir: saatlik ortalama (yansız `noisyCounts`),
+  gün listesi, seçilen günün grafiği (`counts`) ve CSV dışa aktarımı. CSV'de plaka veya kişi alanı yoktur.
+- Uygulama, `:` içeren plaka değerlerini listelerde "Anonim" olarak gösterir (§15.1).
+- Testler: `desktop/OtoparkSistemi.Desktop.Tests/DataPrivacyTests.cs`.
+
 ---
 
 ## 5. Parametre seçimi

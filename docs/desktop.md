@@ -47,7 +47,10 @@ Son sütundaki dosya adları ekran görüntüsü yer tutucularıdır.
 | Terk Edilmiş Araçlar | Yönetici olarak park süresi sınırını ayarlayın ve süreyi aşan araçları listeleyin. | `terk-edilmis-araclar.png` |
 | Otopark Yapısı | Yönetici olarak bölge ve cepleri krokide önizleyin, cep türünü değiştirin. | `otopark-yapisi.png` |
 | Denetim Logu | Yönetici olarak işlem kayıtlarını filtreleyin ve CSV dosyasına aktarın. | `denetim-logu.png` |
-| KVKK Talepleri | Yönetici olarak talep durumunu güncelleyin ve sonuç notunu kaydedin. | `kvkk-talepleri.png` |
+| KVKK Talepleri | Yönetici olarak talep durumunu güncelleyin ve sonuç notunu kaydedin. Silme talebi sonuçlanınca plaka her kayıtta farklı rastgele belirteçle silinir. | `kvkk-talepleri.png` |
+| Veri Mahremiyeti | Yönetici olarak anonimleştirme durumunu (kip, HMAC anahtarı, eski özetler) izleyin, eski anahtarsız özetleri temizleyin, bekleyen diferansiyel mahremiyet yayınlarını üretin ve herkese açık gürültülü saatlik veriyi önizleyip CSV olarak alın. Ayrıntı: [MAHREMIYET.md](MAHREMIYET.md). | `veri-mahremiyeti.png` |
+
+Anonimleştirilmiş plakalar (`HMAC:`, `ANON:` veya eski `HASH:` önekli değerler) Son İşlemler ve Canlı Kamera listelerinde **Anonim** olarak görünür; belirteç ekranda gösterilmez. Son İşlemler'de plaka filtresine `anonim` yazarak bu kayıtları listeleyebilirsiniz.
 
 ## Derleme, test ve dağıtım
 
