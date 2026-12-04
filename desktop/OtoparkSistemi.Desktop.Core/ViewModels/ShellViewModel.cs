@@ -16,6 +16,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly StaffPage PrivacyPage = new("KVKK Talepleri", "\uE72E");
     private static readonly StaffPage TariffsPage = new("Tarifeler", "\uE8C7");
     private static readonly StaffPage UsersPage = new("Kullanıcılar", "\uE716");
+    private static readonly StaffPage LiveOperationsPage = new("Canlı Operasyon", "\uE7F4");
     private static readonly StaffPage CameraPage = new("Canlı Kamera", "\uE714");
     private static readonly StaffPage QueuePage = new("Onay Kuyruğu", "\uE9D5");
     private static readonly StaffPage ManualPage = new("Manuel İşlem", "\uE70F");
@@ -23,7 +24,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private static readonly StaffPage RecentPage = new("Son İşlemler", "\uE81C");
     private static readonly StaffPage[] OperatorPages =
     [
-        CameraPage, QueuePage, MapPage, ManualPage, RecentPage
+        LiveOperationsPage, CameraPage, QueuePage, MapPage, ManualPage, RecentPage
     ];
 
     private static readonly StaffPage[] AdminPages =
@@ -69,6 +70,8 @@ public sealed partial class ShellViewModel : ObservableObject
         Queue = new QueueViewModel(api, useMock, _session.Token);
         Manual = new ManualViewModel(api, useMock, _session.Token);
         Map = new MapViewModel(api, user.Role, useMock, _session.Token);
+        LiveOperations = new LiveOperationsViewModel(Camera, Queue, Map, Manual, OpenManualFromOperationsAsync,
+            () => SelectedPage = MapPage, _session.Token);
         Recent = new RecentViewModel(api, useMock, _session.Token);
         if (user.Role == UserRole.Admin)
         {
@@ -100,6 +103,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public QueueViewModel Queue { get; }
     public ManualViewModel Manual { get; }
     public MapViewModel Map { get; }
+    public LiveOperationsViewModel LiveOperations { get; }
     public RecentViewModel Recent { get; }
     public DashboardViewModel? Dashboard { get; }
     public TariffViewModel? Tariffs { get; }
@@ -111,6 +115,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public PrivacyViewModel? Privacy { get; }
     public ObservableObject? ActiveTool => SelectedPage switch
     {
+        var page when page == LiveOperationsPage => LiveOperations,
         var page when page == CameraPage => Camera,
         var page when page == QueuePage => Queue,
         var page when page == ManualPage => Manual,
@@ -129,6 +134,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnSelectedPageChanged(StaffPage? value)
     {
+        LiveOperations.SetActive(value == LiveOperationsPage);
         if (value == QueuePage) _ = Queue.RefreshAsync();
         if (value == ManualPage) _ = Manual.LoadAsync();
         if (value == MapPage) _ = Map.ActivateAsync();
@@ -141,6 +147,17 @@ public sealed partial class ShellViewModel : ObservableObject
         if (value == LotStructurePage && LotStructure is { } structure) _ = structure.RefreshAsync();
         if (value == AuditPage && Audit is { } audit) _ = audit.RefreshAsync();
         if (value == PrivacyPage && Privacy is { } privacy) _ = privacy.RefreshAsync();
+    }
+
+    private async Task OpenManualFromOperationsAsync(string lotCode, string plate)
+    {
+        await Manual.LoadAsync();
+        if (_session.IsCancellationRequested || SelectedPage != LiveOperationsPage || Map.SelectedLot?.Code != lotCode)
+            return;
+
+        Manual.SelectedLot = Manual.Lots.FirstOrDefault(lot => lot.Code == lotCode);
+        Manual.Plate = plate;
+        SelectedPage = ManualPage;
     }
 
     public string ConnectionLabel => ConnectionState switch
@@ -197,7 +214,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (update is RealtimeConnectionChanged { State: RealtimeState.Connected })
                 {
                     _ = Camera.LoadAsync(ct);
-                    if (SelectedPage == MapPage) _ = Map.ActivateAsync();
+                    if (SelectedPage == MapPage || SelectedPage == LiveOperationsPage) _ = Map.ActivateAsync();
                     if (SelectedPage == RecentPage) _ = Recent.RefreshAsync();
                     if (SelectedPage == DashboardPage && Dashboard is { } dashboard) _ = dashboard.RefreshAsync();
                 }

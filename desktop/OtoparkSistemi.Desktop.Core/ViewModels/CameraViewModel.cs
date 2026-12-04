@@ -28,8 +28,10 @@ public sealed partial class CameraViewModel(
     public MjpegStreamService? Stream { get; } = stream;
     public BarrierPanelViewModel Barriers { get; } = new(api, useMock, session);
     public CameraReading? LastReading => SelectedCamera is { } camera
-        ? _latestByCamera.GetValueOrDefault(camera.Id)
+        ? GetLatestReading(camera.Id)
         : null;
+
+    internal CameraReading? GetLatestReading(string cameraId) => _latestByCamera.GetValueOrDefault(cameraId);
 
     internal Task LoadAsync(CancellationToken ct) => Task.WhenAll(LoadCamerasAsync(ct), LoadHistoryAsync(ct));
 

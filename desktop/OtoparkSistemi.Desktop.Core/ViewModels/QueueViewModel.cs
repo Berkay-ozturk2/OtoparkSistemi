@@ -8,6 +8,10 @@ public sealed partial class QueueViewModel(IApiClient api, bool useMock, Cancell
 {
     private bool _loaded;
     private bool _refreshPending;
+    private bool _usesLotFilter;
+    private string? _lotCode;
+    private int _filterVersion;
+    private string? _refreshError;
     [ObservableProperty] private IReadOnlyList<PlateReadEvent> _items = [];
     [ObservableProperty] private PlateReadEvent? _selected;
     [ObservableProperty] private string _plate = "";
@@ -23,6 +27,21 @@ public sealed partial class QueueViewModel(IApiClient api, bool useMock, Cancell
         Reason = "";
     }
 
+    internal Task SetLotFilterAsync(bool enabled, string? lotCode = null)
+    {
+        if (_usesLotFilter == enabled && _lotCode == lotCode) return Task.CompletedTask;
+
+        _usesLotFilter = enabled;
+        _lotCode = lotCode;
+        _filterVersion++;
+        _loaded = false;
+        _refreshError = null;
+        Selected = null;
+        Items = [];
+        NewItemsNotice = Error = Message = null;
+        return RefreshAsync();
+    }
+
     internal async Task RefreshAsync()
     {
         _refreshPending = true;
@@ -35,7 +54,24 @@ public sealed partial class QueueViewModel(IApiClient api, bool useMock, Cancell
 
     private async Task LoadAsync()
     {
-        var records = (await api.GetReviewQueueAsync(ct: SessionToken)).OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).ToArray();
+        if (_usesLotFilter && _lotCode is null) return;
+
+        var version = _filterVersion;
+        IReadOnlyList<PlateReadEvent> readings;
+        try
+        {
+            readings = await api.GetReviewQueueAsync(_lotCode, SessionToken);
+        }
+        catch (ApiException exception)
+        {
+            if (version == _filterVersion) Error = _refreshError = exception.Message;
+            return;
+        }
+        if (version != _filterVersion) return;
+        if (_refreshError is not null && Error == _refreshError) Error = null;
+        _refreshError = null;
+
+        var records = readings.OrderBy(item => item.CreatedAt).ThenBy(item => item.Id).ToArray();
         var added = _loaded ? records.Count(item => Items.All(previous => previous.Id != item.Id)) : 0;
         _loaded = true;
         var selected = Selected;
@@ -75,8 +111,18 @@ public sealed partial class QueueViewModel(IApiClient api, bool useMock, Cancell
             var plate = approve ? NormalizePlate(Plate) : null;
             if (approve && plate is null) { Error = InvalidPlate; return; }
             if (UseMock && !approve && string.IsNullOrWhiteSpace(Reason)) { Error = "Reddetmek için bir gerekçe yazın."; return; }
-            var result = await api.ResolveReviewAsync(item.Id, approve, plate, SessionToken,
-                UseMock && !approve ? Reason.Trim() : null);
+            var version = _filterVersion;
+            GateResult result;
+            try
+            {
+                result = await api.ResolveReviewAsync(item.Id, approve, plate, SessionToken,
+                    UseMock && !approve ? Reason.Trim() : null);
+            }
+            catch (ApiException) when (version != _filterVersion)
+            {
+                return;
+            }
+            if (version != _filterVersion) return;
             Items = Items.Where(row => row.Id != item.Id).ToArray();
             Selected = null;
             Message = result.Message;

@@ -1,0 +1,19 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.CameraPreview"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <Border CornerRadius="8"
+            BorderThickness="1" BorderBrush="{DynamicResource DesktopBorderBrush}"
+            Background="{DynamicResource DesktopBackgroundBrush}">
+        <Grid ClipToBounds="True">
+            <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed"
+                   AutomationProperties.Name="Seçili kameranın canlı görüntüsü" />
+            <StackPanel x:Name="PreviewPlaceholder" VerticalAlignment="Center" Margin="14">
+                <TextBlock Text="&#xE714;" FontFamily="{DynamicResource DesktopIconFontFamily}" FontSize="33"
+                           Foreground="{DynamicResource DesktopAccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock x:Name="PreviewMessage" Style="{DynamicResource DesktopCaption}"
+                           TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,0" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

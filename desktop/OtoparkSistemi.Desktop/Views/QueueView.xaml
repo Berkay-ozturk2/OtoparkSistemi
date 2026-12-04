@@ -3,29 +3,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:OtoparkSistemi.Desktop.Views"
              xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
-             PreviewKeyDown="OnKeyDown">
+             x:Name="QueueRoot" PreviewKeyDown="OnKeyDown">
     <UserControl.Resources>
         <local:PlateImageConverter x:Key="PlateImage" />
+        <Style x:Key="QueueCard" TargetType="controls:Card" BasedOn="{StaticResource {x:Type controls:Card}}">
+            <Setter Property="Padding" Value="14" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ReviewCard" TargetType="controls:Card" BasedOn="{StaticResource QueueCard}">
+            <Setter Property="Grid.Column" Value="2" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Margin" Value="0,10,0,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer.Style>
+            <Style TargetType="ScrollViewer">
+                <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ScrollViewer.Style>
         <StackPanel>
             <TextBlock Text="{Binding NewItemsNotice}" Foreground="{DynamicResource DesktopReviewTextBrush}"
-                       AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6" />
+                       AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding NewItemsNotice}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <Grid Style="{DynamicResource DesktopOperatorForm}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.1*" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <controls:Card Padding="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <controls:Card Style="{StaticResource QueueCard}">
                     <StackPanel>
                         <TextBlock Text="Bekleyen okumalar" Style="{DynamicResource DesktopSectionTitle}" />
-                        <TextBlock Text="{Binding Items.Count, StringFormat={}{0} kayıt · eskiden yeniye}"
-                                   Style="{DynamicResource DesktopCaption}" Margin="0,4,0,10" />
+                        <TextBlock Margin="0,4,0,10">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DesktopCaption}">
+                                    <Setter Property="Text" Value="{Binding Items.Count, StringFormat={}{0} kayıt · eskiden yeniye}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                                            <Setter Property="Text" Value="En eski okuma üstte" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" CanUserSortColumns="False"
-                                  IsReadOnly="True" SelectionMode="Single" MinHeight="110" MaxHeight="430"
+                                  IsReadOnly="True" SelectionMode="Single" MinHeight="110"
                                   AutomationProperties.Name="Bekleyen plaka okumaları">
+                            <DataGrid.Style>
+                                <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+                                    <Setter Property="MaxHeight" Value="430" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                                            <Setter Property="MaxHeight" Value="122" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.Style>
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Plaka" Binding="{Binding PlateRead}" Width="*" />
                                 <DataGridTextColumn Header="Saat" Binding="{Binding CreatedAt.LocalDateTime, StringFormat=HH:mm:ss}" Width="*" />
@@ -34,10 +96,27 @@
                         </DataGrid>
                     </StackPanel>
                 </controls:Card>
-                <controls:Card Grid.Column="2" Padding="14">
+                <controls:Card Style="{StaticResource ReviewCard}">
                     <StackPanel>
                         <TextBlock Text="Plaka inceleme" Style="{DynamicResource DesktopSectionTitle}" />
-                        <Border Height="100" Margin="0,10" CornerRadius="8" Background="{DynamicResource DesktopBackgroundBrush}">
+                        <Border Margin="0,10" CornerRadius="8" Background="{DynamicResource DesktopBackgroundBrush}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Height" Value="100" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                                            <Setter Property="Height" Value="65" />
+                                        </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Compact, ElementName=QueueRoot}" Value="True" />
+                                                <Condition Binding="{Binding Source, ElementName=PlateCrop}" Value="{x:Null}" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
                                 <Image x:Name="PlateCrop" Source="{Binding Selected.ImageBase64, Converter={StaticResource PlateImage}}"
                                        AutomationProperties.Name="Plaka kırpıntısı" Stretch="Uniform" Margin="8" />
@@ -78,15 +157,44 @@
                                      AutomationProperties.Name="Ret gerekçesi" />
                         </StackPanel>
                         <WrapPanel Margin="0,12,0,0">
-                            <Button Content="Onayla" IsDefault="True" Command="{Binding ApproveCommand}"
-                                    Style="{DynamicResource DesktopPrimaryButton}" Margin="0,0,6,5" />
-                            <Button Content="Reddet" Command="{Binding RejectCommand}"
-                                    Style="{DynamicResource DesktopDangerButton}" Margin="0,0,6,5" />
+                            <Button Content="Onayla" Command="{Binding ApproveCommand}" Margin="0,0,6,5">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DesktopPrimaryButton}">
+                                        <Setter Property="IsDefault" Value="True" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Compact, ElementName=QueueRoot}" Value="True">
+                                                <Setter Property="IsDefault" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Busy}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Reddet" Command="{Binding RejectCommand}" Margin="0,0,6,5">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DesktopDangerButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Selected}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Busy}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="İptal" Command="{Binding CancelCommand}"
                                     Style="{DynamicResource DesktopSecondaryButton}" Margin="0,0,0,5" />
                         </WrapPanel>
                         <TextBlock Style="{DynamicResource DesktopOperatorError}" />
-                        <TextBlock Text="{Binding Message}" Style="{DynamicResource DesktopCaption}" />
+                        <TextBlock Text="{Binding Message}" Style="{DynamicResource DesktopCaption}"
+                                   AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" />
                     </StackPanel>
                 </controls:Card>
             </Grid>

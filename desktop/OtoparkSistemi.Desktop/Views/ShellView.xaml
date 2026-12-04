@@ -125,6 +125,9 @@
             <ContentControl Grid.Row="1" Content="{Binding ActiveTool}" Margin="0,14,0,0"
                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
                 <ContentControl.Resources>
+                    <DataTemplate DataType="{x:Type viewModels:LiveOperationsViewModel}">
+                        <views:LiveOperationsView />
+                    </DataTemplate>
                     <DataTemplate DataType="{x:Type viewModels:CameraViewModel}">
                         <views:CameraView />
                     </DataTemplate>

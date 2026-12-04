@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:OtoparkSistemi.Desktop.Core.ViewModels;assembly=OtoparkSistemi.Desktop.Core"
              xmlns:api="clr-namespace:OtoparkSistemi.Desktop.Core.Api;assembly=OtoparkSistemi.Desktop.Core"
              xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls"
-             Loaded="LoadPreview" Unloaded="UnloadPreview">
+             xmlns:views="clr-namespace:OtoparkSistemi.Desktop.Views">
     <UserControl.Resources>
         <Style x:Key="ReadingBadge" TargetType="Border">
             <Setter Property="CornerRadius" Value="10" />
@@ -58,20 +58,8 @@
                         <ComboBox x:Name="CameraPicker" ItemsSource="{Binding Cameras}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedCamera}" MinHeight="34"
                                   AutomationProperties.LabeledBy="{Binding ElementName=CameraLabel}" />
-                        <Border Margin="0,11,0,0" Height="205" CornerRadius="8"
-                                BorderThickness="1" BorderBrush="{DynamicResource DesktopBorderBrush}"
-                                Background="{DynamicResource DesktopBackgroundBrush}">
-                            <Grid ClipToBounds="True">
-                                <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed"
-                                       AutomationProperties.Name="Seçili kameranın canlı görüntüsü" />
-                                <StackPanel x:Name="PreviewPlaceholder" VerticalAlignment="Center" Margin="14">
-                                    <TextBlock Text="&#xE714;" FontFamily="{DynamicResource DesktopIconFontFamily}" FontSize="33"
-                                               Foreground="{DynamicResource DesktopAccentBrush}" HorizontalAlignment="Center" />
-                                    <TextBlock x:Name="PreviewMessage" Style="{DynamicResource DesktopCaption}"
-                                               TextAlignment="Center" Margin="0,12,0,0" />
-                                </StackPanel>
-                            </Grid>
-                        </Border>
+                        <views:CameraPreview Margin="0,11,0,0" Height="205"
+                                             Stream="{Binding Stream}" CameraId="{Binding SelectedCamera.Id}" />
                         <TextBlock Text="Kamera görüntüleri kaydedilmez." Style="{DynamicResource DesktopCaption}"
                                    Margin="0,10,0,0" />
                     </StackPanel>

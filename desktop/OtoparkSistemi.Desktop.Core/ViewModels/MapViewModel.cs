@@ -10,6 +10,7 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
     private readonly Dictionary<int, SpotTile> _tiles = [];
     private readonly Dictionary<int, ParkingSpot> _loadingUpdates = [];
     private int _loadVersion;
+    private string? _pendingLotCode;
     private bool _replacingLots;
 
     [ObservableProperty] private IReadOnlyList<ParkingLotSummary> _lots = [];
@@ -25,6 +26,7 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
     [ObservableProperty] private SpotTile? _selectedSpot;
     [ObservableProperty] private SpotDetail? _detail;
     [ObservableProperty] private string _zoneSummary = "";
+    [ObservableProperty] private DateTimeOffset? _lastUpdatedAt;
 
     public string OverdueInfo => useMock || role == UserRole.Admin
         ? "Kırmızı çerçeve · Süresi aşılmış araç"
@@ -33,12 +35,13 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
     [RelayCommand]
     internal async Task ActivateAsync()
     {
-        if (Busy || SessionToken.IsCancellationRequested) return;
+        if (SessionToken.IsCancellationRequested) return;
         if (Lots.Count > 0)
         {
             if (SelectedLot is { } current) await LoadLotAsync(current.Code);
             return;
         }
+        if (Busy) return;
         await RunAsync(async () =>
         {
             _replacingLots = true;
@@ -54,6 +57,16 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
 
     partial void OnSelectedLotChanged(ParkingLotSummary? value)
     {
+        if (_layout?.Lot.Code != value?.Code)
+        {
+            _layout = null;
+            _tiles.Clear();
+            _loadingUpdates.Clear();
+            LastUpdatedAt = null;
+            Floors = [];
+            SelectedFloor = null;
+            BuildZones();
+        }
         if (!_replacingLots && value is not null)
             _ = LoadLotAsync(value.Code);
     }
@@ -61,19 +74,21 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
     partial void OnSelectedFloorChanged(Floor? value) => BuildZones();
     partial void OnSelectedZoneChanged(MapZone? value) => UpdateVisible();
 
-    private Task LoadLotAsync(string code) => RunAsync(async () =>
+    private async Task LoadLotAsync(string code)
+    {
+        _pendingLotCode = code;
+        while (!Busy && !SessionToken.IsCancellationRequested && _pendingLotCode is { } next)
+        {
+            _pendingLotCode = null;
+            if (SelectedLot?.Code == next)
+                await RunAsync(() => LoadLayoutAsync(next));
+        }
+    }
+
+    private async Task LoadLayoutAsync(string code)
     {
         var load = ++_loadVersion;
         var previousFloor = SelectedFloor?.FloorNumber;
-        if (_layout is { } current && current.Lot.Code != code)
-        {
-            _layout = null;
-            _tiles.Clear();
-            Floors = [];
-            SelectedFloor = null;
-            BuildZones();
-        }
-        _loadingUpdates.Clear();
         var layout = await api.GetLayoutAsync(code, SessionToken);
         if (load != _loadVersion || SelectedLot?.Code != code) return;
         _layout = layout;
@@ -89,8 +104,9 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
         Floors = layout.Lot.Floors.Count > 0 ? layout.Lot.Floors : [new Floor(0, "Zemin")];
         SelectedFloor = Floors.FirstOrDefault(floor => floor.FloorNumber == previousFloor) ?? Floors[0];
         BuildZones();
+        LastUpdatedAt = DateTimeOffset.Now;
         await MarkOverdueAsync(code);
-    });
+    }
 
     internal void Receive(SlotsChanged update)
     {
@@ -103,6 +119,7 @@ public sealed partial class MapViewModel(IApiClient api, UserRole role, bool use
             {
                 var changed = tile.Spot with { UpdatedAt = spot.UpdatedAt } != spot;
                 tile.Spot = spot;
+                LastUpdatedAt = DateTimeOffset.Now;
                 if (!spot.IsOccupied)
                 {
                     tile.IsOverdue = false;

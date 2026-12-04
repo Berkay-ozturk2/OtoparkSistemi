@@ -11,13 +11,27 @@ namespace OtoparkSistemi.Desktop.Views;
 
 public partial class QueueView : UserControl
 {
+    public static readonly DependencyProperty CompactProperty = DependencyProperty.Register(
+        nameof(Compact), typeof(bool), typeof(QueueView), new PropertyMetadata(false));
+
     public QueueView() => InitializeComponent();
+
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        set => SetValue(CompactProperty, value);
+    }
 
     private void OnKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || DataContext is not QueueViewModel queue)
+        if (DataContext is not QueueViewModel queue) return;
+        if (e.Key == Key.Escape)
+            queue.CancelCommand.Execute(null);
+        else if (Compact && e.Key == Key.Enter && Keyboard.FocusedElement == PlateInput && !queue.Busy
+                 && queue.Selected is not null && queue.ApproveCommand.CanExecute(null))
+            queue.ApproveCommand.Execute(null);
+        else
             return;
-        queue.CancelCommand.Execute(null);
         e.Handled = true;
     }
 }

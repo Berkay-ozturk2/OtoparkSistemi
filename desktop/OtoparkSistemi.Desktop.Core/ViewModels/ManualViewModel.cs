@@ -88,14 +88,19 @@ public sealed partial class ManualViewModel(IApiClient api, bool useMock, Cancel
 
     private async Task ReadVehicleAsync(string plate, string lot)
     {
-        var sessions = await api.GetActiveSessionsAsync(lot, SessionToken);
-        ActiveSession = sessions.FirstOrDefault(item => item.Plate == plate);
+        ActiveSession = await FindActiveSessionAsync(lot, plate);
         VehicleStatus = ActiveSession is { } vehicle
             ? $"Araç içeride · Ödenecek tutar {Math.Max(0, vehicle.Fee - vehicle.PaidAmount):N2} TL"
             : "Bu plakaya ait açık giriş bulunamadı.";
         if (ActiveSession is null) { Spots = []; return; }
         Spots = (await api.GetLayoutAsync(lot, SessionToken)).Slots.Where(spot => spot.IsActive)
             .OrderBy(spot => spot.Code).ToArray();
+    }
+
+    internal async Task<ParkingSession?> FindActiveSessionAsync(string lot, string plate)
+    {
+        var sessions = await api.GetActiveSessionsAsync(lot, SessionToken);
+        return sessions.FirstOrDefault(item => item.Plate == plate);
     }
 
     private bool TryInput(out string plate, out string lot)
