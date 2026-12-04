@@ -10,6 +10,14 @@ Otopark Sistemi, Windows üzerinde görevli ve yönetici hesaplarıyla kullanıl
 
 Uygulama .NET çalışma zamanını içinde taşır. `Beni hatırla` seçilirse oturum anahtarı Windows kullanıcısına bağlı olarak şifrelenir. Oturumun süresi dolduğunda tekrar giriş yapın.
 
+### Ortak bulut testinde hızlı giriş
+
+1. Canlı Operasyon dalını güncelleyip [bulut test başlatıcısını](../scripts/9_bulut_test_baslat.bat) açın.
+2. **Görevli** veya **Yönetici** kartını seçin ve hesabın geçerli uygulama parolasını girin.
+3. **Hızlı giriş için parolayı bu bilgisayara kaydet** seçeneğini işaretleyip **Giriş yap** düğmesine basın.
+
+Başarılı girişten sonra uygulama parolayı Windows hesabına bağlı olarak şifreler. Sonraki girişte aynı kart e-postayı ve parolayı doldurur. Parola değişirse geçerli parolayla aynı adımları tekrarlayın.
+
 ## Ayarlar
 
 ```json

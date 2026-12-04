@@ -46,14 +46,27 @@ public partial class App : Application
             var appStopping = services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
             var useMock = builder.Configuration.GetValue("UseMock", false);
             var cameraStream = services.GetService<MjpegStreamService>();
-            var quickLoginAccounts = GetQuickLoginAccounts(builder.Configuration, useMock);
+            var isCloudTest = !useMock && string.Equals(builder.Configuration["ApiBaseUrl"]?.Trim().TrimEnd('/'),
+                "https://sharkpark-api-test.onrender.com", StringComparison.OrdinalIgnoreCase);
+            var quickLoginStore = isCloudTest
+                ? new DpapiQuickLoginStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "OtoparkSistemi"))
+                : null;
+
+            void StoreTestPassword(string email, string password)
+            {
+                if (quickLoginStore?.TrySavePassword(email, password) == true) return;
+                MessageBox.Show("Giriş başarılı. Hızlı giriş parolası bu Windows hesabına kaydedilemedi.",
+                    "Otopark Sistemi", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
 
             LoginViewModel ShowLogin(string? error)
             {
                 var login = new LoginViewModel(api, useMock, OpenWorkspace, appStopping)
                 {
                     ErrorMessage = error,
-                    QuickLoginAccounts = quickLoginAccounts
+                    QuickLoginAccounts = useMock ? DemoAccounts : quickLoginStore?.LoadAccounts() ?? [],
+                    SaveQuickLoginPassword = quickLoginStore is null ? null : StoreTestPassword
                 };
                 navigation.NavigateTo(login);
                 return login;
@@ -80,39 +93,11 @@ public partial class App : Application
         }
     }
 
-    private static IReadOnlyList<QuickLoginAccount> GetQuickLoginAccounts(IConfiguration config, bool useMock)
-    {
-        if (useMock)
-        {
-            return
-            [
-                new("Görevli", MockApiClient.OperatorEmail, MockApiClient.DemoPassword),
-                new("Yönetici", MockApiClient.AdminEmail, MockApiClient.DemoPassword)
-            ];
-        }
-
-        if (!string.Equals(config["ApiBaseUrl"]?.Trim().TrimEnd('/'), "https://sharkpark-api-test.onrender.com",
-                StringComparison.OrdinalIgnoreCase))
-            return [];
-
-        var settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OtoparkSistemi", "quick-login.json");
-        IConfiguration? localSettings = null;
-        try
-        {
-            localSettings = new ConfigurationBuilder().AddJsonFile(settingsPath, optional: true).Build();
-        }
-        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
-        {
-            // Yerel hızlı giriş ayarı okunamadığında normal giriş kullanılabilir.
-        }
-
-        return
-        [
-            new("Görevli", "operator@otopark.local", localSettings?["OperatorPassword"]),
-            new("Yönetici", "admin@otopark.local", localSettings?["AdminPassword"])
-        ];
-    }
+    private static readonly IReadOnlyList<QuickLoginAccount> DemoAccounts =
+    [
+        new("Görevli", MockApiClient.OperatorEmail, MockApiClient.DemoPassword),
+        new("Yönetici", MockApiClient.AdminEmail, MockApiClient.DemoPassword)
+    ];
 
     protected override void OnExit(ExitEventArgs e)
     {

@@ -38,8 +38,12 @@
                                Style="{DynamicResource DesktopFieldLabel}" />
                         <PasswordBox x:Name="PasswordInput" MinHeight="38"
                                      AutomationProperties.LabeledBy="{Binding ElementName=PasswordLabel}" />
-                        <CheckBox Content="Beni hatırla" IsChecked="{Binding RememberMe}" Margin="0,12,0,15" />
-                        <Button Content="Giriş yap" MinHeight="39" IsDefault="True" Click="Submit"
+                        <CheckBox Content="Beni hatırla" IsChecked="{Binding RememberMe}" Margin="0,12,0,0" />
+                        <CheckBox Content="Hızlı giriş için parolayı bu bilgisayara kaydet"
+                                  IsChecked="{Binding SavePasswordForQuickLogin}"
+                                  Visibility="{Binding CanSaveQuickLoginPassword, Converter={StaticResource BooleanVisibility}}"
+                                  Margin="0,8,0,0" />
+                        <Button Content="Giriş yap" MinHeight="39" IsDefault="True" Click="Submit" Margin="0,15,0,0"
                                 Style="{DynamicResource DesktopPrimaryButton}" />
                     </StackPanel>
 
@@ -75,7 +79,7 @@
                                             <StackPanel Margin="4">
                                                 <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                                                 <TextBlock Text="{Binding Email}" Style="{DynamicResource DesktopCaption}" />
-                                                <TextBlock Text="{Binding Password, TargetNullValue=Parolayı elle girin}"
+                                                <TextBlock Text="{Binding PasswordStatus}"
                                                            Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Button>

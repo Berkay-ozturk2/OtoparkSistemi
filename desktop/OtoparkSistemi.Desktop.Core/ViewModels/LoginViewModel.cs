@@ -4,16 +4,23 @@ using OtoparkSistemi.Desktop.Core.Api;
 
 namespace OtoparkSistemi.Desktop.Core.ViewModels;
 
-public sealed record QuickLoginAccount(string Label, string Email, string? Password);
+public sealed record QuickLoginAccount(string Label, string Email, string? Password)
+{
+    public string PasswordStatus => string.IsNullOrEmpty(Password) ? "İlk girişte parolayı girin" : "Parola hazır";
+}
 
 public sealed partial class LoginViewModel(
     IApiClient api, bool useMock, Action<User> openWorkspace, CancellationToken appStopping = default) : ObservableObject
 {
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSaveQuickLoginPassword))]
     private string _email = "";
 
     [ObservableProperty]
     private bool _rememberMe;
+
+    [ObservableProperty]
+    private bool _savePasswordForQuickLogin;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -23,7 +30,14 @@ public sealed partial class LoginViewModel(
 
     public bool UseMock { get; } = useMock;
     public IReadOnlyList<QuickLoginAccount> QuickLoginAccounts { get; init; } = [];
+    public Action<string, string>? SaveQuickLoginPassword { get; init; }
     public bool HasQuickLoginAccounts => QuickLoginAccounts.Count > 0;
+    public bool CanSaveQuickLoginPassword => SaveQuickLoginPassword is not null && MatchesQuickLoginAccount(Email);
+
+    partial void OnEmailChanged(string value) => SavePasswordForQuickLogin = false;
+
+    private bool MatchesQuickLoginAccount(string email) =>
+        QuickLoginAccounts.Any(account => string.Equals(account.Email, email.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public Task SubmitAsync(string password) => RunAsync(async () =>
     {
@@ -33,7 +47,13 @@ public sealed partial class LoginViewModel(
             return;
         }
 
-        var user = await api.LoginAsync(Email, password, RememberMe, appStopping);
+        var email = Email.Trim();
+        var saveForQuickLogin = SavePasswordForQuickLogin && CanSaveQuickLoginPassword;
+        var user = await api.LoginAsync(email, password, RememberMe, appStopping);
+        if (saveForQuickLogin && user.Role is (UserRole.Operator or UserRole.Admin) &&
+            string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase) &&
+            !appStopping.IsCancellationRequested)
+            SaveQuickLoginPassword?.Invoke(user.Email, password);
         OpenWorkspace(user);
     });
 

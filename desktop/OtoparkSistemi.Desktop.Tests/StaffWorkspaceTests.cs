@@ -105,6 +105,34 @@ public class StaffWorkspaceTests
     }
 
     [Fact]
+    public async Task QuickLoginSavesOnlyAnOptedInSuccessfulTestAccountLogin()
+    {
+        var api = new MockApiClient();
+        var stored = new List<(string Email, string Password)>();
+        var login = new LoginViewModel(api, false, _ => { })
+        {
+            QuickLoginAccounts = [new("Görevli", MockApiClient.OperatorEmail, null)],
+            SaveQuickLoginPassword = (email, password) => stored.Add((email, password)),
+            Email = MockApiClient.OperatorEmail
+        };
+
+        Assert.True(login.CanSaveQuickLoginPassword);
+        await login.SubmitAsync(MockApiClient.DemoPassword);
+        Assert.Empty(stored);
+
+        login.SavePasswordForQuickLogin = true;
+        await login.SubmitAsync("hatalı-parola");
+        Assert.Empty(stored);
+
+        await login.SubmitAsync(MockApiClient.DemoPassword);
+        Assert.Equal((MockApiClient.OperatorEmail, MockApiClient.DemoPassword), Assert.Single(stored));
+
+        login.Email = MockApiClient.AdminEmail;
+        Assert.False(login.SavePasswordForQuickLogin);
+        Assert.False(login.CanSaveQuickLoginPassword);
+    }
+
+    [Fact]
     public async Task LoginShowsValidationAndDriverErrorsWithoutOpeningWorkspace()
     {
         var api = new MockApiClient();
