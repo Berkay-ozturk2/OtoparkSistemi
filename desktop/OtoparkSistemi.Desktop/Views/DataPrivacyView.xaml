@@ -1,0 +1,131 @@
+<UserControl x:Class="OtoparkSistemi.Desktop.Views.DataPrivacyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:OtoparkSistemi.Desktop.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Style="{DynamicResource DesktopOperatorForm}">
+            <StackPanel>
+                <!-- Uyarılar: eski anahtarsız özet, geçici HMAC anahtarı, kapalı yayın -->
+                <Border Background="{DynamicResource DesktopReviewSurfaceBrush}" CornerRadius="7" Padding="12,9" Margin="0,0,0,12">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Summary.Warning, FallbackValue={x:Null}}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding Summary.Warning}" Foreground="{DynamicResource DesktopReviewTextBrush}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Border>
+
+                <controls:Card Padding="14">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Content="Yenile" Command="{Binding RefreshCommand}"
+                                    Style="{DynamicResource DesktopSecondaryButton}" />
+                            <TextBlock Text="Kayıt düzeyinde anonimleştirme" Style="{DynamicResource DesktopSectionTitle}"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Text="Saklama süresi dolan plakalar takma ad ya da rastgele belirteçle değiştirilir; denetim kayıtlarında plaka maskelenir (34 *** 23). Anonim kayıtlar listelerde &quot;Anonim&quot; olarak görünür." />
+                        <WrapPanel>
+                            <controls:StatTile Title="Anonimleştirme kipi" Value="{Binding Summary.Mode}" Detail="{Binding Summary.ModeDetail}"
+                                               Width="190" Margin="0,0,8,8" />
+                            <controls:StatTile Title="HMAC anahtarı" Value="{Binding Summary.Key}" Detail="{Binding Summary.KeyDetail}"
+                                               Width="190" Margin="0,0,8,8" />
+                            <controls:StatTile Title="Eski özet (HASH:)" Value="{Binding Summary.Legacy}" Detail="{Binding Summary.LegacyDetail}"
+                                               Width="190" Margin="0,0,8,8" />
+                            <controls:StatTile Title="Takma adlı kayıt" Value="{Binding Summary.Pseudonyms}" Detail="HMAC: önekli plaka"
+                                               Width="160" Margin="0,0,8,8" />
+                            <controls:StatTile Title="Silinmiş plaka" Value="{Binding Summary.Tokens}" Detail="ANON: rastgele belirteç"
+                                               Width="160" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <Button Content="Eski özetleri temizle" Click="MigrateLegacy" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                Style="{DynamicResource DesktopSecondaryButton}"
+                                AutomationProperties.HelpText="Anahtarsız eski özetleri rastgele belirtece çevirir ve denetim kayıtlarındaki plakaları maskeler" />
+                    </StackPanel>
+                </controls:Card>
+
+                <controls:Card Padding="14" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,4">
+                            <Button DockPanel.Dock="Right" Content="Bekleyen günleri yayımla" Command="{Binding PublishCommand}"
+                                    Style="{DynamicResource DesktopPrimaryButton}" />
+                            <TextBlock Text="Diferansiyel mahremiyetli istatistik yayını" Style="{DynamicResource DesktopSectionTitle}"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Text="Her gün bittikten sonra otopark başına 24 saatlik giriş sayısı ayrık Laplace gürültüsüyle bir kez üretilip saklanır. Yayımlanmış bir gün yeniden üretilmez; aynı sorgu hep aynı sonucu verir." />
+                        <WrapPanel>
+                            <controls:StatTile Title="Mahremiyet bütçesi" Value="{Binding Summary.Dp}" Detail="{Binding Summary.DpDetail}"
+                                               Width="230" Margin="0,0,8,8" />
+                            <controls:StatTile Title="Beklenen hata" Value="{Binding Summary.Error}" Detail="Saat başına mutlak hata"
+                                               Width="170" Margin="0,0,8,8" />
+                            <controls:StatTile Title="Yayımlanan gün" Value="{Binding Summary.Published}" Detail="{Binding Summary.PublishedDetail}"
+                                               Width="170" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Summary.ProtectedUnit, StringFormat=Korunan birim: {0}}" Style="{DynamicResource DesktopCaption}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Summary.Mechanism, StringFormat=Mekanizma: {0}}" Style="{DynamicResource DesktopCaption}"
+                                   TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <TextBlock Style="{DynamicResource DesktopOperatorError}" />
+                        <TextBlock Text="{Binding Message}" Style="{DynamicResource DesktopCaption}" Margin="0,6,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </controls:Card>
+
+                <controls:Card Padding="14" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Açık veri önizlemesi" Style="{DynamicResource DesktopSectionTitle}" />
+                        <TextBlock Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                   Text="Kurumların (belediye, ulaşım idaresi) plaka görmeden kullanabildiği herkese açık veri: /api/open/entries/hourly. Plaka, oturum, süre, ücret veya konum içermez." />
+                        <WrapPanel>
+                            <StackPanel Width="220" Margin="0,0,8,5">
+                                <Label Content="Otopark" Style="{DynamicResource DesktopFieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Lots}" SelectedItem="{Binding SelectedLot}" DisplayMemberPath="Label"
+                                          AutomationProperties.Name="Açık veri otoparkı" />
+                            </StackPanel>
+                            <StackPanel Width="140" Margin="0,0,8,5">
+                                <Label Content="Başlangıç" Style="{DynamicResource DesktopFieldLabel}" />
+                                <DatePicker SelectedDate="{Binding From}" AutomationProperties.Name="Açık veri başlangıç tarihi" />
+                            </StackPanel>
+                            <StackPanel Width="140" Margin="0,0,8,5">
+                                <Label Content="Bitiş" Style="{DynamicResource DesktopFieldLabel}" />
+                                <DatePicker SelectedDate="{Binding Through}" AutomationProperties.Name="Açık veri bitiş tarihi" />
+                            </StackPanel>
+                            <Button Content="Veriyi getir" Command="{Binding LoadOpenDataCommand}" VerticalAlignment="Bottom" Margin="0,0,7,5"
+                                    Style="{DynamicResource DesktopPrimaryButton}" />
+                            <Button Content="CSV" Click="ExportCsv" IsEnabled="{Binding HasOpenData}" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                    AutomationProperties.Name="Açık veriyi CSV olarak dışa aktar" Style="{DynamicResource DesktopSecondaryButton}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding OpenDataLabel}" Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock x:Name="ExportFeedback" Style="{DynamicResource DesktopCaption}" AutomationProperties.LiveSetting="Polite" />
+
+                        <StackPanel Visibility="{Binding HasOpenData, Converter={StaticResource BooleanVisibility}}" Margin="0,12,0,0">
+                            <controls:ReportPlotControl DataContext="{Binding AveragePlot}" Margin="0,0,0,14" />
+                            <DataGrid ItemsSource="{Binding Days}" SelectedItem="{Binding SelectedDay}" IsReadOnly="True" CanUserAddRows="False"
+                                      AutoGenerateColumns="False" SelectionMode="Single" MaxHeight="260" MinHeight="96"
+                                      AutomationProperties.Name="Yayımlanmış günler">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Tarih" Binding="{Binding Date}" Width="1.3*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                    <DataGridTextColumn Header="Otopark" Binding="{Binding Lot}" Width="0.8*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                    <DataGridTextColumn Header="Yayımlanan toplam" Binding="{Binding Total}" Width="*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                    <DataGridTextColumn Header="Gürültülü toplam" Binding="{Binding NoisyTotal}" Width="*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                    <DataGridTextColumn Header="Pik saat" Binding="{Binding Peak}" Width="0.7*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                    <DataGridTextColumn Header="Yayın zamanı" Binding="{Binding Published}" Width="1.2*" ElementStyle="{StaticResource DesktopGridCellText}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <controls:ReportPlotControl DataContext="{Binding DayPlot}" Margin="0,14,0,0" />
+                            <TextBlock Text="{Binding OpenData.Note}" Style="{DynamicResource DesktopCaption}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </controls:Card>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -107,10 +107,10 @@ public sealed partial class MockApiClient
             {
                 for (var i = 0; i < _sessions.Count; i++)
                     if (_sessions[i].Plate == plate && _sessions[i].Status == SessionStatus.Completed)
-                        _sessions[i] = _sessions[i] with { Plate = "***" };
+                        _sessions[i] = _sessions[i] with { Plate = NewAnonymousToken() };
                 for (var i = 0; i < _gateEvents.Count; i++)
                     if (_gateEvents[i].Plate == plate)
-                        _gateEvents[i] = _gateEvents[i] with { Plate = "***" };
+                        _gateEvents[i] = _gateEvents[i] with { Plate = NewAnonymousToken() };
             }
             _privacy[id] = updated;
             Audit("KVKK talebi güncellendi", $"Kayıt #{id}");

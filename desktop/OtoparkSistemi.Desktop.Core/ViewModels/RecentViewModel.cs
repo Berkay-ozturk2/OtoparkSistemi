@@ -32,9 +32,9 @@ public sealed partial class RecentViewModel(IApiClient api, bool useMock, Cancel
     {
         var plate = Compact(Plate);
         Rows = _operations.Where(item => (Date is null || item.OccurredAt.ToOffset(TurkeyOffset).Date == Date.Value.Date)
-            && Compact(item.Plate).Contains(plate, StringComparison.OrdinalIgnoreCase)
+            && Compact(PlateText.Display(item.Plate)).Contains(plate, StringComparison.OrdinalIgnoreCase)
             && (Source?.Value is null || item.Source == Source.Value))
-            .Select(item => new OperationRow(item.Plate, Format(item.EntryTime), Format(item.ExitTime), item.SpotCode ?? "—",
+            .Select(item => new OperationRow(PlateText.Display(item.Plate), Format(item.EntryTime), Format(item.ExitTime), item.SpotCode ?? "—",
                 item.Fee is decimal fee ? $"{fee:N2} TL" : "—", item.Source switch
                 {
                     OperationSource.Camera => "Kamera", OperationSource.Manual => "Manuel", _ => "—"
