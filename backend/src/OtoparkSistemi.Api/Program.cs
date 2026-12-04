@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -153,6 +154,10 @@ builder.Services.AddCors(options =>
 var plateLookupLimit = config.GetSection("RateLimiting:PlateLookup").Get<FixedWindowLimitOptions>() ?? new FixedWindowLimitOptions();
 var guidanceLimit = config.GetSection("RateLimiting:Guidance").Get<FixedWindowLimitOptions>()
                     ?? new FixedWindowLimitOptions { PermitLimit = 30, WindowSeconds = 60 };
+var loginLimit = config.GetSection("RateLimiting:Login").Get<FixedWindowLimitOptions>()
+                 ?? new FixedWindowLimitOptions { PermitLimit = 10, WindowSeconds = 60 };
+builder.Services.AddSingleton(config.GetSection("RateLimiting:LoginAccount").Get<LoginThrottleOptions>() ?? new LoginThrottleOptions());
+builder.Services.AddSingleton<LoginThrottle>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -171,6 +176,15 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = Math.Max(1, plateLookupLimit.PermitLimit),
                 Window = TimeSpan.FromSeconds(Math.Max(1, plateLookupLimit.WindowSeconds)),
+                QueueLimit = 0
+            }));
+    options.AddPolicy(RateLimitPolicies.Login, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, loginLimit.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, loginLimit.WindowSeconds)),
                 QueueLimit = 0
             }));
     options.AddPolicy(RateLimitPolicies.Guidance, httpContext =>
@@ -309,6 +323,20 @@ if (!paymentProvider.Equals("Mock", StringComparison.OrdinalIgnoreCase))
 app.Logger.LogInformation("Veritabanı sağlayıcısı: {Provider}", usePostgres ? "PostgreSQL" : "Sqlite");
 
 // ---------------- HTTP hattı ----------------
+// Ters vekil (Render vb.) arkasında istemci IP'si X-Forwarded-For'dan okunur; yoksa tüm istemciler vekilin
+// IP'sini paylaşır ve IP başına istek sınırları herkesi birlikte sınırlar. Yalnızca vekil arkasında açın
+// (ForwardedHeaders__Enabled=true): doğrudan erişilen sunucuda başlık sahte gönderilerek sınır aşılabilir.
+if (config.GetValue<bool>("ForwardedHeaders:Enabled"))
+{
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+        ForwardLimit = 1
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwarded);
+}
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
 app.UseSwagger();

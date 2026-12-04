@@ -106,7 +106,8 @@ public sealed class AuthRefreshTests : IDisposable
     private TokenService Tokens() => new(Options.Create(Jwt), _test.Clock);
 
     private AuthController Controller() =>
-        new(_test.Db, Tokens(), new AuditService(_test.Db, new HttpContextAccessor(), _test.Clock), _test.Clock);
+        new(_test.Db, Tokens(), new AuditService(_test.Db, new HttpContextAccessor(), _test.Clock), _test.Clock,
+            new LoginThrottle(new LoginThrottleOptions(), _test.Clock));
 
     public void Dispose() => _test.Dispose();
 }

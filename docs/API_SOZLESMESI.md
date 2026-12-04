@@ -28,6 +28,15 @@ JWT Bearer. Roller: `Driver` (Sürücü), `Operator` (Otopark Görevlisi), `Admi
 | POST | /api/auth/register | herkes | `{fullName, email, phone, password, kvkkAccepted:true, marketingConsent:bool}` → login yanıtı ile aynı (rol `Driver`) |
 | GET | /api/auth/me | giriş yapmış | → `user` |
 
+Parola güvenliği:
+
+- Parolalar veritabanında yalnızca bcrypt özeti olarak saklanır (`Users.PasswordHash`, iş faktörü 11, parolaya özel tuz).
+- Yeni parola en az **8 karakter** olmalıdır (kayıt ve yöneticinin hesap açması). Kısa parola → 400.
+- **IP başına sınır:** `login` ve `register` istemci IP'si başına dakikada 10 istek (`RateLimiting:Login`). Aşılınca 429 ve `Retry-After` başlığı.
+- **Hesap başına sınır:** aynı e-postaya 15 dakikada 5 başarısız denemeden sonra hesap pencere bitene kadar kilitlenir; doğru parola da 429 döner (`RateLimiting:LoginAccount`). Başarılı giriş sayacı sıfırlar. Kilit kayıtlı olmayan e-postalara da aynı şekilde uygulanır.
+- Kayıtlı olmayan e-postada da bcrypt çalıştırılır; yanıt süresinden e-postanın kayıtlı olup olmadığı anlaşılmaz.
+- Ters vekil (Render) arkasında gerçek istemci IP'si için `ForwardedHeaders__Enabled=true` ayarlanır.
+
 Hazır (seed) kullanıcılar:
 
 | E-posta | Parola | Rol |
