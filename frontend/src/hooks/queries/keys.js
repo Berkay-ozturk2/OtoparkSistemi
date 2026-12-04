@@ -51,6 +51,14 @@ export const queryKeys = {
     list: ({ status, lot } = {}) => ['subscriptions', 'list', { status, lot }],
     report: ({ year, lot } = {}) => ['subscriptions', 'report', { year, lot }],
   },
+  mobility: {
+    all: ['mobility'],
+    forecast: (lot, minutes) => ['mobility', 'forecast', lot, minutes],
+    forecastsAll: (minutes) => ['mobility', 'forecasts', minutes],
+    outlook: (lot) => ['mobility', 'outlook', lot],
+    model: () => ['mobility', 'model'],
+    impact: (days) => ['mobility', 'impact', days],
+  },
   driver: {
     all: ['driver'],
     vehicles: () => ['driver', 'vehicles'],

@@ -32,6 +32,9 @@ const IS_DESKTOP = APP_TARGET === 'desktop';
 const AnaSayfa = IS_DESKTOP ? null : lazy(() => import('./pages/public/AnaSayfa'));
 const NasilCalisir = IS_DESKTOP ? null : lazy(() => import('./pages/public/NasilCalisir'));
 
+// Akıllı Ulaşım (Konu 1; grafikler — tembel)
+const AkilliUlasim = lazy(() => import('./pages/public/AkilliUlasim'));
+
 // Operatör (tembel)
 const CanliIzleme = lazy(() => import('./pages/operator/CanliIzleme'));
 const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
@@ -109,6 +112,7 @@ export default function App() {
         <Route path="aracim-nerede" element={<AracimNerede />} />
         <Route path="ucret-ode" element={<UcretOde />} />
         <Route path="yol-tarifi" element={<YolTarifi />} />
+        <Route path="akilli-ulasim" element={page(AkilliUlasim)} />
         <Route path="giris" element={<Giris />} />
         <Route path="kayit" element={<KayitOl />} />
         <Route path="kvkk" element={<KvkkAydinlatma />} />

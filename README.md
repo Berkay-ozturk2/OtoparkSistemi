@@ -15,6 +15,8 @@ OtoparkSistemi/
 │   ├── models/           plate_detector_tr.pt / .onnx (Türk plakası tespit modeli, hazır)
 │   ├── config/           cameras.yaml, slots.json (cep poligonları)
 │   └── tools/            simulator.py, slot_editor.py, test_image.py
+├── forecast-service/ Doluluk tahmin servisi (Python, FastAPI, scikit-learn) — Konu 1, port 8100
+├── analytics/        Deney ve veri betikleri (DP deneyi, açık veri toplayıcı, tahmin modeli eğitimi)
 ├── training/         Model eğitimi (Roboflow TR veri setleri, YOLOv8 eğitim, ONNX, doğruluk ölçümü)
 ├── backend/          Ana API (ASP.NET Core 10, EF Core, SignalR, JWT) + xUnit testleri
 ├── frontend/         Web arayüzü (React 19 + Vite + Bootstrap 5.3)
@@ -42,13 +44,14 @@ Modüllerin ekip üyelerine dağılımı ve use-case eşlemesi: **[docs/AJANLAR.
 (İlk kurulum torch/ultralytics nedeniyle birkaç dakika sürebilir.)
 
 ### 3. Çalıştırma
-`scripts\2_baslat.bat` → üç pencere açılır ve tarayıcıda http://localhost:5173 açılır.
+`scripts\2_baslat.bat` → dört pencere açılır ve tarayıcıda http://localhost:5173 açılır.
 
 | Servis | Adres |
 |---|---|
 | Web arayüzü | http://localhost:5173 |
 | Backend + Swagger | http://localhost:5080/swagger |
 | Görüntü servisi + dokümantasyon | http://localhost:8000/docs |
+| Doluluk tahmin servisi (Konu 1) | http://localhost:8100/docs |
 
 ### 4. Giriş bilgileri
 | Rol | E-posta | Parola |
@@ -88,7 +91,7 @@ git checkout main
 
 ### Adım 3 — `scripts\1_kurulum.bat` dosyasına çift tıklayın
 Bu betik her şeyi kendisi yapar:
-- Python sanal ortamını (`vision-service\.venv`) kurar ve paketleri indirir (ilk seferde birkaç dakika sürer),
+- Python sanal ortamlarını (`vision-service\.venv`, `forecast-service\.venv`) kurar ve paketleri indirir (ilk seferde birkaç dakika sürer),
 - `vision-service\.env` dosyasını `.env.example`'dan **otomatik oluşturur** — içine bir şey yazmanız gerekmez,
 - backend paketlerini (`dotnet restore`) ve arayüz paketlerini (`npm install`) indirir.
 
@@ -117,12 +120,14 @@ amogusstrikesback2 (CC BY 4.0, atıf vitrinin sağ alt köşesinde). Dosyalar we
 (dokular en fazla 1024 px, arabanın hasar parçaları çıkarıldı): ~24 MB + 4 MB → ~6,6 MB + 3,3 MB.
 
 ### Adım 5 — Çalıştırın
-`scripts\2_baslat.bat` → üç pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
+`scripts\2_baslat.bat` → dört pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
 Giriş bilgileri yukarıdaki tabloda.
 
 Kendiliğinden oluşan dosyalar (bir şey yapmanız gerekmez):
 - `otopark.db` — backend ilk açılışta veritabanını ve örnek kullanıcıları oluşturur.
 - `yolov8n.pt` — görüntü servisi ilk açılışta bu modeli internetten indirir.
+- `forecast-service\.venv` ve `forecast-service\models\` — tahmin servisi ortamı yoksa ilk açılışta kurulur (1–2 dk),
+  model yoksa birkaç saniyede kendi başlangıç modelini eğitir. Servis kapalı kalsa da sistem çalışır.
 
 ### Her `git pull` sonrası
 Başkası yeni bir paket eklemiş olabilir. Pull'dan sonra hata alırsanız `scripts\1_kurulum.bat`'ı
@@ -136,7 +141,7 @@ yeniden çalıştırın (zaten kurulu olanları atlar) ya da yalnızca arayüz i
 | `Python bulunamadı` | Python 3.10–3.12 kurun; Windows Store'daki sahte "python" kısayolu çalışmaz |
 | `.NET SDK bulunamadı` | .NET 10 SDK kurun (yalnızca .NET 8 varsa `backend/README.md`'ye bakın) |
 | 3D tanıtım sayfası boş / "polycars modelleri bulunamadı" | Adım 4'ü yapın |
-| Port kullanımda (5080, 8000, 5173) | Önceki pencereleri kapatın ve `2_baslat.bat`'ı yeniden çalıştırın |
+| Port kullanımda (5080, 8000, 8100, 5173) | Önceki pencereleri kapatın ve `2_baslat.bat`'ı yeniden çalıştırın |
 
 **Commitlemeyin:** `.env`, `otopark.db`, `node_modules`, `.venv`, `frontend/public/models/polycars/`, `frontend/public/models/hero/`.
 Bunlar `.gitignore`'da; GitHub Desktop'ta görünürlerse işaretlerini kaldırın.
@@ -165,8 +170,19 @@ Eğitilen `char_reader.pt` dosyası `vision-service/models/` içine konursa Easy
 
 ```
 cd vision-service && .venv\Scripts\activate && pytest
+cd forecast-service && .venv\Scripts\activate && pytest
 cd backend && dotnet test
+cd frontend && npx vitest run
 ```
+
+## Akıllı ulaşım (Konu 1)
+
+Her otoparkın doluluğu 15 dakikada bir kaydedilir; ayrı bir tahmin servisi (gradient boosting) 15/30/60 dakika sonrasını
+tahmin eder. **Yol Tarifi**, eski "en yakın boş otopark" yerine otoparkları mesafe, **varış anındaki** tahmini boş yer ve
+ücrete göre sıralar ("Akıllı öneri"). **Akıllı Ulaşım** sayfası (`/akilli-ulasim`) doluluk tahmini grafiği, tipik gün profili,
+model doğruluğu (iki basit yöntemle karşılaştırmalı) ve yönlendirmelerin **tahmini** CO₂ / yakıt etkisini varsayımları ve
+kaynaklarıyla gösterir. Demo otoparklarının geçmişi **örnek veri** olarak işaretlidir; CO₂ değerleri ölçüm değil tahmindir.
+Açık veri: `GET /api/open/occupancy`. Ayrıntı: [docs/AKILLI_ULASIM.md](docs/AKILLI_ULASIM.md).
 
 ## KVKK
 
@@ -190,6 +206,9 @@ python analytics\dp_deney.py --sentetik
 ```
 
 ## Lisans notları
+
+Doluluk verisi: İBB İSPARK açık verisi (İBB Açık Veri Lisansı), İzmir açık veri portalı, UCI "Parking Birmingham" (CC BY 4.0);
+toplanan veri repoya eklenmez.
 
 Ultralytics YOLOv8 **AGPL-3.0**; plaka tespit modeli (Semihocakli/turkish-plate-recognition) **Apache-2.0**;
 referans ANPR yaklaşımı computervisioneng/automatic-number-plate-recognition-python-yolov8 (AGPL-3.0).

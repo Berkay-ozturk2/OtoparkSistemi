@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+# Eğitilen modeller makineye/veriye özgüdür ve yeniden üretilir (analytics/egit_tahmin.py)
+models/*
+!models/.gitkeep

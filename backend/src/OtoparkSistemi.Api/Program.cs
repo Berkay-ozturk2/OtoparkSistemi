@@ -151,6 +151,8 @@ builder.Services.AddCors(options =>
 
 // ---------------- İstek sınırı ----------------
 var plateLookupLimit = config.GetSection("RateLimiting:PlateLookup").Get<FixedWindowLimitOptions>() ?? new FixedWindowLimitOptions();
+var guidanceLimit = config.GetSection("RateLimiting:Guidance").Get<FixedWindowLimitOptions>()
+                    ?? new FixedWindowLimitOptions { PermitLimit = 30, WindowSeconds = 60 };
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -169,6 +171,15 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = Math.Max(1, plateLookupLimit.PermitLimit),
                 Window = TimeSpan.FromSeconds(Math.Max(1, plateLookupLimit.WindowSeconds)),
+                QueueLimit = 0
+            }));
+    options.AddPolicy(RateLimitPolicies.Guidance, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, guidanceLimit.PermitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, guidanceLimit.WindowSeconds)),
                 QueueLimit = 0
             }));
 });
@@ -232,6 +243,21 @@ builder.Services.AddSingleton(sp => PlateAnonymizer.FromOptions(
     sp.GetRequiredService<ILogger<PlateAnonymizer>>()));
 builder.Services.AddSingleton<IDiscreteNoise>(_ => new DiscreteLaplaceSampler());
 builder.Services.AddScoped<DpReleaseService>();
+
+// ---------------- Akıllı ulaşım (Konu 1: doluluk tahmini, yönlendirme, tahmini etki) ----------------
+// Tahmin servisi (forecast-service, FastAPI :8100) ayrı çalışır; kapalıysa anlık boş sayısı döner.
+builder.Services.Configure<ForecastOptions>(config.GetSection(ForecastOptions.SectionName));
+builder.Services.Configure<MobilityOptions>(config.GetSection(MobilityOptions.SectionName));
+builder.Services.AddSingleton<ForecastCircuit>();
+builder.Services.AddHttpClient<ForecastService>((sp, client) =>
+{
+    var o = sp.GetRequiredService<IOptions<ForecastOptions>>().Value;
+    client.BaseAddress = new Uri(o.BaseUrl.TrimEnd('/') + "/");
+    // İstek bazlı zaman aşımı ForecastService içinde (TimeoutSeconds); bu üst sınırdır
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(o.TimeoutSeconds + 5, 2, 60));
+});
+builder.Services.AddScoped<MobilityImpactService>();
+builder.Services.AddHostedService<OccupancyRecorderWorker>();
 
 // ---------------- Uygulama servisleri ----------------
 builder.Services.AddSingleton(TimeProvider.System);

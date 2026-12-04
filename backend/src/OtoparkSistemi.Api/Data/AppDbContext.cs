@@ -24,6 +24,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Violation> Violations => Set<Violation>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<DpRelease> DpReleases => Set<DpRelease>();
+    public DbSet<OccupancyObservation> OccupancyObservations => Set<OccupancyObservation>();
+    public DbSet<GuidanceEvent> GuidanceEvents => Set<GuidanceEvent>();
 
     // SQLite DateTime'ı Kind=Unspecified döndürür, Npgsql (timestamptz) ise Kind=Utc ister.
     // Bu dönüştürücüler yazarken UTC'ye çevirir, okurken Kind=Utc işaretler.
@@ -252,6 +254,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // Bir otopark-gün için tek yayın (yeniden üretim engeli)
             e.HasIndex(x => new { x.LotId, x.LocalDate }).IsUnique();
             e.HasIndex(x => x.LocalDate);
+        });
+
+        // Not: Akıllı ulaşım tabloları da eski veritabanlarına SchemaGuard.CreateMissingTablesAsync ile eklenir.
+        modelBuilder.Entity<OccupancyObservation>(e =>
+        {
+            e.Property(x => x.Source).HasMaxLength(20);
+            e.HasIndex(x => new { x.LotId, x.ObservedAt });
+            e.HasIndex(x => x.ObservedAt);
+        });
+
+        modelBuilder.Entity<GuidanceEvent>(e =>
+        {
+            e.Property(x => x.ChosenLotCode).HasMaxLength(20).IsRequired();
+            e.Property(x => x.NearestLotCode).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Method).HasMaxLength(20);
+            e.HasIndex(x => x.CreatedAt);
         });
 
         // Tüm DateTime alanlarına UTC dönüştürücüsü uygula

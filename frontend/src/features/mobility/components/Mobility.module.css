@@ -1,0 +1,131 @@
+/* Konu 1 — Akıllı Ulaşım bileşenleri. Yalnızca theme/tokens.css değişkenleri; animasyon yok. */
+
+.chart {
+  position: relative;
+  height: 280px;
+}
+
+.chartSm {
+  position: relative;
+  height: 220px;
+}
+
+.chartTall {
+  position: relative;
+  height: 320px;
+}
+
+/* Nasıl çalışır şeridi */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--ap-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  padding: var(--ap-space-3);
+  border: 1px solid var(--ap-border-subtle);
+  border-radius: var(--ap-radius-md);
+  background: var(--ap-surface-1);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  top: var(--ap-space-2);
+  right: var(--ap-space-3);
+  color: var(--ap-text-subtle);
+  font-size: var(--ap-text-xs);
+  font-weight: var(--ap-weight-semibold);
+}
+
+.stepIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: var(--ap-space-2);
+  border-radius: var(--ap-radius-pill);
+  background: var(--ap-brand-soft);
+  color: var(--ap-brand);
+}
+
+.stepTitle {
+  color: var(--ap-text);
+  font-weight: var(--ap-weight-semibold);
+}
+
+.stepText {
+  color: var(--ap-text-secondary);
+  font-size: var(--ap-text-sm);
+  line-height: var(--ap-leading-normal);
+}
+
+/* Ufuk kutuları (15 / 30 / 60 dk) */
+.horizons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ap-space-2);
+}
+
+.horizon {
+  padding: var(--ap-space-2) var(--ap-space-3);
+  border: 1px solid var(--ap-border-subtle);
+  border-radius: var(--ap-radius-sm);
+  background: var(--ap-surface-1);
+  text-align: center;
+}
+
+.horizonValue {
+  color: var(--ap-text);
+  font-size: var(--ap-text-xl);
+  font-weight: var(--ap-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.horizonLabel {
+  color: var(--ap-text-secondary);
+  font-size: var(--ap-text-xs);
+}
+
+/* Varsayım kaydırıcıları */
+.sliderValue {
+  min-width: 4.5rem;
+  color: var(--ap-text);
+  font-weight: var(--ap-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.formula {
+  padding: var(--ap-space-2) var(--ap-space-3);
+  border-radius: var(--ap-radius-sm);
+  background: var(--ap-surface-2);
+  color: var(--ap-text-secondary);
+  font-family: var(--ap-font-mono);
+  font-size: var(--ap-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.sources {
+  padding-left: var(--ap-space-5);
+  color: var(--ap-text-secondary);
+  font-size: var(--ap-text-xs);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  font-family: var(--ap-font-mono);
+  font-size: var(--ap-text-xs);
+  overflow-wrap: anywhere;
+}

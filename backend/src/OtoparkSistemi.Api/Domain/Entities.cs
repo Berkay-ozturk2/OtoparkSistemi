@@ -402,3 +402,58 @@ public class DpRelease
     public string ReleaseBatch { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>
+/// Otoparkın belirli bir andaki doluluk gözlemi (15 dakikada bir kaydedilir). Tahmin modelinin geçmiş verisi
+/// ve "tipik gün" grafikleri buradan gelir. Yalnızca otopark düzeyinde sayı içerir; kişisel veri yoktur.
+/// </summary>
+public class OccupancyObservation
+{
+    public long Id { get; set; }
+    public int LotId { get; set; }
+
+    /// <summary>Gözlem zamanı (UTC).</summary>
+    public DateTime ObservedAt { get; set; }
+
+    /// <summary>Kullanımdaki toplam cep (normal + engelli).</summary>
+    public int Capacity { get; set; }
+    public int Occupied { get; set; }
+
+    /// <summary>Normal araçlar için boş yer.</summary>
+    public int Free { get; set; }
+    public int Reserved { get; set; }
+
+    /// <summary>true: demo verisinden türetilmiş örnek gözlem (arayüzde "örnek veri" yazılır).</summary>
+    public bool IsSample { get; set; }
+
+    /// <summary>"sistem" (canlı kayıt) | "ornek" (demo verisi).</summary>
+    public string Source { get; set; } = "sistem";
+}
+
+/// <summary>
+/// Yol tarifi ekranındaki akıllı yönlendirme kaydı (tahmini CO2 kazanımı hesabı için).
+/// Kişisel veri tutulmaz: kullanıcı, konum veya plaka YOK; yalnızca otopark kodları, yuvarlanmış mesafe farkı
+/// ve 15 dakikaya yuvarlanmış zaman.
+/// </summary>
+public class GuidanceEvent
+{
+    public long Id { get; set; }
+
+    /// <summary>15 dakikaya aşağı yuvarlanmış zaman (UTC).</summary>
+    public DateTime CreatedAt { get; set; }
+    public string ChosenLotCode { get; set; } = string.Empty;
+    public string NearestLotCode { get; set; } = string.Empty;
+    public int? NearestPredictedFree { get; set; }
+    public int? ChosenPredictedFree { get; set; }
+
+    /// <summary>Seçilen otoparkın en yakın otoparka göre ek mesafesi (m, 100 m'ye yuvarlanmış, ≥ 0).</summary>
+    public int DetourMeters { get; set; }
+    public int EtaMinutes { get; set; }
+
+    /// <summary>Tahmin yöntemi: model | gecen-hafta | son-deger | anlik.</summary>
+    public string Method { get; set; } = string.Empty;
+
+    /// <summary>true: en yakın otopark varışta dolu tahmin edildi ve sürücü boş yer beklenen başka otoparka yönlendi.</summary>
+    public bool Redirected { get; set; }
+    public bool IsSample { get; set; }
+}

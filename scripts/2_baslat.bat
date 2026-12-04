@@ -4,6 +4,7 @@ REM ===================================================================
 REM  SharkPark - Tum servisleri ayri pencerelerde baslatir
 REM    Backend  : http://localhost:5080  (Swagger: /swagger)
 REM    Goruntu  : http://localhost:8000  (Dokuman: /docs)
+REM    Tahmin   : http://localhost:8100  (Dokuman: /docs) - Konu 1, istege bagli
 REM    Arayuz   : http://localhost:5173
 REM  Sira: once backend acilir ve hazir olmasi beklenir; goruntu servisi
 REM  ve arayuz ondan sonra baslar. Boylece arayuzun proxy'si acilista
@@ -45,6 +46,9 @@ echo Backend hazir.
 
 :digerleri
 start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+REM Doluluk tahmin servisi: ortami yoksa kendisi kurar; kapali kalirsa backend anlik degerle calisir
+call :port_acik 8100
+if errorlevel 1 start "SharkPark - Tahmin (8100)" cmd /k ""%ROOT%\scripts\tahmin_servisi.bat""
 start "SharkPark - Arayuz (5173)" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
 
 REM --- Arayuz hazir olunca tarayiciyi ac (en fazla ~30 sn) ---
