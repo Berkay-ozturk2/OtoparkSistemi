@@ -123,6 +123,10 @@ amogusstrikesback2 (CC BY 4.0, atıf vitrinin sağ alt köşesinde). Dosyalar we
 `scripts\2_baslat.bat` → dört pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
 Giriş bilgileri yukarıdaki tabloda.
 
+Aynı programları ekibin ortak bulut veritabanıyla (Render + Neon) çalıştırmak için `scripts\9_bulut_test_baslat.bat`
+kullanın. Tek fark veritabanıdır; betik bulut API'nin yereldeki kodla aynı sürümde olup olmadığını da denetler.
+Ayrıntılar: [docs/BULUT.md](docs/BULUT.md).
+
 Kendiliğinden oluşan dosyalar (bir şey yapmanız gerekmez):
 - `otopark.db` — backend ilk açılışta veritabanını ve örnek kullanıcıları oluşturur.
 - `yolov8n.pt` — görüntü servisi ilk açılışta bu modeli internetten indirir.
