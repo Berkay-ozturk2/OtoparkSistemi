@@ -40,6 +40,7 @@ ajanını diğerlerini beklemeden geliştirebilir.
 | 10 | **Web arayüzü** | `frontend/` | Sürücü, operatör, yönetici panelleri; canlı kroki | Osmancan Küçdemir | Berkay Öztürk |
 | 11 | **Test & dokümantasyon** | `backend/tests`, `vision-service/tests`, `docs/` | xUnit, pytest, kabul testleri, UML | Ramazan Ay | Çağatay Oğuz |
 | 12 | **DevOps** | `docker-compose.yml`, `scripts/` | Tek komutla çalıştırma, CI | İsmail Onur Koru | Çağatay Oğuz |
+| 13 | **Doluluk tahmini & akıllı ulaşım** (Konu 1) | `forecast-service/`, `analytics/veri_topla.py`, `analytics/egit_tahmin.py`, `backend/.../Services/Mobility/`, `frontend/src/features/mobility/` | 15 dk doluluk gözlemi, 15/30/60 dk tahmin (gradient boosting, iki temel yöntemle karşılaştırma), yol tarifinde varıştaki boş yere göre öneri, tahmini CO₂ etkisi ([AKILLI_ULASIM.md](AKILLI_ULASIM.md)) | Atanacak | Atanacak |
 
 ## Use-case → ajan eşlemesi
 
@@ -58,6 +59,7 @@ ajanını diğerlerini beklemeden geliştirebilir.
 | UC-11 Gelir Raporunu Al | 8 | Yönetici › Gelir Raporu |
 | UC-12 Fiyat Tarifesini Belirle | 7 | Yönetici › Tarifeler |
 | UC-13 Kullanıcı Yetkilerini Yönet | 6 | Yönetici › Kullanıcılar |
+| Ek (Konu 1) Varışta boş yer olan otoparka yönlendir | 13 → 6 | Yol Tarifi (Akıllı öneri), Akıllı Ulaşım |
 
 ## Çalışma kuralları
 

@@ -353,7 +353,8 @@ Varsayılan konumlar (seed, yaklaşık; yönetici panelinden düzeltilebilir):
   - Varsayılan sunucu herkese açık demo sunucusu `https://router.project-osrm.org`. `VITE_OSRM_URL` ile değiştirilebilir.
   - Adımlar arayüzde Türkçeye çevrilir.
   - Servise ulaşılamazsa kuş uçuşu mesafe ve Google Haritalar bağlantısı (`https://www.google.com/maps/dir/?api=1&origin=..&destination=..&travelmode=driving`) gösterilir.
-- Backend'e yeni uç nokta eklenmez. Konum verisi yalnızca tarayıcıda kullanılır, sunucuya gönderilmez ve saklanmaz (KVKK).
+- Konum verisi yalnızca tarayıcıda kullanılır, sunucuya gönderilmez ve saklanmaz (KVKK).
+- Akıllı öneri (Konu 1, §16): otoparklar mesafe, **varıştaki tahmini** boş yer ve ücrete göre sıralanır (`GET /api/parking/lots/{code}/forecast?minutes=<varış dk>`). Rota hesaplanınca anonim bir yönlendirme kaydı gönderilir (`POST /api/mobility/guidance`; yalnızca otopark kodları, tahminler ve 100 m'ye yuvarlanmış iki mesafe).
 
 ## 13. Doluluk kamerası krokileri (v3)
 
@@ -442,3 +443,119 @@ Ayrıntı ve gerekçeler: [MAHREMIYET.md](MAHREMIYET.md).
 | `DifferentialPrivacy:BackfillDays` | İlk çalıştırmada geriye dönük yayın günü | `30` |
 | `DifferentialPrivacy:PublishDelayMinutes` | Gün bitiminden sonra bekleme | `15` |
 
+## 16. Akıllı ulaşım: doluluk tahmini, yönlendirme ve tahmini etki (Konu 1)
+
+Ayrıntı, yöntem ve kaynaklar: [AKILLI_ULASIM.md](AKILLI_ULASIM.md). Bu bölümdeki uç noktaların hepsi **herkese açıktır** (giriş gerekmez)
+ve hiçbiri plaka, kullanıcı ya da konum döndürmez veya saklamaz.
+
+### 16.1 Doluluk tahmini
+
+| Yöntem | Yol | Yanıt |
+|---|---|---|
+| GET | /api/parking/lots/{code}/forecast?minutes=30 | `ForecastDto` — `minutes` 0..180 (dışı kırpılır). Bilinmeyen otopark → 404 |
+| GET | /api/parking/forecast?minutes=30 | `ForecastDto[]` — tüm etkin otoparklar, aynı ufuk |
+| GET | /api/mobility/lots/{code}/outlook | `LotOutlookDto` — son 24 saat + 15/30/45/60 dk tahmin + son 28 günün tipik gün profili |
+
+```json
+{ "lotCode": "GAZI", "lotName": "Gazi Üniversitesi Teknoloji Fakültesi", "minutes": 30,
+  "targetTime": "2026-12-03T09:30:00Z", "capacity": 28, "currentOccupied": 20, "currentFree": 6,
+  "predictedFree": 3, "predictedFreeLow": 1, "predictedFreeHigh": 5, "predictedOccupancyRate": 0.82,
+  "method": "model", "serviceAvailable": true, "isSampleData": true, "isSyntheticModel": true,
+  "extrapolated": false, "modelVersion": "hgb-1", "dataSource": "sentetik (otomatik başlangıç modeli)",
+  "estimatedFee1h": 40.0, "note": "..." }
+```
+- `method`: `model` (gradient boosting) · `gecen-hafta` / `son-deger` (servis açık ama model yok: temel yöntem) ·
+  `anlik` (tahmin servisi kapalı ya da devre kesici açık → `predictedFree = currentFree`, `serviceAvailable = false`).
+  **Servis kapalıyken de 200 döner**; arayüz ve yol tarifi anlık değerle çalışmayı sürdürür.
+- `predictedFree`, normal araçlar için boş yerdir: tahmini doluluktaki değişim anlık boş sayısından düşülür,
+  `[0, normal cep sayısı]` aralığına sınırlanır (engelli ve rezerve cepler anlık hâliyle korunur).
+- `predictedFreeLow/High`: %80 tahmin aralığı (kalibrasyon hatalarının 0,8 yüzdeliği). `extrapolated`: 60 dk'nın ötesi.
+- `isSampleData`: geçmiş, demo verisinden üretilmiş örnek gözlemlere dayanır (**örnek veri**; GAZI/MERKEZ/AVM/HASTANE'nin gerçek geçmişi yoktur).
+- `isSyntheticModel`: model sentetik veriyle eğitilmiştir (gerçek doğruluk değildir).
+
+`LotOutlookDto`: `{ lotCode, lotName, capacity, generatedAt, history: [{time, occupancyRate, occupied, free}],
+forecast: [{minutes, time, occupancyRate, lowerRate, upperRate, predictedFree}], typicalProfile: [{hour, weekday, weekend}],
+method, serviceAvailable, isSampleData, isSyntheticModel, dataSource }` — `typicalProfile` oranları Türkiye saatine göre, veri yoksa `null`.
+
+### 16.2 Model bilgisi, yönlendirme ve etki
+
+| Yöntem | Yol | Yanıt |
+|---|---|---|
+| GET | /api/mobility/model | Tahmin servisinin `/model` yanıtı (aşağıda) ya da servis kapalıysa `{available:false, state:"servis-kapali", message}` |
+| POST | /api/mobility/guidance | `GuidanceRequest` → `{recorded, redirected}`. Hız sınırı `RateLimiting:Guidance` (vars. 30/dk/IP) → 429 |
+| GET | /api/mobility/impact?days=30 | `ImpactSummaryDto` — `days` 1..365 |
+
+`GuidanceRequest` (yol tarifi ekranı gönderir):
+```json
+{ "chosenLotCode": "MERKEZ", "nearestLotCode": "GAZI", "nearestPredictedFree": 0, "chosenPredictedFree": 12,
+  "chosenDistanceMeters": 2400, "nearestDistanceMeters": 900, "etaMinutes": 15, "method": "model" }
+```
+- Bilinmeyen otopark kodu ya da boş `chosenLotCode` → 400. Saklanan: 15 dakikaya yuvarlanmış zaman, iki otopark kodu, iki tahmin,
+  100 m'ye yuvarlanmış **ek yol** (`chosen − nearest`, en çok 50 km), varış süresi, yöntem. Mesafelerin kendisi ve konum saklanmaz.
+- `redirected = true`: seçilen ≠ en yakın **ve** en yakının varıştaki tahmini ≤ `FullThresholdFree` (vars. 0) **ve** seçilenin > eşik.
+
+`ImpactSummaryDto`:
+```json
+{ "days": 30, "from": "...", "to": "...", "guidedTrips": 120, "redirectedTrips": 41, "detourKm": 9.8,
+  "avoidedSearchKm": 30.75, "netKm": 20.95, "co2Kg": 2.242, "fuelLiters": 0.971, "searchMinutesAvoided": 123,
+  "hasSampleData": true, "hasRealData": false,
+  "assumptions": { "avoidedSearchMinutes": 3, "cruisingSpeedKmh": 15, "avoidedSearchKmPerTrip": 0.75,
+                   "emissionGramsPerKm": 107, "co2KgPerLiter": 2.31, "fullThresholdFree": 0, "sources": ["..."] },
+  "daily": [ { "date": "2026-12-03", "guidedTrips": 5, "redirectedTrips": 2, "netKm": 1.3, "co2Kg": 0.139 } ],
+  "byLot": [ { "lotCode": "MERKEZ", "lotName": "...", "redirectedTo": 12, "redirectedFrom": 3 } ],
+  "note": "Tahmini değerdir, ölçülmüş emisyon azalması değildir. ..." }
+```
+- Hesap: `önlenen km = yönlendirme × dk/60 × km/sa`, `net km = önlenen − ek yol`, `CO2 kg = net km × g/km / 1000`,
+  `yakıt L = CO2 / kg/L`. Net değer negatif olabilir ve gizlenmez. `daily` her gün için (boş günler 0) döner.
+- Değerler **tahminidir**; arayüz "tahmini" etiketini ve varsayımları göstermek zorundadır. `hasSampleData` ise "örnek veri" uyarısı gösterilir.
+
+### 16.3 Açık veri
+
+| Yöntem | Yol | Yanıt |
+|---|---|---|
+| GET | /api/open/occupancy | `{generatedAt, note, lots: [{lotCode, name, capacity, occupied, free, occupancyRate, latitude, longitude}]}` — anlık **toplu** sayılar |
+
+Geçmiş istatistikler yalnızca diferansiyel mahremiyetle (§15.2, `/api/open/entries/hourly`) yayımlanır.
+
+### 16.4 Tahmin servisi (forecast-service, http://localhost:8100)
+
+Backend ile makineler arası, durumsuz (geçmişi backend gönderir). Kimlik doğrulama yok; yalnızca yerel ağda açılmalıdır.
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | /health | `{status, modelLoaded, modelState, dataSource, modelVersion}` — `modelState`: `hazir`, `egitiliyor`, `yok`, `hata` |
+| GET | /model | `{available, state, version, trainedAt, dataSource, isSynthetic, lots, rows, trainUntil, testFrom, testTo, horizons, features, intervals, intervalQuantile, split, sklearnVersion, metrics: {"15"|"30"|"60": {trainRows, testRows, maeModel, maeLastValue, maeLastWeek, maeModelVehicles, maeLastValueVehicles, maeLastWeekVehicles, intervalCoverage, beatsBothBaselines}}}` |
+| POST | /forecast | İstek ve yanıt aşağıda. Geçersiz gövde ya da kullanılabilir gözlem yok → 422 |
+
+```json
+// istek
+{ "lotCode": "GAZI", "capacity": 28, "now": "2026-12-03T09:00:00Z", "utcOffsetMinutes": 180,
+  "minutes": [15, 30, 60], "history": [ { "time": "2026-11-25T09:00:00Z", "occupied": 17 } ] }
+// yanıt
+{ "lotCode": "GAZI", "method": "model", "modelVersion": "hgb-1", "dataSource": "...", "isSyntheticModel": true,
+  "generatedAt": "...", "predictions": [ { "minutes": 30, "time": "...", "occupancyRate": 0.82, "occupied": 23,
+  "lowerRate": 0.74, "upperRate": 0.9, "extrapolated": false } ] }
+```
+- `minutes`: 1..24 öğe, her biri 0..1440. `history`: 1..5000 gözlem (UTC). Model 15 dk ızgarasında çalışır; ara dakikalar
+  doğrusal ara değerlenir, 60 dk ötesi `extrapolated: true`.
+- Model dosyası yoksa servis açılışta sentetik veriyle birkaç saniyede başlangıç modeli eğitir (`FORECAST_AUTO_TRAIN`); bu sırada temel yöntem kullanılır.
+
+### 16.5 Doluluk gözlemleri ve yapılandırma
+
+- `OccupancyObservations` tablosu (yeni; eski veritabanına `SchemaGuard` veri silmeden ekler): otopark başına 15 dakikada bir
+  `{lotId, observedAt (UTC), capacity, occupied, free, reserved, isSample, source}`. `source`: `sistem` (canlı) · `ornek` (demo verisinden üretilen).
+  Arka plan işi `OccupancyRecorderWorker`; `ObservationRetentionDays` sonra silinir.
+- `GuidanceEvents` tablosu (yeni): §16.2'deki anonim yönlendirme kayıtları. Demo verisi `isSample = true` kayıtlar üretir.
+
+| Anahtar | Açıklama | Varsayılan |
+|---|---|---|
+| `Forecast:Enabled` | Tahmin servisi kullanılsın mı | `true` |
+| `Forecast:BaseUrl` | Tahmin servisi adresi | `http://localhost:8100` |
+| `Forecast:TimeoutSeconds` | İstek zaman aşımı | `3` |
+| `Forecast:RetryAfterSeconds` | Hata sonrası devre kesici süresi (bu sürede `anlik`) | `30` |
+| `Forecast:HistoryDays` | Servise gönderilen geçmiş (gün; "geçen hafta" için ≥ 8) | `8` |
+| `Forecast:UtcOffsetMinutes` | Yerel saat farkı | `180` |
+| `Mobility:ObservationIntervalMinutes` | Gözlem aralığı | `15` |
+| `Mobility:ObservationRetentionDays` | Gözlem saklama süresi | `180` |
+| `Mobility:Impact:*` | `AvoidedSearchMinutes` 3 · `CruisingSpeedKmh` 15 · `EmissionGramsPerKm` 107 · `Co2KgPerLiter` 2.31 · `FullThresholdFree` 0 | |
+| `RateLimiting:Guidance` | `PermitLimit` / `WindowSeconds` | `30` / `60` |

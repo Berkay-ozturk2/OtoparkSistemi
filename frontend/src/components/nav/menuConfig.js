@@ -6,6 +6,7 @@ export const PUBLIC_LINKS = [
   { to: '/yol-tarifi', label: 'Yol Tarifi', icon: 'bi-signpost-split' },
   { to: '/ucret-ode', label: 'Ücret Öde', icon: 'bi-credit-card' },
   { to: '/nasil-calisir', label: 'Nasıl Çalışır?', icon: 'bi-play-circle' },
+  { to: '/akilli-ulasim', label: 'Akıllı Ulaşım', short: 'Ulaşım', icon: 'bi-stoplights' },
 ];
 
 export const DRIVER_LINKS = [
@@ -62,7 +63,8 @@ export const DRIVER_BOTTOM_LINKS = [
 // Herkese açık sayfaların parçaları
 const HOME_LINK = PUBLIC_LINKS[0];
 const HOW_LINK = PUBLIC_LINKS[4];
-const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: PUBLIC_LINKS.slice(1, 4) };
+const MOBILITY_LINK = PUBLIC_LINKS[5];
+const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: [...PUBLIC_LINKS.slice(1, 4), MOBILITY_LINK] };
 const PUBLIC_GROUP = { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS };
 const [OP_LIVE, OP_QUEUE, OP_ACTIVE, OP_VIOLATIONS, OP_MANUAL, OP_CAMERA, OP_AGENTS] = OPERATOR_LINKS;
 

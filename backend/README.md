@@ -72,7 +72,9 @@ POST /api/admin/demo-data
 ```
 
 Son 30 güne ait (08-10 ve 17-19 pikli) tamamlanmış oturumlar, kart/nakit ödemeler, birkaç açık ve terk edilmiş oturum üretir.
-Her çağrı yeni veri ekler.
+Her çağrı yeni veri ekler. Konu 1 için oturumlardan 15 dakikalık **örnek** doluluk gözlemleri (`OccupancyObservations`,
+`IsSample = true`) ve örnek yönlendirme kayıtları (`GuidanceEvents`) da üretilir; önceki örnekler silinip yeniden üretilir,
+canlı sistemin kaydettiği gözlemlere dokunulmaz.
 
 ## Çoklu otopark ve engelli park yerleri (sözleşme bölüm 11)
 
@@ -155,6 +157,9 @@ katkı sınırı (günlük sıra, anonimleştirme sonrası korunması), yayını
 Çoklu otopark / engelli yerleri: seed (4 otopark, cep ve engelli sayıları, tuvale sığma, aynı katta çakışmama),
 izinsiz aracın yalnızca engelli yer boşken reddi, izinli araca engelli cep önerisi, izinsiz engelli rezervasyonu → 403,
 ihlalin açılması/kapanması, izinli araç içerideyken ihlal açılmaması, izin başvurusu/onayı/iptali.
+Akıllı ulaşım (`MobilityTests.cs`): oturumlardan örnek gözlem üretimi, 15 dk gözlem kaydı, tahmini doluluktan boş yer,
+tahmin servisi kapalıyken anlık değere düşme ve devre kesici, servis yanıtının işlenmesi (sahte HTTP), görünüm (outlook),
+yönlendirme kuralı ve doğrulama, CO₂ hesabı ve özet, demo verisinin örnek gözlem/yönlendirme üretmesi.
 
 ## Yapılandırma (`appsettings.json`)
 
@@ -170,6 +175,9 @@ ihlalin açılması/kapanması, izinli araç içerideyken ihlal açılmaması, i
 | `Privacy:PlateHmacKey` | Plaka HMAC anahtarı (≥ 32 bayt). **Depoya yazmayın**: `Privacy__PlateHmacKey` ortam değişkeni veya `dotnet user-secrets`. Boşsa açılışta geçici anahtar | — |
 | `Privacy:Mode` | `Hmac` (takma ad) veya `Delete` (plaka tamamen silinir) | `Hmac` |
 | `DifferentialPrivacy:*` | `Enabled`, `Epsilon` (1.0), `ContributionBound` (2), `BackfillDays` (30), `PublishDelayMinutes` (15) — bkz. `docs/MAHREMIYET.md` | |
+| `Forecast:*` | Tahmin servisi: `Enabled` (true), `BaseUrl` (`http://localhost:8100`), `TimeoutSeconds` (3), `RetryAfterSeconds` (30), `HistoryDays` (8) — bkz. `docs/AKILLI_ULASIM.md` | |
+| `Mobility:*` | Gözlem aralığı (15 dk), saklama (180 gün), `Impact` CO₂ varsayımları (3 dk, 15 km/sa, 107 g/km, 2,31 kg/L) | |
+| `RateLimiting:Guidance` | Yönlendirme kaydı hız sınırı | 30 / 60 sn |
 
 İş ayarları (güven eşiği, ücretsiz süre, günlük tavan, grace süresi, rezervasyon saatlik ücreti, veri saklama süresi)
 veritabanındadır ve `GET/PUT /api/admin/settings` ile yönetilir.
@@ -185,11 +193,12 @@ src/OtoparkSistemi.Api/
                        ReservationService, PaymentService + IPaymentProvider/MockPaymentProvider, ReportService,
                        AuditService, TokenService, AgentStatusStore, RealtimeNotifier, DemoDataService,
                        PermitService (+ PermitRules), LotHelpers (varsayılan otopark, kat/süs JSON),
-                       Privacy/ (PlateAnonymizer, PrivacyMaintenance, DpContribution, DiscreteLaplaceSampler, DpReleaseService)
-  BackgroundServices/  DataRetentionWorker (KVKK, saatlik), ReservationExpiryWorker (dakikalık)
+                       Privacy/ (PlateAnonymizer, PrivacyMaintenance, DpContribution, DiscreteLaplaceSampler, DpReleaseService),
+                       Mobility/ (ForecastService + ForecastCircuit, OccupancyRecorder, MobilityImpactService, MobilityOptions)
+  BackgroundServices/  DataRetentionWorker (KVKK, saatlik), ReservationExpiryWorker (dakikalık), OccupancyRecorderWorker (15 dk)
   Hubs/                ParkingHub (operators grubu)
   Controllers/         Auth, Parking, Vision, Vehicles, Reservations, Sessions, Payments, Privacy, Permits, Operator, Admin, Reports,
-                       OpenData (/api/open), AdminPrivacy (/api/admin/privacy)
+                       OpenData (/api/open), AdminPrivacy (/api/admin/privacy), Mobility (/api/mobility)
   Middleware/          Hata → { message }, X-Api-Key filtresi
 tests/OtoparkSistemi.Tests/
 ```
@@ -210,6 +219,9 @@ tests/OtoparkSistemi.Tests/
   yalnızca `operators` grubuna gider.
 - **Diferansiyel mahremiyet:** `/api/open/entries/hourly` yalnızca günde bir kez üretilip saklanan gürültülü saatlik
   giriş sayılarını döner (araç-gün, k = 2, ayrık Laplace b = k/ε). Ayrıntı: `docs/MAHREMIYET.md`.
+- **Doluluk tahmini:** `/api/parking/lots/{code}/forecast` tahmin servisine (port 8100) son 8 günü gönderir; servis
+  kapalıysa ya da hata verirse 30 sn devre kesici açılır ve anlık boş yer (`method: "anlik"`) döner — istek hiçbir zaman
+  bu yüzden başarısız olmaz. CO₂ etkisi **tahminidir** ve varsayımlarıyla birlikte döner. Ayrıntı: `docs/AKILLI_ULASIM.md`.
 - **Saat:** tüm tarihler UTC saklanır ve ISO-8601 (`Z`) döner; raporlarda saat/gün gruplaması Türkiye saatine göredir.
 
 ## .NET 8'e düşürme
