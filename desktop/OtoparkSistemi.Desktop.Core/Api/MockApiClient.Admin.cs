@@ -40,8 +40,8 @@ public sealed partial class MockApiClient
         Access(ct, () =>
         {
             var email = user.Email.Trim().ToLowerInvariant();
-            if (string.IsNullOrWhiteSpace(user.FullName) || !email.Contains('@') || user.Password.Length < 6)
-                throw BadRequest("Geçerli bir ad, e-posta ve en az 6 karakterli parola giriniz.");
+            if (string.IsNullOrWhiteSpace(user.FullName) || !email.Contains('@') || user.Password.Length < 8)
+                throw BadRequest("Geçerli bir ad, e-posta ve en az 8 karakterli parola giriniz.");
             if (_accounts.Values.Any(a => a.Profile.Email == email))
                 throw new ApiException(HttpStatusCode.Conflict, "Bu e-posta adresi zaten kayıtlı.");
 

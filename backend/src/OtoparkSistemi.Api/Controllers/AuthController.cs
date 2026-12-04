@@ -1,21 +1,25 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OtoparkSistemi.Api.Data;
 using OtoparkSistemi.Api.Domain;
 using OtoparkSistemi.Api.Dtos;
+using OtoparkSistemi.Api.Middleware;
 using OtoparkSistemi.Api.Services;
 
 namespace OtoparkSistemi.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(AppDbContext db, TokenService tokens, AuditService audit, TimeProvider clock) : ControllerBase
+public class AuthController(AppDbContext db, TokenService tokens, AuditService audit, TimeProvider clock, LoginThrottle throttle)
+    : ControllerBase
 {
-    public const int MinPasswordLength = 6;
+    public const int MinPasswordLength = 8;
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<LoginResponse>> Login([FromBody] SessionLoginRequest request, CancellationToken ct)
     {
@@ -23,12 +27,16 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
             throw AppException.BadRequest("E-posta ve parola zorunludur.");
 
         var email = request.Email.Trim().ToLowerInvariant();
+        throttle.EnsureAllowed(email);
         var account = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
-        if (account == null || !Passwords.Verify(request.Password, account.PasswordHash))
+        // Hesap yoksa da bcrypt çalışır: yanıt süresi e-postanın kayıtlı olup olmadığını ele vermez
+        if (!Passwords.VerifyAccount(request.Password, account?.PasswordHash) || account == null)
         {
+            throttle.RecordFailure(email);
             await audit.LogAsync("Başarısız giriş denemesi", null, email, ct);
             throw AppException.Unauthorized("E-posta veya parola hatalı.");
         }
+        throttle.Reset(email);
 
         if (!account.IsActive)
             throw AppException.Forbidden("Hesabınız pasif durumda. Lütfen yöneticiyle iletişime geçin.");
@@ -60,6 +68,7 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
 
     [HttpPost("register")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<ActionResult<LoginResponse>> Register([FromBody] RegisterRequest request, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.FullName))

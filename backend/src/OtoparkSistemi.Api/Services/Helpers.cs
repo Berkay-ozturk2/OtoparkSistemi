@@ -14,6 +14,7 @@ public class AppException(int statusCode, string message) : Exception(message)
     public static AppException Forbidden(string message) => new(403, message);
     public static AppException NotFound(string message) => new(404, message);
     public static AppException Conflict(string message) => new(409, message);
+    public static AppException TooManyRequests(string message) => new(429, message);
 }
 
 /// <summary>Türk plakası normalize etme, doğrulama, biçimlendirme ve maskeleme. Anonimleştirme: <see cref="PlateAnonymizer"/>.</summary>
@@ -142,7 +143,23 @@ public static class PlateHelper
 
 public static class Passwords
 {
+    // Kayıtlı olmayan e-postada da bcrypt çalıştırmak için karşılaştırılan sahte özet (aynı iş faktörü).
+    // Böylece yanıt süresinden hangi e-postaların kayıtlı olduğu anlaşılamaz.
+    private static readonly Lazy<string> DummyHash = new(() => Hash(Guid.NewGuid().ToString("N")));
+
     public static string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password);
+
+    /// <summary>
+    /// Giriş için parola denetimi. Hesap yoksa (<paramref name="hash"/> boş) yine de sahte özete karşı bcrypt
+    /// çalıştırır ve false döner; kayıtlı ve kayıtsız e-postalar için yanıt süresi aynı olur.
+    /// </summary>
+    public static bool VerifyAccount(string password, string? hash)
+    {
+        if (!string.IsNullOrEmpty(hash))
+            return Verify(password, hash);
+        Verify(password, DummyHash.Value);
+        return false;
+    }
 
     public static bool Verify(string password, string hash)
     {

@@ -13,6 +13,12 @@ public static class RateLimitPolicies
 
     /// <summary>Girişsiz yönlendirme kaydı (POST /api/mobility/guidance): sahte kayıtla CO2 tahminini şişirmeyi zorlaştırır.</summary>
     public const string Guidance = "guidance";
+
+    /// <summary>
+    /// Giriş ve kayıt (POST /api/auth/login, /api/auth/register): parola denemelerini istemci IP'si başına sınırlar.
+    /// Aynı hesaba farklı IP'lerden yapılan denemeleri ayrıca <c>LoginThrottle</c> (hesap başına) durdurur.
+    /// </summary>
+    public const string Login = "login";
 }
 
 /// <summary>Sabit pencereli istek sınırı ayarları.</summary>
