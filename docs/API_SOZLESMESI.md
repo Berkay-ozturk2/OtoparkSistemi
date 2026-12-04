@@ -35,7 +35,8 @@ Parola güvenliği:
 - **IP başına sınır:** `login` ve `register` istemci IP'si başına dakikada 10 istek (`RateLimiting:Login`). Aşılınca 429 ve `Retry-After` başlığı.
 - **Hesap başına sınır:** aynı e-postaya 15 dakikada 5 başarısız denemeden sonra hesap pencere bitene kadar kilitlenir; doğru parola da 429 döner (`RateLimiting:LoginAccount`). Başarılı giriş sayacı sıfırlar. Kilit kayıtlı olmayan e-postalara da aynı şekilde uygulanır.
 - Kayıtlı olmayan e-postada da bcrypt çalıştırılır; yanıt süresinden e-postanın kayıtlı olup olmadığı anlaşılmaz.
-- Ters vekil (Render) arkasında gerçek istemci IP'si için `ForwardedHeaders__Enabled=true` ayarlanır.
+- Yalnızca Cloudflare üzerinden genel trafik alan Render Free web servisinde `ForwardedHeaders__RenderFreePublicIngress=true` ayarlanır. API, Cloudflare'ın `CF-Connecting-IP` başlığını kullanır. Özel ağ üzerinden trafik almaya başlamadan önce bu seçenek kaldırılır.
+- Diğer ters vekillerde `ForwardedHeaders__Enabled=true` ve `ForwardedHeaders__KnownProxies__0` gibi sıralı ayarlarla bilinen vekil IP'leri belirtilir.
 
 Hazır (seed) kullanıcılar:
 
