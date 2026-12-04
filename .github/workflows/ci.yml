@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'desktop/**'
+      - 'backend/**'
       - '.github/workflows/ci.yml'
   pull_request:
   workflow_dispatch:
