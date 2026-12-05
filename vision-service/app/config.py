@@ -92,7 +92,7 @@ class Settings:
     # Diğer
     HEARTBEAT_INTERVAL: float = 10.0
     AUTOSTART_AGENTS: bool = True       # cameras.yaml'da enabled: true olanları açılışta başlat
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost,https://tauri.localhost"  # web (Vite) + masaüstü (Tauri) kökenleri
     LOG_LEVEL: str = "INFO"
     MAX_UPLOAD_MB: float = 15.0
 
