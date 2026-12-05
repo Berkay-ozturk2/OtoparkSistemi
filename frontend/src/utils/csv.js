@@ -1,4 +1,9 @@
 // CSV dışa aktarma (Excel'in Türkçe sürümüyle uyumlu: UTF-8 BOM + ";" ayırıcı)
+//
+// Kaydetme platform köprüsü üzerinden yapılır: web'de tarayıcı indirmesi, masaüstünde yerel kaydetme
+// penceresi (bkz. platform/bridge.saveFile).
+
+import { notify, saveFile } from '../platform/bridge';
 
 function escapeCell(value) {
   if (value === null || value === undefined) return '';
@@ -15,19 +20,27 @@ export function csvNumber(value, digits = 2) {
 }
 
 /**
- * @param {string} filename  ör. "doluluk-raporu.csv"
+ * CSV metni (BOM dâhil, satır sonu CRLF).
  * @param {string[]} headers
  * @param {Array<Array<any>>} rows
  */
-export function downloadCsv(filename, headers, rows) {
+export function buildCsv(headers, rows) {
   const lines = [headers, ...rows].map((row) => row.map(escapeCell).join(';'));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return '﻿' + lines.join('\r\n');
+}
+
+/**
+ * CSV'yi kaydeder. Hata kullanıcıya bildirilir; çağıranın beklemesi gerekmez.
+ * @param {string} filename  ör. "doluluk-raporu.csv"
+ * @param {string[]} headers
+ * @param {Array<Array<any>>} rows
+ * @returns {Promise<{ status: 'saved'|'cancelled'|'downloaded'|'failed' }>}
+ */
+export async function downloadCsv(filename, headers, rows) {
+  try {
+    return await saveFile(filename, buildCsv(headers, rows), { kind: 'csv' });
+  } catch (err) {
+    notify({ title: 'CSV kaydedilemedi', body: err?.message || String(err), level: 'error' });
+    return { status: 'failed' };
+  }
 }

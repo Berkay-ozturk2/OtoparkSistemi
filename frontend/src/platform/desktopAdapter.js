@@ -65,6 +65,28 @@ export default async function createDesktopAdapter() {
       void invoke('play_alert_sound', { eventType: type })
         .catch(() => reportFailure('Yerel uyarı sesi çalınamadı'));
     },
+    async saveFile({ fileName, kind, bytes }) {
+      // Hedef yolu Rust tarafındaki kaydetme penceresinde kullanıcı seçer; arayüz yol göndermez.
+      const result = await invoke('save_export_file', { fileName, kind, bytes: Array.from(bytes) }).catch((error) => {
+        throw new Error(typeof error === 'string' ? error : 'Dosya kaydedilemedi.');
+      });
+      return { status: result?.status === 'saved' ? 'saved' : 'cancelled' };
+    },
+    printReceipt(receipt) {
+      return invoke('print_receipt', { payload: { title: receipt.title, lines: receipt.lines } }).catch((error) => {
+        throw new Error(typeof error === 'string' ? error : 'Fiş yazdırılamadı.');
+      });
+    },
+    openGate(gateId, durationMs) {
+      return invoke('open_gate', { gateId, durationMs }).catch((error) => {
+        throw new Error(typeof error === 'string' ? error : 'Bariyer açılamadı.');
+      });
+    },
+    getGateStatus(gateId) {
+      return invoke('get_gate_status', { gateId }).catch((error) => {
+        throw new Error(typeof error === 'string' ? error : 'Bariyer durumu okunamadı.');
+      });
+    },
     secureStorage: {
       getToken() {
         return token;
