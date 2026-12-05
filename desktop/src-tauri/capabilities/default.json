@@ -13,6 +13,7 @@
     "allow-play-alert-sound",
     "allow-open-gate",
     "allow-get-gate-status",
-    "allow-print-receipt"
+    "allow-print-receipt",
+    "allow-save-export-file"
   ]
 }

@@ -11,6 +11,7 @@ fn main() {
         "open_gate",
         "get_gate_status",
         "print_receipt",
+        "save_export_file",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Masaüstü komut izinleri hazırlanamadı");
