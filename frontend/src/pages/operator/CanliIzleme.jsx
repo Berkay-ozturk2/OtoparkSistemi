@@ -30,7 +30,7 @@ import { useToast } from '../../components/Toast';
 import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
 import LiveEventItem from '../../components/operator/LiveEventItem';
 import ViolationItem from '../../components/operator/ViolationItem';
-import { gateLabel, slotTypeLabel } from '../../utils/format';
+import { formatTime, gateLabel, slotTypeLabel } from '../../utils/format';
 
 const BARRIER_OPEN_MS = 8000;
 const GATE_EVENT_LIMIT = 30;
@@ -128,7 +128,7 @@ export default function CanliIzleme() {
     { withAuth: true },
   );
 
-  const { lot, summary, zones, slots, recommendation, loading, error, hubStatus, reload, setSlots } = live;
+  const { lot, summary, zones, slots, recommendation, loading, error, hubStatus, reload, setSlots, lastUpdate } = live;
   const violationCodes = violations.map((v) => v.slotCode);
 
   // Otopark değişince ekran durumu sıfırlanır (listeler zaten otopark başına ayrı sorgudur)
@@ -296,6 +296,7 @@ export default function CanliIzleme() {
                 </>
               ) : null}
               Cebe tıklayın: ayrıntı, araç atama, durum düzeltme
+              {lastUpdate ? ` · Son güncelleme ${formatTime(lastUpdate, true)}` : ''}
             </span>
           </div>
           <div className="card-body">

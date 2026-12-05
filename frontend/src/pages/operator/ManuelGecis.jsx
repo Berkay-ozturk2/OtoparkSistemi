@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getGateEvents, manualEntry, manualExit } from '../../api/operator';
 import PageHeader from '../../components/PageHeader';
 import PlateBadge from '../../components/PlateBadge';
@@ -9,12 +10,14 @@ import LotSelector from '../../components/LotSelector';
 import PermitCheckBox from '../../components/PermitCheckBox';
 import { useLot } from '../../lot/LotContext';
 import { normalizePlate, plateError } from '../../utils/plate';
+import { parseManualPrefill } from '../../utils/manualPrefill';
 import { decisionInfo, formatCurrency, formatDateTime, gateLabel } from '../../utils/format';
 import ReceiptButton from '../../components/ReceiptButton';
 import { buildExitReceipt } from '../../utils/receipt';
 
-function GateForm({ gate, lotCode, lotName, onDone }) {
-  const [plate, setPlate] = useState('');
+function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
+  // Başka ekrandan aktarılan plaka yalnızca formu doldurur; işlem kullanıcı göndermeden yapılmaz
+  const [plate, setPlate] = useState(initialPlate);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -87,6 +90,7 @@ function GateForm({ gate, lotCode, lotName, onDone }) {
               value={plate}
               maxLength={12}
               onChange={(e) => setPlate(e.target.value.toUpperCase())}
+              autoFocus={!!initialPlate}
             />
             <button type="submit" className={`btn ${isEntry ? 'btn-accent' : 'btn-primary'}`} disabled={busy}>
               {busy ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className={`bi ${isEntry ? 'bi-door-open' : 'bi-door-closed'}`} />}
@@ -94,6 +98,12 @@ function GateForm({ gate, lotCode, lotName, onDone }) {
             </button>
             <div className="invalid-feedback">{err}</div>
           </div>
+          {initialPlate && plate === initialPlate && (
+            <div className="small text-primary mt-1">
+              <i aria-hidden="true" className="bi bi-info-circle me-1" />
+              Plaka aktarıldı; kontrol edip &quot;{isEntry ? 'Giriş Yap' : 'Çıkış Yap'}&quot; düğmesine basın.
+            </div>
+          )}
           <div className="form-text">
             {isEntry
               ? 'Kamera plakayı okuyamadığında veya sistem arızasında kullanılır. İşlem denetim kaydına yazılır.'
@@ -155,7 +165,10 @@ function GateForm({ gate, lotCode, lotName, onDone }) {
 /** Manuel giriş / çıkış (UC-01, UC-02 alternatif akış) */
 export default function ManuelGecis() {
   const { lotCode: ctxLot, lotName } = useLot();
-  const [lotCode, setLotCode] = useState(ctxLot);
+  // ?lot=…&plate=…&gate=Entry|Exit (Canlı Operasyon / Onay Kuyruğu'ndan) — yalnızca doldurur
+  const [params] = useSearchParams();
+  const prefill = useMemo(() => parseManualPrefill(params), [params]);
+  const [lotCode, setLotCode] = useState(prefill.lot || ctxLot);
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
 
@@ -184,10 +197,24 @@ export default function ManuelGecis() {
 
       <div className="row g-4 mb-4">
         <div className="col-lg-6 col-xxl-4">
-          <GateForm gate="Entry" lotCode={lotCode} lotName={lotName(lotCode)} onDone={loadEvents} />
+          <GateForm
+            key={`Entry-${prefill.gate === 'Entry' ? prefill.plate : ''}`}
+            gate="Entry"
+            lotCode={lotCode}
+            lotName={lotName(lotCode)}
+            onDone={loadEvents}
+            initialPlate={prefill.gate === 'Entry' ? prefill.plate : ''}
+          />
         </div>
         <div className="col-lg-6 col-xxl-4">
-          <GateForm gate="Exit" lotCode={lotCode} lotName={lotName(lotCode)} onDone={loadEvents} />
+          <GateForm
+            key={`Exit-${prefill.gate === 'Exit' ? prefill.plate : ''}`}
+            gate="Exit"
+            lotCode={lotCode}
+            lotName={lotName(lotCode)}
+            onDone={loadEvents}
+            initialPlate={prefill.gate === 'Exit' ? prefill.plate : ''}
+          />
         </div>
         <div className="col-lg-6 col-xxl-4">
           <PermitCheckBox />

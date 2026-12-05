@@ -40,6 +40,7 @@ const AkilliUlasim = lazy(() => import('./pages/public/AkilliUlasim'));
 
 // Operatör (tembel)
 const CanliIzleme = lazy(() => import('./pages/operator/CanliIzleme'));
+const CanliOperasyon = lazy(() => import('./pages/operator/CanliOperasyon'));
 const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
 const AktifAraclar = lazy(() => import('./pages/operator/AktifAraclar'));
 const ManuelGecis = lazy(() => import('./pages/operator/ManuelGecis'));
@@ -133,6 +134,7 @@ export default function App() {
         {/* Operatör (Yönetici de erişebilir) */}
         <Route path="operator" element={<ProtectedRoute roles={[ROLES.Operator, ROLES.Admin]} />}>
           <Route index element={page(CanliIzleme)} />
+          <Route path="canli-operasyon" element={page(CanliOperasyon)} />
           <Route path="onay-kuyrugu" element={page(OnayKuyrugu)} />
           <Route path="aktif-araclar" element={page(AktifAraclar)} />
           <Route path="ihlaller" element={page(Ihlaller)} />
