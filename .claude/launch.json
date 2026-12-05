@@ -12,6 +12,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "backend/src/OtoparkSistemi.Api", "--launch-profile", "http"],
       "port": 5080
+    },
+    {
+      "name": "desktop (tauri dev)",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "desktop", "run", "tauri", "--", "dev"],
+      "port": 5173
     }
   ]
 }

@@ -1,67 +1,94 @@
 # Otopark Sistemi masaüstü uygulaması
 
-Otopark Sistemi, Windows üzerinde görevli ve yönetici hesaplarıyla kullanılır. Yönetici, görevli ekranlarına da erişebilir.
+Masaüstü uygulaması, web arayüzünü (React, `frontend/`) Tauri v2 kabuğunda açar. Görevli (`Operator`) ve yönetici
+(`Admin`) hesaplarıyla kullanılır; yönetici görevli ekranlarına da erişir. Ekranlar ve API web arayüzüyle aynıdır;
+masaüstüne özgü yetenekler (güvenli oturum deposu, yerel bildirim ve ses, dosya kaydetme penceresi, fiş yazıcı,
+bariyer, kayıtlı hızlı giriş, tepsi ve kısayollar) Rust kabuğundan bir köprüyle gelir. Web tarayıcısında bu
+yetenekler gizlenir veya web karşılığına düşer.
+
+Geliştirici ayrıntıları: [desktop/README.md](../desktop/README.md) · olaylar ve kısayollar: [desktop/EVENTS.md](../desktop/EVENTS.md) ·
+API notları: [desktop-api-notes.md](desktop-api-notes.md)
 
 ## Kurulum
 
-1. Windows x64 dağıtım arşivini bir klasöre çıkarın. Paketin içinde `OtoparkSistemi.Desktop.exe` ve `appsettings.json` bulunur.
-2. API ve görüntü servisi adreslerini `appsettings.json` dosyasına yazın. Yerel servisleri çalıştırmak için [backend](../backend/README.md) ve [görüntü servisi](../vision-service/README.md) kılavuzlarına bakın.
-3. `OtoparkSistemi.Desktop.exe` dosyasını açıp görevli veya yönetici hesabınızla giriş yapın.
+1. GitHub Releases'teki taslak sürümden Windows kurulum dosyasını (`.exe` NSIS ya da `.msi`) indirip çalıştırın.
+   Linux için AppImage paketi vardır. Windows'ta Microsoft Edge WebView2 Runtime gerekir (Windows 10/11'de genellikle kuruludur).
+2. Uygulamayı açın. Giriş ekranındaki **Sunucu ayarları** bağlantısından API ve görüntü servisi adreslerini girin,
+   **Bağlantıyı test et** ile doğrulayıp **Kaydet**'e basın. Hazır bağlantılar: yerel (`http://localhost:5080`,
+   `http://localhost:8000`) ve ortak bulut test API'si.
+3. Görevli veya yönetici hesabınızla giriş yapın.
 
-Uygulama .NET çalışma zamanını içinde taşır. `Beni hatırla` seçilirse oturum anahtarı Windows kullanıcısına bağlı olarak şifrelenir. Oturumun süresi dolduğunda tekrar giriş yapın.
+Sunucu ayarı Windows'ta `%APPDATA%\com.sharkpark.operator\server.json` dosyasında tutulur. API adresi değişince
+uygulama yeniden yüklenir ve oturum yeni sunucu için yeniden açılır.
 
-## Ayarlar
+## Oturum ve hızlı giriş
 
-```json
-{
-  "ApiBaseUrl": "http://localhost:5080",
-  "VisionBaseUrl": "http://localhost:8000",
-  "UseMock": false
-}
-```
-
-| Ayar | Kullanımı |
-|---|---|
-| `ApiBaseUrl` | Giriş, kroki ve işlemler için paylaşılan API adresi. SignalR bağlantısı aynı adresin `/hubs/parking` yolunu kullanır. |
-| `VisionBaseUrl` | Canlı kamera önizlemesi için görüntü servisi adresi. |
-| `UseMock` | `false` ile gerçek sunucuya bağlanır. `true` ile giriş ekranında gösterilen örnek hesaplar ve uygulama kapatılınca sıfırlanan örnek veriler kullanılır. |
-
-Ayarları düzenledikten sonra uygulamayı yeniden başlatın. Üst çubuk canlı bağlantının durumunu gösterir. Sunucudaki işlev farkları [API entegrasyon notlarında](desktop-api-notes.md) listelenir.
+- Oturum anahtarı (JWT) işletim sisteminin güvenli deposunda (Windows Kimlik Bilgisi Yöneticisi) sunucu adresine
+  bağlı olarak saklanır; dosyaya yazılmaz. Süresi dolunca uygulama yeniden giriş ister.
+- **Kayıtlı hızlı giriş:** giriş formunda *Bu bilgisayarda hızlı giriş için kaydet* seçilirse, giriş başarılı olduğunda
+  ve hesap görevli ya da yöneticiyse parola aynı güvenli depoya `sunucu|e-posta` anahtarıyla kaydedilir. Sonraki
+  açılışlarda giriş ekranındaki kartla giriş yapılır. Giriş isteğini Rust kabuğu atar; parola web arayüzüne geri
+  dönmez. Kayıtlı parola artık geçmiyorsa uygulama sorar ve onaylanırsa kaydı siler. Her kartta **Kaydı sil**
+  düğmesi vardır. Sunucu başına en çok 10 hesap kaydedilir. Web tarayıcısında bu seçenek yoktur.
+- **Hızlı test girişi** kartları yalnızca geliştirme modunda (`npm run dev`, `npm run tauri dev`) görünür; üretim
+  derlemesinde ve kurulum paketinde yoktur. Parolalar `frontend/.env.development.local` dosyasından okunur
+  (git dışında; şablon: `frontend/dev-quick-login.example`). `npm run check:dist-secrets` derleme çıktısında test
+  hesabı veya parola kalmadığını doğrular; CI ve sürüm iş akışında zorunludur.
 
 ## Ekranlar
 
-Son sütundaki dosya adları ekran görüntüsü yer tutucularıdır.
-
-| Ekran | Kullanım | Ekran görüntüsü yer tutucusu |
+| Ekran | Rota | Kullanım |
 |---|---|---|
-| Personel girişi | Görevli veya yönetici hesabıyla giriş yapın. | `personel-girisi.png` |
-| Canlı Kamera | Kamerayı seçin, son okumaları ve ilgili yazılım bariyerinin durumunu izleyin. | `canli-kamera.png` |
-| Onay Kuyruğu | Düşük güvenli okumayı seçin, gerekirse plakayı düzeltin ve onaylayın veya reddedin. | `onay-kuyrugu.png` |
-| Canlı Kroki | Otoparkı ve katı seçin. Durumunu ve ayrıntılarını görmek için bir park cebine tıklayın. | `canli-kroki.png` |
-| Manuel İşlem | Plaka ile araç arayın, giriş veya çıkış kaydedin, park cebi atayın veya gişede nakit tahsil edin. | `manuel-islem.png` |
-| Son İşlemler | Geçiş geçmişini tarih, plaka ve işlem kaynağına göre filtreleyin. | `son-islemler.png` |
-| Gösterge Paneli | Yönetici olarak doluluğu, günlük özetleri ve uyarıları izleyin. | `gosterge-paneli.png` |
-| Tarifeler | Yönetici olarak süre dilimlerini düzenleyin ve kaydetmeden önce ücret önizlemesini kontrol edin. | `tarifeler.png` |
-| Kullanıcılar | Yönetici olarak personel hesabı oluşturun, rolünü ve hesap durumunu yönetin. | `kullanicilar.png` |
-| Raporlar | Yönetici olarak tarih aralığı seçin ve gelir ile doluluk raporlarını PDF veya CSV olarak alın. | `raporlar.png` |
-| Terk Edilmiş Araçlar | Yönetici olarak park süresi sınırını ayarlayın ve süreyi aşan araçları listeleyin. | `terk-edilmis-araclar.png` |
-| Otopark Yapısı | Yönetici olarak bölge ve cepleri krokide önizleyin, cep türünü değiştirin. | `otopark-yapisi.png` |
-| Denetim Logu | Yönetici olarak işlem kayıtlarını filtreleyin ve CSV dosyasına aktarın. | `denetim-logu.png` |
-| KVKK Talepleri | Yönetici olarak talep durumunu güncelleyin ve sonuç notunu kaydedin. Silme talebi sonuçlanınca plaka her kayıtta farklı rastgele belirteçle silinir. | `kvkk-talepleri.png` |
-| Veri Mahremiyeti | Yönetici olarak anonimleştirme durumunu (kip, HMAC anahtarı, eski özetler) izleyin, eski anahtarsız özetleri temizleyin, bekleyen diferansiyel mahremiyet yayınlarını üretin ve herkese açık gürültülü saatlik veriyi önizleyip CSV olarak alın. Ayrıntı: [MAHREMIYET.md](MAHREMIYET.md). | `veri-mahremiyeti.png` |
+| Giriş | `/giris` | Görevli veya yönetici girişi, kayıtlı hızlı giriş, sunucu ayarları bağlantısı |
+| Sunucu Ayarları | `/sunucu-ayarlari` | API ve görüntü servisi adresleri, hazır bağlantılar, bağlantı testi (yalnızca masaüstü) |
+| Canlı İzleme | `/operator` | Kroki, doluluk, bariyerler, ihlaller ve giriş-çıkış olayları; krokide son güncelleme saati |
+| Canlı Operasyon | `/operator/canli-operasyon` | Seçili otoparkın kamerası ve son okuması, hızlı plaka arama, kompakt onay kuyruğu, kroki |
+| Onay Kuyruğu | `/operator/onay-kuyrugu` | Düşük güvenli okumayı düzeltip onaylayın veya reddedin; plakayı Manuel Geçiş'e aktarın |
+| Aktif Araçlar | `/operator/aktif-araclar` | İçerideki araçlar, gişede nakit ödeme, manuel çıkış; masaüstünde **Fiş Yazdır** |
+| Manuel Geçiş | `/operator/manuel-gecis` | Plaka ile giriş/çıkış. `?lot=&plate=&gate=` yalnızca formu doldurur, göndermez |
+| İhlaller | `/operator/ihlaller` | Engelli yeri ihlalleri |
+| Canlı Kamera | `/operator/kamera` | Kamera seçimi, canlı MJPEG akışı, son okumalar, bariyer paneli (masaüstünde el ile açma) |
+| Kamera Testi / Ajan Ofisi | `/operator/kamera-testi`, `/operator/ajan-ofisi` | Görüntü servisi ajanlarını deneme ve yönetme |
+| Yönetim Paneli | `/yonetim` | Doluluk, günlük özetler ve uyarılar |
+| Otoparklar ve Kroki | `/yonetim/otoparklar` | Otopark bilgileri, cep türü ve kullanım durumu |
+| Tarifeler ve Ayarlar | `/yonetim/tarifeler` | Süre dilimleri, ücret ayarları ve değişiklik geçmişi |
+| Kullanıcılar | `/yonetim/kullanicilar` | Personel hesapları; güçlü ilk parola üretimi ve tek seferlik gösterim |
+| Terk Edilmiş Araçlar | `/yonetim/terk-edilmis` | Süre sınırını aşan araçlar ve eşik ayarı |
+| Doluluk / Gelir Raporu | `/yonetim/raporlar/doluluk`, `/yonetim/raporlar/gelir` | Tarih aralığı ve otopark seçimi; CSV ve PDF dışa aktarma |
+| Denetim Kayıtları | `/yonetim/denetim-kayitlari` | İşlem kayıtları ve CSV |
+| KVKK Talepleri | `/yonetim/kvkk-talepleri` | Talep durumu ve sonuç notu; plakalı silme talebinde geri alınamaz anonimleştirme onayı |
+| Veri Mahremiyeti | `/yonetim/veri-mahremiyeti` | Anonimleştirme durumu, eski özetlerin temizlenmesi, DP yayını ve açık veri önizlemesi/CSV ([MAHREMIYET.md](MAHREMIYET.md)) |
 
-Anonimleştirilmiş plakalar (`HMAC:`, `ANON:` veya eski `HASH:` önekli değerler) Son İşlemler ve Canlı Kamera listelerinde **Anonim** olarak görünür; belirteç ekranda gösterilmez. Son İşlemler'de plaka filtresine `anonim` yazarak bu kayıtları listeleyebilirsiniz.
+Anonimleştirilmiş plakalar (`HMAC:`, `ANON:` veya eski `HASH:` önekli değerler) plaka rozetlerinde **Anonim** olarak
+görünür; belirteç ekranda gösterilmez.
 
-## Derleme, test ve dağıtım
+CSV ve PDF dışa aktarımı masaüstünde yerel **Kaydet** penceresini açar; hedef konumu kullanıcı seçer. Web'de dosya
+tarayıcı üzerinden indirilir. PDF, React tarafında üretilir (jsPDF, gömülü Türkçe font; yalnızca ihtiyaç anında yüklenir).
 
-Depo kökünde Windows ve .NET 10 SDK ile çalıştırın.
+## Geliştirme, test ve dağıtım
+
+Depo kökünden:
 
 ```powershell
-dotnet build desktop/OtoparkSistemi.Desktop.sln -c Release
-dotnet test desktop/OtoparkSistemi.Desktop.Tests/OtoparkSistemi.Desktop.Tests.csproj -c Release --no-build
-dotnet publish desktop/OtoparkSistemi.Desktop/OtoparkSistemi.Desktop.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=embedded
+scripts\1_kurulum.bat            # bir kez: Python, .NET, frontend, desktop npm ve Rust paketleri
+scripts\8_masaustu_baslat.bat    # backend + görüntü servisi + "npm run tauri dev" (yerel sunucu)
+scripts\9_bulut_test_baslat.bat  # görüntü servisi + tarayıcı arayüzü (5174) + masaüstü, ortak bulut API'siyle
+scripts\11_masaustu_testler.bat  # cargo test --locked + desktop ci testleri + frontend testleri
 ```
 
-Yayın çıktısı uygulama projesinin `bin/Release/net10.0-windows10.0.19041.0/win-x64/publish/` klasöründedir. Dağıtım için yürütülebilir dosyayı ve yanındaki `appsettings.json` dosyasını birlikte arşivleyin. Uygulama sürümü proje dosyasındaki `Version` alanından gelir.
+Elle:
 
-GitHub Actions masaüstü CI işi, masaüstü değişikliklerinde Windows üzerinde Release derlemesini ve testleri çalıştırır. [CI tanımı](../.github/workflows/ci.yml)
+```powershell
+npm --prefix frontend ci
+npm --prefix desktop ci
+cd desktop
+npm run tauri dev                 # geliştirme (arayüz 5173)
+npm run tauri build               # kurulum paketleri: src-tauri\target\release\bundle\
+cd src-tauri
+cargo test --locked
+cargo clippy --all-targets --locked
+```
+
+GitHub Actions `ci.yml` iş akışı Tauri Rust denetimini ve testlerini Windows'ta, frontend derlemesini (web ve
+masaüstü hedefi, ardından `check:dist-secrets`) ve testlerini çalıştırır. `v*` etiketi gönderildiğinde
+`desktop-release.yml` Windows (NSIS, MSI) ve Linux (AppImage) paketlerini sürüm taslağına yükler.

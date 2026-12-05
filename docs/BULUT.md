@@ -8,11 +8,18 @@ SharkPark aynı kodla iki şekilde çalışır. **Tek fark veritabanıdır.** Pr
 | Veritabanı | `otopark.db` (SQLite, yalnızca bu bilgisayar) | Neon PostgreSQL (ekipteki herkes aynı veriyi görür) |
 | Tahmin servisi | Bilgisayarda, http://localhost:8100 | Render'da ayrı servis (aşağıda) |
 | Görüntü işleme | Bilgisayarda, http://localhost:8000 | **Yine bilgisayarda** (kamera bu makinede); okumaları bulut API'ye gönderir |
-| Web arayüzü | http://localhost:5173 | http://localhost:5173 (istekler bulut API'ye yönlenir) |
-| Masaüstü (WPF) | `8_masaustu_baslat.bat` | Bulut betiği masaüstünü de açar |
+| Web arayüzü | http://localhost:5173 | http://localhost:5174 (istekler bulut API'ye yönlenir) |
+| Masaüstü (Tauri) | `8_masaustu_baslat.bat` (yerel API) | Rust kuruluysa bulut betiği masaüstünü de bulut API'siyle açar |
 
 Görüntü işleme servisi her iki modda da yerelde çalışır, çünkü kamera görüntüsü bu makinededir (kenar birimi).
 Bulut modunda yalnızca okumaları nereye gönderdiği değişir.
+
+Masaüstü uygulaması sunucu adresini `%APPDATA%\com.sharkpark.operator\server.json` dosyasından okur. `8_masaustu_baslat.bat`
+bu dosyaya yerel adresleri, `9_bulut_test_baslat.bat` bulut API adresini yazar (`scripts\masaustu_sunucu.ps1`); aynı ayar
+uygulamadaki *Sunucu ayarları* ekranından da değiştirilebilir. Masaüstü geliştirme modunda (`tauri dev`) arayüz
+`http://localhost:5173` kökeninden bulut API'ye doğrudan bağlanır; bu nedenle Render'daki API'nin `Cors__Origins`
+ayarında `http://localhost:5173` bulunmalıdır. Kurulu (paketli) uygulamanın Tauri kökenlerine backend zaten izin verir.
+Web arayüzü bulut modunda 5174 portunda açılır, böylece aynı anda çalışan masaüstü geliştirme sunucusuyla (5173) çakışmaz.
 
 `9_bulut_test_baslat.bat` açılışta iki şey yapar:
 

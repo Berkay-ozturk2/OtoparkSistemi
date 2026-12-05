@@ -1,5 +1,5 @@
 // "Yalnızca en son istek" koruması: hızlı filtre / otopark değişiminde eski yanıtın yenisinin üzerine
-// yazılmasını önler (masaüstü kuyruk ekranındaki sürüm denetiminin karşılığı).
+// yazılmasını önler.
 //
 //   const latest = useRef(createLatest()).current;
 //   const ticket = latest.next();
