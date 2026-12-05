@@ -53,6 +53,7 @@ const DolulukRaporu = lazy(() => import('./pages/admin/DolulukRaporu'));
 const GelirRaporu = lazy(() => import('./pages/admin/GelirRaporu'));
 const DenetimKayitlari = lazy(() => import('./pages/admin/DenetimKayitlari'));
 const KvkkTalepleri = lazy(() => import('./pages/admin/KvkkTalepleri'));
+const VeriMahremiyeti = lazy(() => import('./pages/admin/VeriMahremiyeti'));
 const Otoparklar = lazy(() => import('./pages/admin/Otoparklar'));
 const EngelliIzinleri = lazy(() => import('./pages/admin/EngelliIzinleri'));
 const Abonelikler = lazy(() => import('./pages/admin/Abonelikler'));
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="raporlar/gelir" element={page(GelirRaporu)} />
           <Route path="denetim-kayitlari" element={page(DenetimKayitlari)} />
           <Route path="kvkk-talepleri" element={page(KvkkTalepleri)} />
+          <Route path="veri-mahremiyeti" element={page(VeriMahremiyeti)} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

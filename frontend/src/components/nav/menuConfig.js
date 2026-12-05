@@ -42,6 +42,7 @@ export const ADMIN_REPORT_LINKS = [
   { divider: true },
   { to: '/yonetim/denetim-kayitlari', label: 'Denetim Kayıtları', icon: 'bi-journal-text' },
   { to: '/yonetim/kvkk-talepleri', label: 'KVKK Talepleri', icon: 'bi-shield-lock' },
+  { to: '/yonetim/veri-mahremiyeti', label: 'Veri Mahremiyeti', icon: 'bi-incognito' },
 ];
 
 /** Yöneticinin tüm sayfaları (panel + yönetim + raporlar) */
