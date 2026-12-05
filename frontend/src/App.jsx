@@ -32,6 +32,9 @@ const IS_DESKTOP = APP_TARGET === 'desktop';
 const AnaSayfa = IS_DESKTOP ? null : lazy(() => import('./pages/public/AnaSayfa'));
 const NasilCalisir = IS_DESKTOP ? null : lazy(() => import('./pages/public/NasilCalisir'));
 
+// Masaüstü sunucu ayarları (yalnızca masaüstünde açılır; web'de ana sayfaya yönlendirir)
+const SunucuAyarlari = lazy(() => import('./pages/desktop/SunucuAyarlari'));
+
 // Akıllı Ulaşım (Konu 1; grafikler — tembel)
 const AkilliUlasim = lazy(() => import('./pages/public/AkilliUlasim'));
 
@@ -118,6 +121,7 @@ export default function App() {
         <Route path="giris" element={<Giris />} />
         <Route path="kayit" element={<KayitOl />} />
         <Route path="kvkk" element={<KvkkAydinlatma />} />
+        <Route path="sunucu-ayarlari" element={page(SunucuAyarlari)} />
 
         {/* Sürücü */}
         <Route path="surucu" element={<ProtectedRoute roles={[ROLES.Driver]} />}>

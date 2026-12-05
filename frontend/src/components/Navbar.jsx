@@ -16,6 +16,7 @@ import MobileDrawer from './nav/MobileDrawer';
 import { buildMenu, groupBadgeTotal, userInitials } from './nav/menuConfig';
 import styles from './nav/Navbar.module.css';
 import BrandLogo from './BrandLogo';
+import { isDesktop } from '../platform/bridge';
 
 /** Abonelik onay/ret sonrası rozetin hemen tazelenmesi için yayınlanan olay. */
 const SUBSCRIPTIONS_CHANGED = 'akillipark:subscriptions-changed';
@@ -297,6 +298,14 @@ export default function Navbar() {
                           KVKK Aydınlatma Metni
                         </Link>
                       </li>
+                      {isDesktop() && (
+                        <li>
+                          <Link className="dropdown-item" to="/sunucu-ayarlari">
+                            <i aria-hidden="true" className="bi bi-hdd-network me-2" />
+                            Sunucu ayarları
+                          </Link>
+                        </li>
+                      )}
                       <li>
                         <hr className="dropdown-divider" />
                       </li>

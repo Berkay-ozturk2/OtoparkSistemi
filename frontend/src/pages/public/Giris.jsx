@@ -5,6 +5,7 @@ import { canAccessPath, homePathForRole } from '../../auth/roles';
 import ErrorAlert from '../../components/ErrorAlert';
 import { roleLabel } from '../../utils/format';
 import BrandLogo from '../../components/BrandLogo';
+import { isDesktop } from '../../platform/bridge';
 
 const DEMO_ACCOUNTS = [
   { email: 'admin@otopark.local', password: 'Admin123!', role: 'Admin', icon: 'bi-person-gear' },
@@ -134,6 +135,14 @@ export default function Giris() {
             <p className="text-center mt-3 mb-0">
               Hesabınız yok mu? <Link to="/kayit">Sürücü olarak kayıt olun</Link>
             </p>
+            {isDesktop() && (
+              <p className="text-center small mt-2 mb-0">
+                <Link to="/sunucu-ayarlari">
+                  <i aria-hidden="true" className="bi bi-hdd-network me-1" />
+                  Sunucu ayarları
+                </Link>
+              </p>
+            )}
 
             <hr className="my-4" />
             <div className="small text-secondary mb-2">
