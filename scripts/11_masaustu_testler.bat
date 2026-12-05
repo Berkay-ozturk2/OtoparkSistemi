@@ -1,26 +1,51 @@
 @echo off
 chcp 65001 >nul
-REM SharkPark - Masaustu uygulamasini (WPF) Release derler ve xUnit testlerini calistirir.
-REM Cikti ayrica desktop\masaustu-test.log dosyasina yazilir.
+REM ===================================================================
+REM  SharkPark - Masaustu (Tauri) testleri
+REM    1) Rust kabugu      : cargo test --locked (desktop\src-tauri)
+REM    2) Masaustu CI      : vitest run --root ci (desktop)
+REM    3) Arayuz (React)   : npm test (frontend; masaustu kopru testleri dahil)
+REM  Cikti ayrica desktop\masaustu-test.log dosyasina yazilir.
+REM ===================================================================
 setlocal
 set "ROOT=%~dp0.."
 set "LOG=%ROOT%\desktop\masaustu-test.log"
 cd /d "%ROOT%"
-where dotnet >nul 2>nul || (echo HATA: .NET SDK bulunamadi. .NET 10 SDK kurun. & pause & exit /b 1)
-echo ===== Masaustu derleme (Release) ===== > "%LOG%"
-dotnet build desktop\OtoparkSistemi.Desktop.sln -c Release --nologo >> "%LOG%" 2>&1
-set B=%errorlevel%
-echo DERLEME_SONUC=%B% >> "%LOG%"
-set T=1
-if %B%==0 (
-  echo ===== Masaustu testleri ===== >> "%LOG%"
-  dotnet test desktop\OtoparkSistemi.Desktop.Tests\OtoparkSistemi.Desktop.Tests.csproj -c Release --no-build --nologo >> "%LOG%" 2>&1
-  call set T=%%errorlevel%%
+where node >nul 2>nul || (echo HATA: Node.js bulunamadi. https://nodejs.org adresinden 22 LTS kurun. & pause & exit /b 1)
+
+echo ===== Rust (cargo test --locked) ===== > "%LOG%"
+set R=1
+where cargo >nul 2>nul
+if errorlevel 1 (
+  echo HATA: Rust bulunamadi. https://rustup.rs adresinden kurun. >> "%LOG%"
+) else (
+  cargo test --locked --manifest-path desktop\src-tauri\Cargo.toml >> "%LOG%" 2>&1
+  call set R=%%errorlevel%%
 )
-echo TEST_SONUC=%T% >> "%LOG%"
+echo RUST_SONUC=%R% >> "%LOG%"
+
+echo ===== Masaustu CI testleri (vitest) ===== >> "%LOG%"
+if not exist "%ROOT%\desktop\node_modules\vitest\package.json" (
+  pushd "%ROOT%\desktop"
+  call npm ci >> "%LOG%" 2>&1
+  popd
+)
+pushd "%ROOT%\desktop"
+call npx vitest run --root ci >> "%LOG%" 2>&1
+set D=%errorlevel%
+popd
+echo MASAUSTU_SONUC=%D% >> "%LOG%"
+
+echo ===== Arayuz testleri (vitest) ===== >> "%LOG%"
+pushd "%ROOT%\frontend"
+call npm test >> "%LOG%" 2>&1
+set F=%errorlevel%
+popd
+echo ARAYUZ_SONUC=%F% >> "%LOG%"
+
 type "%LOG%"
 echo.
-if %B%==0 if %T%==0 (echo MASAUSTU DERLEME VE TESTLER GECTI & goto :son)
-echo DERLEME VEYA TESTLERDE HATA VAR - yukaridaki ciktiya bakin.
+if %R%==0 if %D%==0 if %F%==0 (echo MASAUSTU TESTLERI GECTI & goto :son)
+echo BAZI TESTLER BASARISIZ - yukaridaki ciktiya veya desktop\masaustu-test.log dosyasina bakin.
 :son
 pause
