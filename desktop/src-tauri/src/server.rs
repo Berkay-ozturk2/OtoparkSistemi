@@ -34,6 +34,11 @@ impl Default for ServerConfig {
 }
 
 impl ServerConfig {
+    /// Doğrulanmış API adresi (sonda "/" yok)
+    pub(crate) fn api_url(&self) -> &str {
+        &self.api_url
+    }
+
     fn validated(self) -> Result<Self, String> {
         let lot_code = self.lot_code.trim().to_uppercase();
         if lot_code.chars().count() > 20 || lot_code.chars().any(char::is_control) {

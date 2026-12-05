@@ -12,6 +12,10 @@ fn main() {
         "get_gate_status",
         "print_receipt",
         "save_export_file",
+        "quick_login_list",
+        "quick_login_sign_in",
+        "quick_login_remember",
+        "quick_login_forget",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Masaüstü komut izinleri hazırlanamadı");
