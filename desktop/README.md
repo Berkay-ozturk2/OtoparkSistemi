@@ -1,6 +1,6 @@
 # Tauri masaüstü kabuğu
 
-Tauri v2, React uygulamasını masaüstü penceresinde açar. Pencere mevcut giriş sayfasından başlar. Operatör ve yönetici ekranlarında mevcut web rotaları ve API rol kontrolleri kullanılır. `VITE_APP_TARGET=desktop` Vite komutuna aktarılır. Masaüstüne özel rota filtresi bu kurulumun kapsamı dışındadır.
+Tauri v2, React uygulamasını (`frontend/`) masaüstü penceresinde açar; projedeki tek masaüstü uygulaması budur. Pencere giriş sayfasından başlar. Görevli ve yönetici ekranlarında web rotaları ve API rol kontrolleri kullanılır. `VITE_APP_TARGET=desktop` Vite komutuna aktarılır. Kullanıcı rehberi: [docs/desktop.md](../docs/desktop.md).
 
 ## Önkoşullar
 
@@ -34,9 +34,32 @@ npm run tauri build
 
 ## Sunucu adresleri
 
-Geliştirmede mevcut Vite proxy’si kullanılabilir. Paketli uygulama API ve görüntü servisine doğrudan bağlanır. Farklı adresler kullanacaksanız `VITE_API_URL` ve `VITE_VISION_URL` ortam değişkenlerini paketlemeden önce ayarlayın. Paket varsayılan olarak yukarıdaki yerel adresleri kullanır.
+API ve görüntü servisi adresleri `server.json` dosyasında (Windows: `%APPDATA%\com.sharkpark.operator\server.json`; `apiUrl`, `visionUrl`, `lotCode`, `hardware`) tutulur ve Rust tarafında doğrulanır. Uygulamada giriş ekranındaki **Sunucu ayarları** (`/sunucu-ayarlari`) bu dosyayı düzenler. Betiklerden ayarlamak için:
 
-API, `tauri://localhost`, `http://tauri.localhost` ve `https://tauri.localhost` origin’lerini HTTP ve SignalR WebSocket bağlantılarında kabul eder. Diğer web origin’lerini backend’in `Cors:Origins` listesine ekleyebilirsiniz. Paketli uygulamadaki kamera API çağrıları için görüntü servisinin mevcut `CORS_ORIGINS` ayarına kullanılan Tauri origin’ini ekleyin. Birden fazla origin’i virgülle ayırın.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\masaustu_sunucu.ps1 -Api http://localhost:5080 -Vision http://localhost:8000
+```
+
+`scripts\8_masaustu_baslat.bat` yerel adresleri, `scripts\9_bulut_test_baslat.bat` ortak bulut API'sini yazar; diğer alanlar korunur. Aynı dosya `tauri dev` ve paketli uygulama tarafından paylaşılır.
+
+API, `tauri://localhost`, `http://tauri.localhost` ve `https://tauri.localhost` origin’lerini HTTP ve SignalR WebSocket bağlantılarında kabul eder; görüntü servisinin varsayılan `CORS_ORIGINS` listesi de bu origin’leri içerir. `tauri dev` sırasında origin `http://localhost:5173`'tür; bulut API'ye geliştirme modunda bağlanırken bulut backend'in `Cors:Origins` listesinde bu adres bulunmalıdır.
+
+## Oturum ve kayıtlı hızlı giriş
+
+Oturum belirteci `keyring` ile işletim sisteminin güvenli deposunda, sunucu adresinin SHA-256 özetine bağlı olarak saklanır (`secure_get_token`, `secure_set_token`, `secure_clear_token`).
+
+| Tauri komutu | Parametreler | Sonuç |
+| --- | --- | --- |
+| `quick_login_list` | — | Etkin sunucu için kayıtlı e-postalar. |
+| `quick_login_remember` | `email`, `password` | Rust girişi dener; hesap görevli/yöneticiyse parolayı `keyring`'e kaydeder (sunucu başına en çok 10). `{ status: "signedIn", session, saved }` veya `{ status: "invalidCredentials" }`. |
+| `quick_login_sign_in` | `email` | Kayıtlı parolayla etkin sunucuya giriş yapar; aynı sonuç biçimi. Parola arayüze dönmez. |
+| `quick_login_forget` | `email` | Kaydı siler. |
+
+İstekler yalnızca `server.json` içindeki doğrulanmış API adresine (`POST /api/auth/login`) gider. Geliştirme hızlı girişi Rust'a bağlı değildir; yalnızca `npm run dev`/`tauri dev` altında `frontend/.env.development.local` değerleriyle formu doldurur (şablon `frontend/dev-quick-login.example`).
+
+## Dosya kaydetme
+
+`save_export_file` (`fileName`, `kind`: `csv`/`pdf`, `bytes`) içeriği doğrular, dosya adını temizler, yerel **Kaydet** penceresini açar ve dosyayı kullanıcının seçtiği yere yazar. Sonuç `{ status: "saved" }` veya iptalde `{ status: "cancelled" }`'dir.
 
 ## Donanım köprüsü
 

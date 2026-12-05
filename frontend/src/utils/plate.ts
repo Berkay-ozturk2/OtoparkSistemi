@@ -26,6 +26,18 @@ const TR_CHAR_MAP: Record<string, string> = {
   ç: 'C',
 };
 
+/** Anonimleştirilmiş plakanın ekrandaki karşılığı (belirteç hiç gösterilmez) */
+export const ANONYMOUS_PLATE_LABEL = 'Anonim';
+
+/**
+ * Sunucunun anonimleştirdiği plaka değeri mi? Saklama süresi dolan ya da KVKK silme talebiyle silinen
+ * plakalar "HMAC:" / "ANON:" (eski kayıtlarda "HASH:") önekli takma ad veya belirteçle döner. Sözleşme
+ * gereği ":" içeren her değer anonimdir (docs/API_SOZLESMESI.md §15.1); gerçek plakada ":" bulunmaz.
+ */
+export function isAnonymizedPlate(value: PlateInput): boolean {
+  return typeof value === 'string' && value.includes(':');
+}
+
 /** Kullanıcı girdisini normal biçime çevirir: "34 abc 123" → "34ABC123" */
 export function normalizePlate(value: PlateInput): string {
   if (value === null || value === undefined) return '';

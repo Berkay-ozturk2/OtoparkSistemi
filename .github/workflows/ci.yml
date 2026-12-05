@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'desktop/**'
+      - 'frontend/**'
       - 'backend/**'
       - '.github/workflows/ci.yml'
   pull_request:
@@ -13,24 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  wpf:
-    name: Windows masaüstü
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-      - name: Bağımlılıkları yükle
-        run: dotnet restore desktop/OtoparkSistemi.Desktop.sln
-      - name: Release derlemesi
-        run: dotnet build desktop/OtoparkSistemi.Desktop.sln --configuration Release --no-restore
-      - name: Masaüstü testleri
-        run: dotnet test desktop/OtoparkSistemi.Desktop.Tests/OtoparkSistemi.Desktop.Tests.csproj --configuration Release --no-build --no-restore
-
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -79,6 +62,11 @@ jobs:
       - run: npm --prefix frontend ci
       - run: npm --prefix desktop ci
       - run: npm --prefix frontend run build
+      - name: Web paketinde test hesabı / parola yok
+        run: npm --prefix frontend run check:dist-secrets
+      - run: npm --prefix frontend run build:desktop
+      - name: Masaüstü paketinde test hesabı / parola yok
+        run: npm --prefix frontend run check:dist-secrets
       - name: Typecheck
         run: |
           if node -e "process.exit(require('./frontend/package.json').scripts.typecheck ? 0 : 1)"; then

@@ -16,7 +16,8 @@ export default async function createDesktopAdapter() {
   const runtime = window.__TAURI_INTERNALS__;
   if (typeof runtime?.invoke !== 'function') return null;
 
-  const invoke = (command, args) => runtime.invoke(command, args);
+  // Argümanı olmayan komutlarda ikinci parametre hiç geçilmez (Tauri ile birebir aynı çağrı)
+  const invoke = (command, args) => (args === undefined ? runtime.invoke(command) : runtime.invoke(command, args));
   let config = await invoke('get_server_config').catch(() => {
     reportFailure('Sunucu ayarları okunamadı');
     return { ...defaults };
@@ -86,6 +87,30 @@ export default async function createDesktopAdapter() {
       return invoke('get_gate_status', { gateId }).catch((error) => {
         throw new Error(typeof error === 'string' ? error : 'Bariyer durumu okunamadı.');
       });
+    },
+    // Kayıtlı hızlı giriş: parola Rust tarafında keyring'de tutulur, giriş isteğini Rust atar.
+    // Sunucu adresi arayüzden gönderilmez; Rust etkin (doğrulanmış) ayarı kullanır.
+    quickLogin: {
+      list() {
+        return invoke('quick_login_list').catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Kayıtlı hesaplar okunamadı.');
+        });
+      },
+      signIn(email) {
+        return invoke('quick_login_sign_in', { email }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Hızlı giriş yapılamadı.');
+        });
+      },
+      remember(email, password) {
+        return invoke('quick_login_remember', { email, password }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Giriş yapılamadı.');
+        });
+      },
+      forget(email) {
+        return invoke('quick_login_forget', { email }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Kayıt silinemedi.');
+        });
+      },
     },
     secureStorage: {
       getToken() {

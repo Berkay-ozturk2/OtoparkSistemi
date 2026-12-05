@@ -380,6 +380,44 @@ export async function checkServerHealth(candidate) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Kayıtlı hızlı giriş (yalnızca masaüstü; parola işletim sistemi deposunda, WebView'e dönmez)
+
+/** Kayıtlı hızlı giriş kullanılabilir mi? (web'de her zaman false) */
+export function canQuickLogin() {
+  const q = adapter?.quickLogin;
+  return !!q && ['list', 'signIn', 'remember', 'forget'].every((k) => typeof q[k] === 'function');
+}
+
+function quickLoginApi() {
+  if (!canQuickLogin()) throw new Error('Kayıtlı hızlı giriş yalnızca masaüstü uygulamasında kullanılabilir.');
+  return adapter.quickLogin;
+}
+
+/** Etkin sunucu için kayıtlı e-postalar. @returns {Promise<string[]>} */
+export async function quickLoginList() {
+  const list = await quickLoginApi().list();
+  return Array.isArray(list) ? list.filter((e) => typeof e === 'string') : [];
+}
+
+/**
+ * Kayıtlı parolayla giriş (isteği masaüstü kabuğu atar).
+ * @returns {Promise<{ status: 'signedIn', session: { token: string, user: object }, saved: boolean } | { status: 'invalidCredentials' }>}
+ */
+export async function quickLoginSignIn(email) {
+  return quickLoginApi().signIn(email);
+}
+
+/** Parolayla giriş yapar; başarılı personel girişinde parolayı kaydeder. Dönüş: quickLoginSignIn ile aynı. */
+export async function quickLoginRemember(email, password) {
+  return quickLoginApi().remember(email, password);
+}
+
+/** Kaydı siler */
+export async function quickLoginForget(email) {
+  return quickLoginApi().forget(email);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Açılış
 
 // desktopAdapter.js isteğe bağlıdır: dosya yoksa glob boş döner ve derleme yine geçer.

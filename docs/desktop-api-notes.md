@@ -1,24 +1,40 @@
 # Masaüstü API entegrasyonu
 
-D14’te [API sözleşmesi](API_SOZLESMESI.md), yerel sunucunun `/swagger/v1/swagger.json` belgesi ve SignalR yayınları karşılaştırıldı. Masaüstü, web uygulamasıyla aynı backend’i kullanır. Veritabanı bağlantısını backend yönetir.
+Masaüstü uygulaması (Tauri + React) web arayüzüyle aynı kodu ve aynı backend'i kullanır; kendi veritabanı yoktur.
+API sözleşmesi: [API_SOZLESMESI.md](API_SOZLESMESI.md). Masaüstü için sözleşmede değişiklik yapılmamıştır.
 
 ## Bağlantı
 
-Masaüstü uygulamasının yanındaki `appsettings.json` dosyasında `UseMock` varsayılan olarak `false` değerindedir. `ApiBaseUrl` varsayılanı `http://localhost:5080`, `VisionBaseUrl` varsayılanı `http://localhost:8000` adresidir. Örnek akış için `UseMock` değerini `true` yapın.
+- API ve görüntü servisi adresleri Rust kabuğunda doğrulanıp `server.json` dosyasında saklanır (uygulamadaki
+  *Sunucu ayarları* ekranı ya da `scripts\masaustu_sunucu.ps1`). Varsayılanlar `http://localhost:5080` ve
+  `http://localhost:8000`'dir. Paketli uygulama API'ye doğrudan bağlanır; geliştirmede arayüz Vite'tan (5173) yüklenir.
+- CORS: backend `tauri://localhost`, `http://tauri.localhost` ve `https://tauri.localhost` kökenlerini kabul eder.
+  Görüntü servisinin varsayılan `CORS_ORIGINS` listesi de bu kökenleri içerir. Geliştirmede (`tauri dev`) köken
+  `http://localhost:5173`'tür; bulut API'ye geliştirme modunda bağlanırken bulut backend'in `Cors:Origins` ayarı bu
+  kökeni içermelidir.
 
-Giriş `POST /api/auth/login` üzerinden yapılır. Masaüstü, `Admin` ve `Operator` rollerine izin verir. Kalıcı oturum seçilirse JWT, Windows DPAPI ile mevcut Windows kullanıcısına bağlı olarak şifrelenir. Masaüstü, açık oturumu 15 saniyede bir `GET /api/auth/me` üzerinden kontrol eder. Sunucu oturumu reddederse, kullanıcı bulunamazsa veya rol değişirse giriş ekranı tekrar açılır.
+## Oturum
 
-Canlı olaylar JWT ile `/hubs/parking` üzerinden alınır. Sunucu personel hesabını `operators` grubuna ekler. Kopan bağlantı yeniden denenir ve üst çubuk bağlantı durumunu gösterir. Kamera önizlemesi görüntü servisindeki `/agents/{id}/stream` adresinden okunur. JPEG kareleri bellekte işlenir.
+Giriş `POST /api/auth/login` (`{ email, password }` → `{ token, user }`) ile yapılır; sunucu oturumu çerez kullanmaz,
+belirteç yanıt gövdesindedir. Arayüz yenilenebilir oturum (`useRefreshToken`) istemez: belirtecin süresi dolunca
+401 yanıtıyla oturum kapanır ve kullanıcı yeniden giriş yapar. Masaüstünde belirteç işletim sisteminin güvenli
+deposunda (`secure_set_token`), sunucu adresine bağlı olarak saklanır.
 
-## Sözleşme farkları
+Kayıtlı hızlı girişte (`quick_login_*` komutları) giriş isteğini Rust kabuğu aynı uç noktaya aynı gövdeyle atar ve
+arayüze yalnızca sunucunun giriş yanıtını döndürür; arayüz bu yanıtı normal girişteki gibi açar. Parola güvenli
+depoda `sunucu|e-posta` anahtarıyla tutulur ve yalnızca Rust tarafında saklanan etkin sunucuya gönderilir.
 
-| İşlev | Mevcut sözleşme ve masaüstü davranışı |
+Canlı olaylar JWT ile `/hubs/parking` üzerinden alınır; kopan bağlantı yeniden denenir. Kamera önizlemesi görüntü
+servisindeki `/agents/{id}/stream` adresinden `<img>` ile okunur; kareler kaydedilmez.
+
+## Sözleşme sınırları ve masaüstü davranışı
+
+| İşlev | Davranış |
 |---|---|
-| Oturum yenileme ve istemci kanalı | Giriş sözleşmesi e-posta ve parola alır. Yenileme uç noktası bulunmadığı için JWT geçersiz olduğunda kullanıcı yeniden giriş yapar. `/api/auth/me` yanıtı rolü taşır, hesap etkinliği alanını taşımaz. |
-| Plaka kuyruğunda ret | `POST /api/operator/review-queue/{id}/resolve` yalnızca `correctedPlate` ve `approve` alır. Ret gerekçesi alanı örnek modda gösterilir. |
-| Bariyer | Yazılım bariyeri, sunucunun `GateEvent` yayınındaki `barrierState` alanını kullanır. Gerekçeli bağımsız bariyer açma örnek moddadır. Olay yükü görüntünün yakalanma zamanını taşımadığı için gerçek modda sunucu olayı ile masaüstüne ulaşma arasındaki süre gösterilir. |
-| Gişe ödemesi | Sunucu nakit tahsilat uç noktası sağlar. Gişeden POS sonucu kaydı örnek modda kullanılabilir. |
-| Son işlemler | `/api/operator/gate-events` geçiş olaylarını verir. Gerçek geçmişte ücret, ilgili park cebi ve işlemi yapan kişiye ait alanlar boş gösterilir. |
-| Tarifeler | Tarife dilimleri ayrı ayrı yazılır. Toplu işlem ve geçerlilik tarihi desteği yoktur. Bir kaydetme yarıda kalırsa güncel tarifeleri tekrar yükleyin. Tarife geçmişi mevcut denetim kayıtlarından okunur. |
-| Terk edilmiş araçlar | Liste `/api/admin/abandoned` ve eşik `/api/admin/settings` üzerinden yönetilir. Görevliye bildirim ve park oturumunu doğrudan kapatma için uç nokta bulunmadığından bu işlemler örnek modda çalışır. |
-| Engelli cep ve KVKK | Cep türü `PUT /api/admin/slots/{id}` ile güncellenir. KVKK işlemleri `GET /api/admin/privacy-requests` ve `PUT /api/admin/privacy-requests/{id}` uç noktalarını kullanır. Çözülen silme taleplerindeki mevcut anonimleştirmeyi sunucu yürütür. |
+| Plaka kuyruğunda ret | `POST /api/operator/review-queue/{id}/resolve` yalnızca `correctedPlate` ve `approve` alır; ret gerekçesi alanı yoktur. |
+| Bariyer | Arayüz bariyeri `GateEvent` yayınlarına göre gösterir. Masaüstünde bariyer paneli yerel donanım köprüsünü (`open_gate`, `get_gate_status`; varsayılan mock) kullanır; el ile açma geçiş kaydı oluşturmaz, araç kaydı için Manuel Geçiş kullanılır. |
+| Gişe ödemesi | Nakit tahsilat `POST /api/operator/sessions/{id}/cash-payment` ile yapılır. Sunucuda POS kaydı uç noktası yoktur. Masaüstünde ödeme ve çıkış sonrası fiş `print_receipt` ile yazdırılır. |
+| Tarifeler | Dilimler ayrı ayrı yazılır. Değişiklik geçmişi denetim kayıtlarından (`/api/admin/audit-logs`, "Tarife …" ve "Sistem ayarları güncellendi") okunur. |
+| Terk edilmiş araçlar | Liste `/api/admin/abandoned`, eşik `/api/admin/settings`. Görevliye bildirim ve oturumu doğrudan kapatma uç noktası yoktur. |
+| Raporlar | Doluluk ve gelir raporları sunucudan alınır; CSV ve PDF arayüzde üretilir, masaüstünde `save_export_file` ile kaydedilir. |
+| KVKK ve mahremiyet | `GET/PUT /api/admin/privacy-requests`, `/api/admin/privacy/*` ve herkese açık `/api/open/entries/hourly`. Çözülen silme talebindeki anonimleştirmeyi sunucu yürütür; `:` içeren plaka değerleri "Anonim" gösterilir. |

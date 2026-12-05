@@ -22,7 +22,7 @@ function cameraLabel(agent) {
 
 /**
  * Canlı kamera: kamera seçimi, canlı MJPEG akışı, o kameranın son plaka okumaları ve bariyer paneli.
- * Masaüstü (WPF) "Canlı Kamera" ekranının karşılığı. Akış doğrudan görüntü servisinden <img> ile
+ * Akış doğrudan görüntü servisinden <img> ile
  * alınır (CORS gerekmez); bariyer kontrolü yalnızca masaüstünde etkindir.
  */
 export default function CanliKamera() {

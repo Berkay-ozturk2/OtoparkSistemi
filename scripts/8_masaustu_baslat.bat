@@ -1,34 +1,30 @@
 @echo off
 chcp 65001 >nul
 REM ===================================================================
-REM  SharkPark - Masaustu uygulamasini (WPF) baslatir
-REM    1) Backend (5080) acik degilse acar ve hazir olmasini bekler
-REM    2) Goruntu servisi (8000) acik degilse acar - canli kamera icin
-REM    3) desktop\OtoparkSistemi.Desktop projesini derleyip calistirir
-REM  Masaustu kodu su an "masaustu-uygulama" dalinda (dal adinda u'lar
-REM  noktali). Proje bulunamazsa ne yapilacagini yazar.
+REM  SharkPark - Masaustu uygulamasini (Tauri) gelistirme modunda baslatir
+REM    1) Backend (5080) ve goruntu servisi (8000) acik degilse acar
+REM    2) Masaustu uygulamasini yerel sunucuya baglar (Sunucu Ayarlari: localhost)
+REM    3) desktop\ icinde "npm run tauri dev" calistirir. Arayuz bu pencerede
+REM       5173 portunda masaustu hedefiyle acilir; ayri tarayici acilmaz.
+REM  Gerekenler: Node.js 22, Rust (rustup) ve Microsoft Edge WebView2.
+REM  Ilk derleme Rust paketleri nedeniyle birkac dakika surebilir.
+REM  Paketlenmis kurulum dosyasi icin: desktop\ icinde "npm run tauri build"
 REM ===================================================================
 setlocal
 set "ROOT=%~dp0.."
-set "DESKTOP_PROJ=%ROOT%\desktop\OtoparkSistemi.Desktop\OtoparkSistemi.Desktop.csproj"
 
-if exist "%DESKTOP_PROJ%" goto :proje_var
-echo HATA: Masaustu projesi bulunamadi:
-echo   %DESKTOP_PROJ%
-echo Masaustu kodu "masaustu-uygulama" dalinda. GitHub Desktop'ta o dala
-echo gecip bu dosyayi tekrar calistirin.
+where node >nul 2>nul || (echo HATA: Node.js bulunamadi. https://nodejs.org adresinden 22 LTS kurun. & pause & exit /b 1)
+where cargo >nul 2>nul || (echo HATA: Rust bulunamadi. https://rustup.rs adresinden Rust kurun, sonra bu dosyayi yeniden calistirin. & pause & exit /b 1)
+
+REM --- Masaustu kendi arayuz sunucusunu 5173'te acar: baska bir arayuz acik olmamali ---
+call :port_acik 5173
+if errorlevel 1 goto :port_bos
+echo 5173 portunda acik bir arayuz var (muhtemelen 2_baslat.bat'in "Arayuz" penceresi).
+echo Masaustu uygulamasi kendi arayuzunu bu portta acar; o pencereyi kapatip tekrar deneyin.
 pause
 exit /b 1
 
-:proje_var
-where dotnet >nul 2>nul
-if not errorlevel 1 goto :dotnet_var
-echo HATA: .NET SDK bulunamadi. .NET 10 SDK kurun:
-echo   https://dotnet.microsoft.com/download
-pause
-exit /b 1
-
-:dotnet_var
+:port_bos
 REM --- Backend: acik degilse ac, 5080 dinlenene kadar bekle (en fazla ~120 sn) ---
 call :port_acik 5080
 if not errorlevel 1 goto :backend_zaten
@@ -54,26 +50,44 @@ goto :goruntu
 echo Backend hazir.
 
 :goruntu
-REM --- Goruntu servisi: canli kamera onizlemesi icin; yoksa uygulama yine calisir ---
+REM --- Goruntu servisi: canli kamera icin; yoksa uygulama yine calisir ---
 call :port_acik 8000
 if not errorlevel 1 goto :goruntu_zaten
 if not exist "%ROOT%\vision-service\.venv\Scripts\activate.bat" goto :goruntu_kurulu_degil
 echo Goruntu servisi aciliyor: http://localhost:8000
 start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
-goto :masaustu
+goto :ayar
 
 :goruntu_zaten
 echo Goruntu servisi zaten acik: http://localhost:8000
-goto :masaustu
+goto :ayar
 
 :goruntu_kurulu_degil
 echo UYARI: vision-service\.venv bulunamadi - once scripts\1_kurulum.bat calistirin.
 echo Canli Kamera ekrani goruntu almayacak; diger ekranlar calisir.
 
-:masaustu
+:ayar
+REM --- Masaustu uygulamasini yerel sunucuya bagla ---
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0masaustu_sunucu.ps1" -Api "http://localhost:5080" -Vision "http://localhost:8000"
+
+REM --- Paketler eksikse kur ---
+if not exist "%ROOT%\frontend\node_modules\vite\package.json" (
+  echo Arayuz paketleri kuruluyor...
+  pushd "%ROOT%\frontend"
+  call npm install
+  popd
+)
+if not exist "%ROOT%\desktop\node_modules\@tauri-apps\cli\package.json" (
+  echo Masaustu paketleri kuruluyor...
+  pushd "%ROOT%\desktop"
+  call npm ci
+  popd
+)
+
 echo.
-echo Masaustu uygulamasi derleniyor ve aciliyor - ilk seferde 1-2 dk surebilir...
-dotnet run --project "%DESKTOP_PROJ%" -c Release
+echo Masaustu uygulamasi derleniyor ve aciliyor - ilk seferde birkac dakika surebilir...
+cd /d "%ROOT%\desktop"
+call npm run tauri dev
 if not errorlevel 1 goto :son
 echo.
 echo HATA: Masaustu uygulamasi derlenemedi ya da hatayla kapandi. Yukaridaki mesaja bakin.

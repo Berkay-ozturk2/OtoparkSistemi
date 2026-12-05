@@ -36,6 +36,7 @@ Modüllerin ekip üyelerine dağılımı ve use-case eşlemesi: **[docs/AJANLAR.
 | Node.js | 22 LTS | https://nodejs.org |
 | .NET SDK | 10 | https://dotnet.microsoft.com/download |
 | Docker Desktop | isteğe bağlı (PostgreSQL için) | https://www.docker.com |
+| Rust (stable) + C++ Build Tools | isteğe bağlı (masaüstü uygulaması için) | https://rustup.rs |
 
 > .NET 10 yerine yalnızca .NET 8 kuruluysa: `backend/README.md` → ".NET 8'e düşürme" bölümüne bakın.
 
@@ -71,6 +72,16 @@ Ayrıntılı adımlar: **[docs/DEMO_TEST_REHBERI.md](docs/DEMO_TEST_REHBERI.md)*
 - Operatör › **Kamera Testi** → bir araç fotoğrafı yükleyip plaka okumayı canlı deneyin.
 
 Test kartı (sandbox): `5528 7900 0000 0008`, SKT 12/30, CVC 123.
+
+### 6. Masaüstü uygulaması (Tauri)
+Görevli ve yönetici ekranları, web arayüzüyle aynı React koduyla Tauri masaüstü uygulamasında da çalışır
+(güvenli oturum deposu, bildirim, dosya kaydetme, fiş yazıcı, kayıtlı hızlı giriş).
+
+- `scripts\8_masaustu_baslat.bat` → backend, görüntü servisi ve masaüstü uygulaması (geliştirme modu, yerel API).
+- `scripts\9_bulut_test_baslat.bat` → ortak bulut API'siyle web arayüzü (5174) ve masaüstü.
+- `scripts\11_masaustu_testler.bat` → Rust ve masaüstü testleri.
+
+Ayrıntılar: **[docs/desktop.md](docs/desktop.md)** · geliştirici notları: [desktop/README.md](desktop/README.md).
 
 ## Yeni bilgisayarda kurulum (ekip üyeleri için)
 

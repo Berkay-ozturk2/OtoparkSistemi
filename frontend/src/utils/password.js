@@ -1,5 +1,5 @@
 // Personel hesabı için ilk giriş parolası.
-// Masaüstü (WPF) uygulamasıyla aynı yöntem: 18 kriptografik rastgele bayt → base64url (24 karakter).
+// Yöntem: 18 kriptografik rastgele bayt → base64url (24 karakter).
 
 /** @returns {string} 24 karakterlik, URL güvenli rastgele parola */
 export function generatePassword(byteCount = 18) {

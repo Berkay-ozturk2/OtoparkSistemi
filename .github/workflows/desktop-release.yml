@@ -45,6 +45,8 @@ jobs:
       - name: Kurulum paketlerini derle
         shell: pwsh
         run: npm --prefix desktop run tauri build -- --ci --config "$env:RUNNER_TEMP/desktop-release.json" --bundles $env:DESKTOP_BUNDLES
+      - name: Pakete giren arayüzde test hesabı / parola yok
+        run: npm --prefix frontend run check:dist-secrets
       - uses: actions/upload-artifact@v6
         with:
           name: installers-${{ matrix.name }}

@@ -1,17 +1,15 @@
 # OtoparkSistemi çalışma kuralları
 
-## Windows masaüstü uygulaması
+## Masaüstü uygulaması (Tauri)
 
-- Proje ve namespace adlarında `OtoparkSistemi`, arayüzde **Otopark Sistemi** kullanılır. Arayüz dili Türkçedir.
-- Masaüstü çalışması `masaüstü-uygulama` dalında ve `desktop/` altında yürütülür. Kök çalışma talimatları ve D15'teki masaüstü CI tanımı, yol haritasında öngörülen depo düzeyi eklerdir.
-- WPF uygulaması `net10.0-windows`, ViewModel ve istemci sözleşmelerini içeren Core projesi `net10.0` hedefler. MVVM için CommunityToolkit.Mvvm, bağımlılık yönetimi için Microsoft.Extensions.Hosting ve testler için xUnit kullanılır.
-- Tek uygulamada yalnızca `Operator` (Görevli) ve `Admin` (Yönetici) oturum açabilir. Yönetici görevli ekranlarına da erişebilir. Yönetim işlemlerinde sunucunun rol kontrolleri geçerlidir.
-- Varsayılan koyu temada `#080402` arka plan, `#B6DFF5` vurgu ve `#E0091F` uyarı rengidir. Renk ve stilleri WPF ResourceDictionary dosyalarında tut. Durumları metin veya simgeyle de göster ve klavye odağını görünür kıl.
-- D1–D13'te `UseMock=true` ile çalış. Örnek ve gerçek istemciler `IApiClient` ile `IRealtimeService` sözleşmelerini paylaşır. Örnek veriler yalnızca bellek içinde tutulur.
-- Gerçek bağlantı D14'te `docs/API_SOZLESMESI.md` ve backend Swagger üzerinden doğrulanır. Masaüstü kendi veritabanını açmadan aynı API'yi kullanır. Varsayılan yerel adresler API için `http://localhost:5080`, görüntü servisi için `http://localhost:8000` ve canlı olaylar için `/hubs/parking` yoludur.
-- Gerçek giriş mevcut `/api/auth/login` ve JWT sözleşmesine uyar. API'de istemci kanalı veya token yenileme uç noktası yoksa masaüstü bunlara bağımlı olmaz. Oturum süresi dolunca yeniden giriş ister. Kalıcı oturum tercihi kullanıldığında tokenı Windows DPAPI ile koru. Sözleşme farklarını D14'te `docs/desktop-api-notes.md` içinde kaydet.
-- Kamera önizlemesi `/agents/{id}/stream` üzerinden bellekte işlenir. Yazılım bariyeri mevcut geçiş olaylarını kullanır. Kamera karelerini dosyaya yazma ve mock eylemlerini gerçek işlemler gibi gösterme.
-- D0 plan ve onay, D1–D13 masaüstü geliştirme, D14 gerçek API entegrasyonu, D15 test ve paketlemedir. Kod içeren her adımda Windows üzerinde `dotnet build` çalıştır ve o adımın akışını doğrula. Test projesi oluştuğunda ilgili testleri çalıştır ve sonucu yaz.
+- Tek masaüstü mimarisi Tauri v2'dir: Rust kabuğu `desktop/src-tauri/`, arayüz `frontend/` altındaki React uygulamasıdır. Ayrı bir masaüstü arayüzü yazılmaz; yeni ekranlar React'e eklenir ve web ile masaüstünde birlikte çalışır.
+- Arayüzde **Otopark Sistemi** adı ve Türkçe kullanılır. Masaüstünde yalnızca `Operator` (Görevli) ve `Admin` (Yönetici) oturum açar; yetki denetimi sunucudadır.
+- Masaüstüne özgü yetenekler yalnızca `frontend/src/platform/bridge.js` (tipleri `bridge.ts`, ikisi eş tutulur) üzerinden çağrılır. Normal web tarayıcı modu (`!isTauri`) bozulmaz: her yetenek `canX()` ile denetlenir ve web'de gizlenir veya web karşılığına düşer.
+- Yeni Tauri komutu `main.rs` içindeki `generate_handler!`, `build.rs` içindeki `AppManifest::commands` ve `capabilities/default.json` izinlerine birlikte eklenir. Rust tarafı yalnızca doğrulanmış `server.json` adreslerine istek atar.
+- Backend API sözleşmesi (`docs/API_SOZLESMESI.md`) masaüstü için değiştirilmez. Oturum `/api/auth/login` ve JWT ile açılır; belirteç işletim sisteminin güvenli deposunda (`keyring`) tutulur, `localStorage` veya dosyaya yazılmaz. Kayıtlı hızlı giriş parolası da yalnızca `keyring` içinde, `sunucu|e-posta` anahtarıyla saklanır.
+- Test hesapları ve parolaları üretim koduna girmez. Geliştirme hızlı girişi yalnızca `import.meta.env.DEV` altında tembel yüklenir ve değerlerini git dışındaki `frontend/.env.development.local` dosyasından okur. Her `npm run build` ve `npm run build:desktop` sonrasında `npm run check:dist-secrets` çalıştırılır.
+- Kamera önizlemesi `/agents/{id}/stream` üzerinden okunur, kareler dosyaya yazılmaz. Bariyer ve yazıcı donanım köprüsü varsayılan olarak mock'tur; mock eylemleri gerçek işlem gibi gösterme.
+- Kod içeren her adımda Windows'ta `cargo check/test/clippy --locked` (`desktop/src-tauri`), `npm test`, `npm run typecheck`, `npm run lint` ve iki derleme hedefi (`frontend/`) çalıştırılır. Ayrıntılar: `docs/desktop.md`, `desktop/README.md`.
 
 ## UI modernizasyonu — frontend kuralları
 

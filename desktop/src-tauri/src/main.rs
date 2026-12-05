@@ -4,6 +4,7 @@ mod credentials;
 mod export;
 mod hardware;
 mod operator;
+mod quick_login;
 mod server;
 
 fn main() {
@@ -39,6 +40,10 @@ fn main() {
             hardware::get_gate_status,
             hardware::print_receipt,
             export::save_export_file,
+            quick_login::quick_login_list,
+            quick_login::quick_login_sign_in,
+            quick_login::quick_login_remember,
+            quick_login::quick_login_forget,
         ])
         .run(tauri::generate_context!())
         .expect("Otopark Sistemi masaüstü kabuğu başlatılamadı");

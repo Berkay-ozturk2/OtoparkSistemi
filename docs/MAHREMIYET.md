@@ -161,8 +161,8 @@ Ayrıntılı alanlar: `docs/API_SOZLESMESI.md` §15.
 
 ### 4.4 Masaüstü uygulaması
 
-Yönetici masaüstü uygulamasındaki **Veri Mahremiyeti** sayfası (`desktop/OtoparkSistemi.Desktop.Core/ViewModels/DataPrivacyViewModel.cs`)
-yukarıdaki üç yönetici uç noktasını ve açık veri uç noktasını kullanır:
+Yönetim arayüzündeki **Veri Mahremiyeti** sayfası (`frontend/src/pages/admin/VeriMahremiyeti.jsx`, rota `/yonetim/veri-mahremiyeti`)
+web tarayıcısında ve Tauri masaüstü uygulamasında aynıdır. Yukarıdaki üç yönetici uç noktasını ve açık veri uç noktasını kullanır:
 
 - Kip, HMAC anahtarı (tanımlı/geçici), eski `HASH:` sayısı, `HMAC:` ve `ANON:` kayıt sayıları gösterilir. Eski özet varsa
   veya anahtar geçiciyse sayfanın üstünde uyarı çıkar.
@@ -170,8 +170,9 @@ yukarıdaki üç yönetici uç noktasını ve açık veri uç noktasını kullan
 - **Bekleyen günleri yayımla** `dp-releases/publish` çağırır; yayımlanmış günler değişmez.
 - **Açık veri önizlemesi** seçilen otopark ve tarih aralığındaki yayını gösterir: saatlik ortalama (yansız `noisyCounts`),
   gün listesi, seçilen günün grafiği (`counts`) ve CSV dışa aktarımı. CSV'de plaka veya kişi alanı yoktur.
-- Uygulama, `:` içeren plaka değerlerini listelerde "Anonim" olarak gösterir (§15.1).
-- Testler: `desktop/OtoparkSistemi.Desktop.Tests/DataPrivacyTests.cs`.
+- Uygulama, `:` içeren plaka değerlerini plaka rozetlerinde "Anonim" olarak gösterir (§15.1, `frontend/src/utils/plate.ts`).
+  Masaüstünde CSV dosyası yerel **Kaydet** penceresiyle kaydedilir.
+- Testler: `frontend/src/__tests__/privacyData.test.js`, `frontend/src/__tests__/anonymizedPlate.test.jsx`.
 
 ---
 

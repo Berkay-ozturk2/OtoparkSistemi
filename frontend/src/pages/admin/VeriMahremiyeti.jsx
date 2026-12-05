@@ -28,7 +28,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')
 
 /**
  * Veri mahremiyeti: plaka anonimleştirme durumu ve diferansiyel mahremiyetli açık veri yayını.
- * Masaüstü (WPF) "Veri Mahremiyeti" ekranının karşılığı. Ayrıntı: docs/MAHREMIYET.md
+ * Web ve masaüstünde (Tauri) aynı sayfa. Ayrıntı: docs/MAHREMIYET.md
  */
 export default function VeriMahremiyeti() {
   const toast = useToast();
