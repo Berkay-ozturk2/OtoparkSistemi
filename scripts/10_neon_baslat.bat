@@ -4,6 +4,7 @@ REM ===================================================================
 REM  SharkPark - Yerel backend'i ORTAK NEON PostgreSQL veritabanina bagli acar
 REM    Backend  : http://localhost:5080  (veri: Neon)
 REM    Goruntu  : http://localhost:8000
+REM    Tahmin   : http://localhost:8100  (Dokuman: /docs) - Konu 1, istege bagli
 REM    Arayuz   : http://localhost:5173
 REM  Baglanti bilgileri: backend\src\OtoparkSistemi.Api\appsettings.Neon.json
 REM  (bu dosya git'e gitmez; icindeki BURAYA_... alanlarini doldurun)
@@ -58,6 +59,9 @@ echo Backend hazir (Neon).
 
 :digerleri
 start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+REM Doluluk tahmin servisi: ortami yoksa kendisi kurar; kapali kalirsa backend anlik degerle calisir
+call :port_acik 8100
+if errorlevel 1 start "SharkPark - Tahmin (8100)" cmd /k ""%ROOT%\scripts\tahmin_servisi.bat""
 start "SharkPark - Arayuz (5173)" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
 
 set /a TRY=0
