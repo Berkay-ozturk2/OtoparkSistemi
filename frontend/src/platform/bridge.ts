@@ -62,6 +62,18 @@ export interface ServerHealth {
   visionOk: boolean;
 }
 
+/** Kayıtlı hızlı giriş sonucu (Rust QuickLoginOutcome) */
+export type QuickLoginOutcome =
+  | { status: 'signedIn'; session: { token: string; user: Record<string, unknown> }; saved: boolean }
+  | { status: 'invalidCredentials' };
+
+export interface QuickLoginBridge {
+  list(): Promise<string[]>;
+  signIn(email: string): Promise<QuickLoginOutcome>;
+  remember(email: string, password: string): Promise<QuickLoginOutcome>;
+  forget(email: string): Promise<void>;
+}
+
 /**
  * Masaüstü kabuğunun (src/platform/desktopAdapter) sağladığı uygulama. Tüm alanlar isteğe bağlıdır;
  * verilmeyenler web uygulamasına düşer.
@@ -85,6 +97,8 @@ export interface DesktopPlatformAdapter {
   getGateStatus?(gateId: string): Promise<GateStatus>;
   /** Sunucu adreslerinin sağlık kontrolü (Rust check_server_health) */
   checkServerHealth?(candidate?: ServerConfigInput): Promise<ServerHealth>;
+  /** Kayıtlı hızlı giriş (Rust quick_login_*); parola WebView'e dönmez */
+  quickLogin?: QuickLoginBridge;
 }
 
 /**
@@ -452,6 +466,43 @@ export function canCheckServerHealth(): boolean {
 export async function checkServerHealth(candidate: ServerConfigInput): Promise<ServerHealth> {
   if (!adapter?.checkServerHealth) throw new Error('Sağlık kontrolü yalnızca masaüstü uygulamasında kullanılabilir.');
   return adapter.checkServerHealth(candidate);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kayıtlı hızlı giriş (yalnızca masaüstü; parola işletim sistemi deposunda, WebView'e dönmez)
+
+/** Kayıtlı hızlı giriş kullanılabilir mi? (web'de her zaman false) */
+export function canQuickLogin(): boolean {
+  const q = adapter?.quickLogin;
+  return !!q && (['list', 'signIn', 'remember', 'forget'] as const).every((k) => typeof q[k] === 'function');
+}
+
+function quickLoginApi(): QuickLoginBridge {
+  if (!adapter?.quickLogin || !canQuickLogin()) {
+    throw new Error('Kayıtlı hızlı giriş yalnızca masaüstü uygulamasında kullanılabilir.');
+  }
+  return adapter.quickLogin;
+}
+
+/** Etkin sunucu için kayıtlı e-postalar. */
+export async function quickLoginList(): Promise<string[]> {
+  const list = await quickLoginApi().list();
+  return Array.isArray(list) ? list.filter((e): e is string => typeof e === 'string') : [];
+}
+
+/** Kayıtlı parolayla giriş (isteği masaüstü kabuğu atar). */
+export async function quickLoginSignIn(email: string): Promise<QuickLoginOutcome> {
+  return quickLoginApi().signIn(email);
+}
+
+/** Parolayla giriş yapar; başarılı personel girişinde parolayı kaydeder. */
+export async function quickLoginRemember(email: string, password: string): Promise<QuickLoginOutcome> {
+  return quickLoginApi().remember(email, password);
+}
+
+/** Kaydı siler */
+export async function quickLoginForget(email: string): Promise<void> {
+  return quickLoginApi().forget(email);
 }
 
 // ---------------------------------------------------------------------------------------------

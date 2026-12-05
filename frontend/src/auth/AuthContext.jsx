@@ -107,6 +107,21 @@ export function AuthProvider({ children }) {
     [persist],
   );
 
+  /**
+   * Başka bir kanaldan alınmış giriş yanıtını ({ token, user }) oturum olarak kullanır.
+   * Masaüstündeki kayıtlı hızlı giriş bunu kullanır: istek Rust tarafından atılır, parola WebView'e dönmez.
+   */
+  const adoptSession = useCallback(
+    (res) => {
+      if (!res || typeof res.token !== 'string' || !res.token || !res.user || !res.user.role) {
+        throw new Error('Sunucu yanıtı beklenmedik biçimde.');
+      }
+      persist(res.token, res.user);
+      return res.user;
+    },
+    [persist],
+  );
+
   const register = useCallback(
     async (data) => {
       const res = await authApi.register(data);
@@ -126,10 +141,11 @@ export function AuthProvider({ children }) {
       clearSessionExpired: () => setSessionExpired(false),
       hasRole: (...roles) => !!state.user && roles.includes(state.user.role),
       login,
+      adoptSession,
       register,
       logout,
     }),
-    [state, sessionExpired, login, register, logout],
+    [state, sessionExpired, login, adoptSession, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

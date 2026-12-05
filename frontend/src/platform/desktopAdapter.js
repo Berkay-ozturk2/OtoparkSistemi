@@ -87,6 +87,30 @@ export default async function createDesktopAdapter() {
         throw new Error(typeof error === 'string' ? error : 'Bariyer durumu okunamadı.');
       });
     },
+    // Kayıtlı hızlı giriş: parola Rust tarafında keyring'de tutulur, giriş isteğini Rust atar.
+    // Sunucu adresi arayüzden gönderilmez; Rust etkin (doğrulanmış) ayarı kullanır.
+    quickLogin: {
+      list() {
+        return invoke('quick_login_list').catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Kayıtlı hesaplar okunamadı.');
+        });
+      },
+      signIn(email) {
+        return invoke('quick_login_sign_in', { email }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Hızlı giriş yapılamadı.');
+        });
+      },
+      remember(email, password) {
+        return invoke('quick_login_remember', { email, password }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Giriş yapılamadı.');
+        });
+      },
+      forget(email) {
+        return invoke('quick_login_forget', { email }).catch((error) => {
+          throw new Error(typeof error === 'string' ? error : 'Kayıt silinemedi.');
+        });
+      },
+    },
     secureStorage: {
       getToken() {
         return token;

@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:desktop": "vite build --mode desktop",
+    "check:dist-secrets": "node scripts/check-dist-secrets.mjs",
     "lint": "eslint .",
     "format": "prettier --write",
     "format:check": "prettier --check",
