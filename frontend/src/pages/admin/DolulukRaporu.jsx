@@ -11,6 +11,7 @@ import EmptyState from '../../components/EmptyState';
 import LotSelector from '../../components/LotSelector';
 import { useLot } from '../../lot/LotContext';
 import { downloadCsv, csvNumber } from '../../utils/csv';
+import ReportExportButtons from '../../components/ReportExportButtons';
 import { formatDate, formatDuration, formatHour, formatNumber, formatPercent } from '../../utils/format';
 
 /** UC-10: Doluluk raporunu al */
@@ -19,6 +20,7 @@ export default function DolulukRaporu() {
   const [range, setRange] = useState(() => presetRange(6));
   const [lot, setLot] = useState(''); // '' = tüm otoparklar
   const lotRef = useRef(lot);
+  const chartsRef = useRef(null);
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -124,6 +126,44 @@ export default function DolulukRaporu() {
     );
   };
 
+  const buildPdfSpec = (images) => ({
+    title: 'Doluluk Raporu',
+    subtitle: `${formatDate(range.from)} – ${formatDate(range.to)} · ${lot ? lotName(lot) : 'Tüm otoparklar'}`,
+    summary: [
+      { label: 'Toplam giriş', value: formatNumber(report?.totalEntries ?? 0, 0) },
+      { label: 'Ortalama kalış', value: formatDuration(report?.averageDurationMinutes) },
+      {
+        label: 'Pik saat',
+        value: peak && peak.entries > 0 ? formatHour(peak.hour) : '—',
+        sub: peak && peak.entries > 0 ? `${peak.entries} giriş` : undefined,
+      },
+      {
+        label: 'Ort. doluluk',
+        value: avgOcc != null ? formatPercent(avgOcc, 1) : '—',
+        sub: busiestDay ? `En yoğun gün: ${formatDate(busiestDay.date)}` : undefined,
+      },
+    ],
+    images,
+    tables: [
+      {
+        title: 'Günlük özet',
+        head: ['Tarih', 'Giriş', 'Ortalama kalış', 'Pik saat'],
+        body: daily.map((d) => [formatDate(d.date), formatNumber(d.entries, 0), formatDuration(d.averageDurationMinutes), formatHour(d.peakHour)]),
+        align: { 1: 'right', 2: 'right', 3: 'right' },
+      },
+      {
+        title: 'Saatlik dağılım',
+        head: ['Saat', 'Giriş', 'Ortalama doluluk'],
+        body: hourly.map((h) => [formatHour(h.hour), formatNumber(h.entries, 0), formatPercent(Number(h.averageOccupancyRate) || 0, 1)]),
+        align: { 1: 'right', 2: 'right' },
+      },
+    ],
+    notes: [
+      'Günlük pik saat, en çok girişin kaydedildiği saattir.',
+      'Ortalama doluluk, seçilen aralıktaki her saat için hesaplanan doluluk oranlarının ortalamasıdır.',
+    ],
+  });
+
   return (
     <div>
       <PageHeader
@@ -132,10 +172,13 @@ export default function DolulukRaporu() {
         subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen tarih aralığında saatlik giriş yoğunluğu, ortalama doluluk ve günlük özet (UC-10).`}
         actions={
           <>
-            <button type="button" className="btn btn-outline-secondary" onClick={exportCsv} disabled={!hasData}>
-              <i aria-hidden="true" className="bi bi-filetype-csv me-1" />
-              CSV indir
-            </button>
+            <ReportExportButtons
+              onCsv={exportCsv}
+              buildPdf={buildPdfSpec}
+              pdfFileName={`doluluk-raporu_${lot || 'tum'}_${range.from}_${range.to}.pdf`}
+              chartsRef={chartsRef}
+              disabled={!hasData}
+            />
             <button type="button" className="btn btn-outline-secondary no-print" onClick={() => window.print()} disabled={!hasData} aria-label="Raporu yazdır" title="Raporu yazdır">
               <i aria-hidden="true" className="bi bi-printer" />
             </button>
@@ -172,7 +215,7 @@ export default function DolulukRaporu() {
           </EmptyState>
         </div>
       ) : report ? (
-        <>
+        <div ref={chartsRef}>
           <div className="row g-3 mb-4">
             <div className="col-6 col-xl-3">
               <StatCard icon="bi-box-arrow-in-right" label="Toplam giriş" value={formatNumber(report.totalEntries, 0)} variant="primary" />
@@ -255,7 +298,7 @@ export default function DolulukRaporu() {
               )}
             </div>
           </div>
-        </>
+        </div>
       ) : null}
     </div>
   );

@@ -12,6 +12,9 @@ import LotSelector from '../../components/LotSelector';
 import { useLot } from '../../lot/LotContext';
 import { useToast } from '../../components/Toast';
 import { normalizePlate } from '../../utils/plate';
+import ReceiptButton from '../../components/ReceiptButton';
+import { buildExitReceipt, buildPaymentReceipt } from '../../utils/receipt';
+import { canPrintReceipt } from '../../platform/bridge';
 import { decisionInfo, formatCurrency, formatDateTime, formatDuration, minutesSince } from '../../utils/format';
 
 /** Aktif oturumlar: arama, nakit ödeme (UC-03 gişe), manuel çıkış */
@@ -28,6 +31,8 @@ export default function AktifAraclar() {
   const [cashFor, setCashFor] = useState(null);
   const [exitFor, setExitFor] = useState(null);
   const [busy, setBusy] = useState(false);
+  // Masaüstünde son ödeme / çıkış için "Fiş Yazdır" (web'de gösterilmez)
+  const [lastReceipt, setLastReceipt] = useState(null);
   const [, setTick] = useState(0);
   const reloadTimer = useRef(null);
 
@@ -87,6 +92,18 @@ export default function AktifAraclar() {
       const res = await cashPayment(cashFor.id);
       if (res?.status === 'Success' || res?.status === undefined) {
         toast.success(res?.message || `${formatCurrency(res?.amount ?? cashFor.fee)} nakit ödeme alındı.`);
+        const amount = res?.amount ?? due(cashFor);
+        setLastReceipt({
+          text: `${cashFor.plate} · ${formatCurrency(amount)} nakit ödeme`,
+          receipt: buildPaymentReceipt({
+            plate: cashFor.plate,
+            lotCode: cashFor.lotCode,
+            lotName: cashFor.lotCode ? lotName(cashFor.lotCode) : undefined,
+            entryTime: cashFor.entryTime,
+            amount,
+            paymentId: res?.paymentId,
+          }),
+        });
       } else {
         toast.warning(res?.message || 'Ödeme kaydedilemedi.');
       }
@@ -105,8 +122,20 @@ export default function AktifAraclar() {
       const res = await manualExit(normalizePlate(exitFor.plate), exitFor.lotCode || lot || undefined);
       const info = decisionInfo(res?.decision);
       const msg = res?.message || info.label;
-      if (res?.decision === 'Allowed') toast.success(`Çıkış yapıldı: ${msg}`);
-      else toast.warning(`${info.label}: ${msg}`);
+      if (res?.decision === 'Allowed') {
+        toast.success(`Çıkış yapıldı: ${msg}`);
+        const lotCode = exitFor.lotCode || lot || undefined;
+        setLastReceipt({
+          text: `${exitFor.plate} çıkış yaptı`,
+          receipt: buildExitReceipt({
+            plate: exitFor.plate,
+            lotCode,
+            lotName: lotCode ? lotName(lotCode) : undefined,
+            fee: res?.fee ?? exitFor.fee,
+            sessionId: res?.sessionId ?? exitFor.id,
+          }),
+        });
+      } else toast.warning(`${info.label}: ${msg}`);
       setExitFor(null);
       load();
     } catch (err) {
@@ -136,6 +165,15 @@ export default function AktifAraclar() {
           </>
         }
       />
+
+      {lastReceipt && canPrintReceipt() && (
+        <div className="alert alert-success d-flex align-items-center gap-2 py-2" role="status">
+          <i aria-hidden="true" className="bi bi-receipt" />
+          <span className="me-auto">Son işlem: {lastReceipt.text}</span>
+          <ReceiptButton receipt={lastReceipt.receipt} />
+          <button type="button" className="btn-close" aria-label="Kapat" onClick={() => setLastReceipt(null)} />
+        </div>
+      )}
 
       <div className="card mb-3">
         <div className="card-body">

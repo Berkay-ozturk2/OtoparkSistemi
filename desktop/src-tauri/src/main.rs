@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod credentials;
+mod export;
 mod hardware;
 mod operator;
 mod server;
@@ -8,6 +9,7 @@ mod server;
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(server::SettingsLock::default())
@@ -36,6 +38,7 @@ fn main() {
             hardware::open_gate,
             hardware::get_gate_status,
             hardware::print_receipt,
+            export::save_export_file,
         ])
         .run(tauri::generate_context!())
         .expect("Otopark Sistemi masaüstü kabuğu başlatılamadı");

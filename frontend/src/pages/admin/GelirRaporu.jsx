@@ -11,6 +11,7 @@ import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import { downloadCsv, csvNumber } from '../../utils/csv';
+import ReportExportButtons from '../../components/ReportExportButtons';
 import { formatCurrency, formatDate, formatNumber, formatPercent, paymentMethodLabel } from '../../utils/format';
 
 const GROUPS = [
@@ -40,6 +41,7 @@ export default function GelirRaporu() {
   const [range, setRange] = useState(() => presetRange(29));
   const [lot, setLot] = useState(''); // '' = tüm otoparklar
   const lotRef = useRef(lot);
+  const chartsRef = useRef(null);
   const [groupBy, setGroupBy] = useState('day');
   const [chartType, setChartType] = useState('bar');
   const [report, setReport] = useState(null);
@@ -157,6 +159,39 @@ export default function GelirRaporu() {
     downloadCsv(`gelir-raporu_${lot || 'tum'}_${range.from}_${range.to}_${loadedGroup}.csv`, ['Gelir Raporu', `${formatDate(range.from)} - ${formatDate(range.to)}`, lot ? lotName(lot) : 'Tüm otoparklar'], rows);
   };
 
+  const groupName = GROUPS.find((g) => g.value === loadedGroup)?.label || 'Günlük';
+  const buildPdfSpec = (images) => ({
+    title: 'Gelir Raporu',
+    subtitle: `${formatDate(range.from)} – ${formatDate(range.to)} · ${lot ? lotName(lot) : 'Tüm otoparklar'} · ${groupName} gruplama`,
+    summary: [
+      { label: 'Toplam gelir', value: formatCurrency(report?.total) },
+      { label: 'İşlem sayısı', value: formatNumber(report?.count ?? 0, 0) },
+      { label: 'Oturum başına ort.', value: formatCurrency(report?.averagePerSession) },
+      { label: 'En yüksek dönem', value: best ? formatCurrency(best.amount) : '—', sub: best ? periodLabel(best.period, loadedGroup) : undefined },
+    ],
+    images,
+    tables: [
+      {
+        title: `${groupName} dönem tablosu`,
+        head: ['Dönem', 'İşlem', 'Gelir', 'İşlem başına'],
+        body: series.map((s) => [
+          periodLabel(s.period, loadedGroup),
+          formatNumber(s.count, 0),
+          formatCurrency(s.amount),
+          s.count ? formatCurrency(s.amount / s.count) : '—',
+        ]),
+        foot: [['Toplam', formatNumber(report?.count ?? 0, 0), formatCurrency(report?.total), formatCurrency(report?.averagePerSession)]],
+        align: { 1: 'right', 2: 'right', 3: 'right' },
+      },
+      {
+        title: 'Ödeme yöntemine göre',
+        head: ['Ödeme yöntemi', 'Gelir', 'Pay'],
+        body: byMethod.map((m) => [paymentMethodLabel(m.method), formatCurrency(m.amount), formatPercent(methodTotal ? m.amount / methodTotal : 0, 1)]),
+        align: { 1: 'right', 2: 'right' },
+      },
+    ],
+  });
+
   const SeriesChart = chartType === 'line' ? Line : Bar;
 
   return (
@@ -167,10 +202,13 @@ export default function GelirRaporu() {
         subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen aralıktaki tahsilatlar: dönemsel seri, ödeme yöntemine göre dağılım ve toplamlar (UC-11).`}
         actions={
           <>
-            <button type="button" className="btn btn-outline-secondary" onClick={exportCsv} disabled={!hasData}>
-              <i aria-hidden="true" className="bi bi-filetype-csv me-1" />
-              CSV indir
-            </button>
+            <ReportExportButtons
+              onCsv={exportCsv}
+              buildPdf={buildPdfSpec}
+              pdfFileName={`gelir-raporu_${lot || 'tum'}_${range.from}_${range.to}_${loadedGroup}.pdf`}
+              chartsRef={chartsRef}
+              disabled={!hasData}
+            />
             <button type="button" className="btn btn-outline-secondary no-print" onClick={() => window.print()} disabled={!hasData} aria-label="Raporu yazdır" title="Raporu yazdır">
               <i aria-hidden="true" className="bi bi-printer" />
             </button>
@@ -227,7 +265,7 @@ export default function GelirRaporu() {
           </EmptyState>
         </div>
       ) : report ? (
-        <>
+        <div ref={chartsRef}>
           <div className="row g-3 mb-4">
             <div className="col-6 col-xl-3">
               <StatCard icon="bi-cash-stack" label="Toplam gelir" value={formatCurrency(report.total)} variant="teal" />
@@ -346,7 +384,7 @@ export default function GelirRaporu() {
               </div>
             </div>
           </div>
-        </>
+        </div>
       ) : null}
     </div>
   );

@@ -23,6 +23,7 @@ export const OPERATOR_LINKS = [
   { to: '/operator/manuel-gecis', label: 'Manuel Geçiş', icon: 'bi-sign-turn-right' },
   { to: '/operator/kamera-testi', label: 'Kamera Testi', icon: 'bi-camera-video' },
   { to: '/operator/ajan-ofisi', label: 'Ajan Ofisi', icon: 'bi-people' },
+  { to: '/operator/kamera', label: 'Canlı Kamera', icon: 'bi-camera-reels' },
 ];
 
 /** Yönetim işleri (yönetici "Yönetim" grubu) */
@@ -42,6 +43,7 @@ export const ADMIN_REPORT_LINKS = [
   { divider: true },
   { to: '/yonetim/denetim-kayitlari', label: 'Denetim Kayıtları', icon: 'bi-journal-text' },
   { to: '/yonetim/kvkk-talepleri', label: 'KVKK Talepleri', icon: 'bi-shield-lock' },
+  { to: '/yonetim/veri-mahremiyeti', label: 'Veri Mahremiyeti', icon: 'bi-incognito' },
 ];
 
 /** Yöneticinin tüm sayfaları (panel + yönetim + raporlar) */
@@ -66,7 +68,7 @@ const HOW_LINK = PUBLIC_LINKS[4];
 const MOBILITY_LINK = PUBLIC_LINKS[5];
 const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: [...PUBLIC_LINKS.slice(1, 4), MOBILITY_LINK] };
 const PUBLIC_GROUP = { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS };
-const [OP_LIVE, OP_QUEUE, OP_ACTIVE, OP_VIOLATIONS, OP_MANUAL, OP_CAMERA, OP_AGENTS] = OPERATOR_LINKS;
+const [OP_LIVE, OP_QUEUE, OP_ACTIVE, OP_VIOLATIONS, OP_MANUAL, OP_CAMERA, OP_AGENTS, OP_LIVE_CAMERA] = OPERATOR_LINKS;
 
 /**
  * Role göre üst menü: tek satıra sığsın diye en çok beş öğe.
@@ -87,7 +89,7 @@ export function buildMenu(role) {
         OP_LIVE,
         { dropdown: true, label: 'Araç Akışı', icon: 'bi-car-front', items: [OP_QUEUE, OP_ACTIVE, OP_MANUAL] },
         OP_VIOLATIONS,
-        { dropdown: true, label: 'Kamera', icon: 'bi-camera-video', items: [OP_CAMERA, OP_AGENTS] },
+        { dropdown: true, label: 'Kamera', icon: 'bi-camera-video', items: [OP_LIVE_CAMERA, OP_CAMERA, OP_AGENTS] },
         PUBLIC_GROUP,
       ];
     case 'Driver':

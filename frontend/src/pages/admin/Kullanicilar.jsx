@@ -9,6 +9,7 @@ import Modal from '../../components/Modal';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import { ROLE_LABELS, formatDate, roleLabel } from '../../utils/format';
+import { generatePassword } from '../../utils/password';
 
 const ROLE_VARIANT = { Admin: 'danger', Operator: 'info', Driver: 'secondary' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,8 +42,19 @@ function UserForm({ value, onChange, isNew }) {
           <label className="form-label" htmlFor="uf-pw">
             Geçici parola
           </label>
-          <input id="uf-pw" type="text" className="form-control" value={value.password} onChange={set('password')} autoComplete="new-password" />
-          <div className="form-text">En az 8 karakter. Kullanıcıya güvenli kanaldan iletin.</div>
+          <div className="input-group">
+            <input id="uf-pw" type="text" className="form-control font-monospace" value={value.password} onChange={set('password')} autoComplete="new-password" />
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => onChange({ ...value, password: generatePassword() })}
+              title="Güçlü rastgele parola üret"
+            >
+              <i aria-hidden="true" className="bi bi-shuffle me-1" />
+              Üret
+            </button>
+          </div>
+          <div className="form-text">En az 8 karakter. Kaydedince parola bir kez gösterilir; kullanıcıya güvenli kanaldan iletin.</div>
         </div>
       )}
       <div className="col-md-6">
@@ -85,6 +97,9 @@ export default function Kullanicilar() {
   const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // Yeni hesabın ilk giriş parolası: yalnızca oluşturma sonrası bir kez gösterilir
+  const [credential, setCredential] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -136,6 +151,8 @@ export default function Kullanicilar() {
           password: editing.password,
           role: editing.role,
         });
+        setCopied(false);
+        setCredential({ email: editing.email.trim(), password: editing.password });
         toast.success('Kullanıcı oluşturuldu.');
       } else {
         await updateUser(editing.id, {
@@ -196,7 +213,7 @@ export default function Kullanicilar() {
             className="btn btn-accent"
             onClick={() => {
               setFormError(null);
-              setEditing({ fullName: '', email: '', phone: '', password: '', role: 'Operator', isActive: true });
+              setEditing({ fullName: '', email: '', phone: '', password: generatePassword(), role: 'Operator', isActive: true });
             }}
           >
             <i aria-hidden="true" className="bi bi-person-plus me-1" />
@@ -342,6 +359,54 @@ export default function Kullanicilar() {
         onCancel={() => setToDelete(null)}
         message={toDelete ? `${toDelete.fullName} (${toDelete.email}) kullanıcısı silinecek. Bu işlem geri alınamaz.` : ''}
       />
+
+      <Modal
+        show={!!credential}
+        title="İlk giriş parolası"
+        icon="bi-key"
+        tone="warning"
+        staticBackdrop
+        onClose={() => setCredential(null)}
+        footer={
+          <button type="button" className="btn btn-primary" onClick={() => setCredential(null)}>
+            Kaydettim, kapat
+          </button>
+        }
+      >
+        {credential && (
+          <>
+            <div className="fw-semibold mb-1">{credential.email}</div>
+            <p className="small text-secondary mb-3">
+              Parola yalnızca bu pencerede gösterilir ve tekrar görüntülenemez. Kullanıcıya güvenli bir kanaldan iletin.
+            </p>
+            <div className="input-group">
+              <input
+                type="text"
+                readOnly
+                className="form-control font-monospace"
+                value={credential.password}
+                aria-label="Üretilen ilk giriş parolası"
+                onFocus={(e) => e.target.select()}
+              />
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(credential.password);
+                    setCopied(true);
+                  } catch {
+                    toast.warning('Pano kullanılamıyor; parolayı seçip kopyalayın.');
+                  }
+                }}
+              >
+                <i aria-hidden="true" className={`bi ${copied ? 'bi-check2' : 'bi-clipboard'} me-1`} />
+                {copied ? 'Kopyalandı' : 'Kopyala'}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

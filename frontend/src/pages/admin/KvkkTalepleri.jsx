@@ -6,6 +6,7 @@ import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import Modal from '../../components/Modal';
+import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import { PRIVACY_STATUS, formatDateTime, minutesSince, privacyStatus, privacyTypeLabel } from '../../utils/format';
 
@@ -20,6 +21,7 @@ export default function KvkkTalepleri() {
   const [statusFilter, setStatusFilter] = useState('Open');
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [confirmAnon, setConfirmAnon] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -46,11 +48,24 @@ export default function KvkkTalepleri() {
   );
   const counts = items.reduce((acc, i) => ({ ...acc, [i.status || 'Open']: (acc[i.status || 'Open'] || 0) + 1 }), {});
 
-  const save = async () => {
+  // Silme talebi çözülünce plaka geri alınamaz biçimde anonimleştirilir: önce onay istenir
+  const needsAnonymizationConfirm = (r) => r?.type === 'Delete' && r?.status === 'Resolved' && !!r?.plate;
+
+  const save = async (confirmed = false) => {
+    const note = String(editing.note || '').trim();
+    if ((editing.status || 'Open') !== 'Open' && !note) {
+      toast.warning('Talebi kapatmak için sonuç notu girin.');
+      return;
+    }
+    if (!confirmed && needsAnonymizationConfirm(editing)) {
+      setConfirmAnon(true);
+      return;
+    }
     setSaving(true);
     try {
-      await updatePrivacyRequest(editing.id, { status: editing.status, note: editing.note || '' });
-      setItems((list) => list.map((i) => (i.id === editing.id ? { ...i, status: editing.status, note: editing.note } : i)));
+      const updated = await updatePrivacyRequest(editing.id, { status: editing.status, note });
+      const next = updated && typeof updated === 'object' ? updated : { status: editing.status, note };
+      setItems((list) => list.map((i) => (i.id === editing.id ? { ...i, ...next } : i)));
       toast.success('Talep güncellendi.');
       setEditing(null);
     } catch (err) {
@@ -169,7 +184,7 @@ export default function KvkkTalepleri() {
             <button type="button" className="btn btn-light" onClick={() => setEditing(null)} disabled={saving}>
               Vazgeç
             </button>
-            <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+            <button type="button" className="btn btn-primary" onClick={() => save()} disabled={saving}>
               {saving && <span className="spinner-border spinner-border-sm me-2" />}
               Kaydet
             </button>
@@ -229,6 +244,26 @@ export default function KvkkTalepleri() {
           </>
         )}
       </Modal>
+
+      <ConfirmModal
+        show={confirmAnon}
+        title="Plaka anonimleştirme onayı"
+        icon="bi-shield-exclamation"
+        variant="danger"
+        confirmText="Anonimleştir ve sonuçlandır"
+        cancelText="Vazgeç"
+        busy={saving}
+        onConfirm={() => {
+          setConfirmAnon(false);
+          save(true);
+        }}
+        onCancel={() => setConfirmAnon(false)}
+        message={
+          editing?.plate
+            ? `${editing.plate} plakası tamamlanmış park oturumları, geçiş kayıtları, sonuçlanmış onay kayıtları ve kapanmış rezervasyonlardan silinecek; her kayda farklı rastgele belirteç verilir ve kayıtlar birbirine bağlanamaz. Bu işlem geri alınamaz. Talep sonuçlandırılsın mı?`
+            : ''
+        }
+      />
     </div>
   );
 }

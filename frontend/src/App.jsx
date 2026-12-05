@@ -32,6 +32,9 @@ const IS_DESKTOP = APP_TARGET === 'desktop';
 const AnaSayfa = IS_DESKTOP ? null : lazy(() => import('./pages/public/AnaSayfa'));
 const NasilCalisir = IS_DESKTOP ? null : lazy(() => import('./pages/public/NasilCalisir'));
 
+// Masaüstü sunucu ayarları (yalnızca masaüstünde açılır; web'de ana sayfaya yönlendirir)
+const SunucuAyarlari = lazy(() => import('./pages/desktop/SunucuAyarlari'));
+
 // Akıllı Ulaşım (Konu 1; grafikler — tembel)
 const AkilliUlasim = lazy(() => import('./pages/public/AkilliUlasim'));
 
@@ -41,6 +44,7 @@ const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
 const AktifAraclar = lazy(() => import('./pages/operator/AktifAraclar'));
 const ManuelGecis = lazy(() => import('./pages/operator/ManuelGecis'));
 const KameraTesti = lazy(() => import('./pages/operator/KameraTesti'));
+const CanliKamera = lazy(() => import('./pages/operator/CanliKamera'));
 const AjanOfisi = lazy(() => import('./pages/operator/AjanOfisi'));
 const Ihlaller = lazy(() => import('./pages/operator/Ihlaller'));
 
@@ -53,6 +57,7 @@ const DolulukRaporu = lazy(() => import('./pages/admin/DolulukRaporu'));
 const GelirRaporu = lazy(() => import('./pages/admin/GelirRaporu'));
 const DenetimKayitlari = lazy(() => import('./pages/admin/DenetimKayitlari'));
 const KvkkTalepleri = lazy(() => import('./pages/admin/KvkkTalepleri'));
+const VeriMahremiyeti = lazy(() => import('./pages/admin/VeriMahremiyeti'));
 const Otoparklar = lazy(() => import('./pages/admin/Otoparklar'));
 const EngelliIzinleri = lazy(() => import('./pages/admin/EngelliIzinleri'));
 const Abonelikler = lazy(() => import('./pages/admin/Abonelikler'));
@@ -116,6 +121,7 @@ export default function App() {
         <Route path="giris" element={<Giris />} />
         <Route path="kayit" element={<KayitOl />} />
         <Route path="kvkk" element={<KvkkAydinlatma />} />
+        <Route path="sunucu-ayarlari" element={page(SunucuAyarlari)} />
 
         {/* Sürücü */}
         <Route path="surucu" element={<ProtectedRoute roles={[ROLES.Driver]} />}>
@@ -131,6 +137,7 @@ export default function App() {
           <Route path="aktif-araclar" element={page(AktifAraclar)} />
           <Route path="ihlaller" element={page(Ihlaller)} />
           <Route path="manuel-gecis" element={page(ManuelGecis)} />
+          <Route path="kamera" element={page(CanliKamera)} />
           <Route path="kamera-testi" element={page(KameraTesti)} />
           <Route path="ajan-ofisi" element={page(AjanOfisi)} />
         </Route>
@@ -148,6 +155,7 @@ export default function App() {
           <Route path="raporlar/gelir" element={page(GelirRaporu)} />
           <Route path="denetim-kayitlari" element={page(DenetimKayitlari)} />
           <Route path="kvkk-talepleri" element={page(KvkkTalepleri)} />
+          <Route path="veri-mahremiyeti" element={page(VeriMahremiyeti)} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

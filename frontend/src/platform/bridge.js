@@ -274,6 +274,112 @@ export function playAlertSound(type, opts = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Dosya kaydetme (rapor dışa aktarma)
+
+const EXPORT_MIME = { csv: 'text/csv;charset=utf-8', pdf: 'application/pdf' };
+
+/** Blob | ArrayBuffer | TypedArray | string → Uint8Array */
+async function toBytes(data) {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  if (typeof data === 'string') return new TextEncoder().encode(data);
+  if (data && typeof data.arrayBuffer === 'function') return new Uint8Array(await data.arrayBuffer());
+  throw new TypeError('saveFile: desteklenmeyen içerik.');
+}
+
+function browserDownload(fileName, data, mime) {
+  const blob = typeof Blob !== 'undefined' && data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Dışa aktarılan dosyayı kaydeder.
+ * Masaüstü: yerel kaydetme penceresi (Rust `save_export_file`); hedef yolu kullanıcı seçer.
+ * Web: tarayıcı indirmesi.
+ * @param {string} fileName  önerilen ad, ör. "gelir-raporu.pdf"
+ * @param {Blob|ArrayBuffer|Uint8Array|string} data
+ * @param {{ kind: 'csv'|'pdf' }} opts
+ * @returns {Promise<{ status: 'saved'|'cancelled'|'downloaded' }>}  hata olursa reddedilir
+ */
+export async function saveFile(fileName, data, { kind } = {}) {
+  if (kind !== 'csv' && kind !== 'pdf') throw new TypeError('saveFile: kind "csv" ya da "pdf" olmalı.');
+  if (adapter && typeof adapter.saveFile === 'function') {
+    const bytes = await toBytes(data);
+    const result = await adapter.saveFile({ fileName, kind, bytes });
+    return { status: result?.status === 'saved' ? 'saved' : 'cancelled' };
+  }
+  browserDownload(fileName, data, EXPORT_MIME[kind]);
+  return { status: 'downloaded' };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Masaüstü donanımı (bariyer, fiş yazıcı) ve sunucu sağlık kontrolü — web'de yoktur
+
+/** Fiş yazıcı köprüsü var mı? (yalnızca masaüstü) */
+export function canPrintReceipt() {
+  return typeof adapter?.printReceipt === 'function';
+}
+
+/**
+ * Fiş yazdırır. Web'de kullanılamaz (düğme gizlenmelidir).
+ * @param {{ title: string, lines: string[] }} receipt
+ * @returns {Promise<{ status: 'mock' | 'prepared' }>}
+ */
+export async function printReceipt(receipt) {
+  if (!canPrintReceipt()) throw new Error('Fiş yazdırma yalnızca masaüstü uygulamasında kullanılabilir.');
+  return adapter.printReceipt({ title: receipt.title, lines: receipt.lines });
+}
+
+/** Bariyer köprüsü var mı? (yalnızca masaüstü) */
+export function canControlGate() {
+  return typeof adapter?.openGate === 'function' && typeof adapter?.getGateStatus === 'function';
+}
+
+/** Bariyer kimliği: Rust tarafı yalnızca harf, rakam, "-" ve "_" kabul eder (en çok 32) */
+export function gateId(lotCode, gate) {
+  const lot = String(lotCode || 'GENEL').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20) || 'GENEL';
+  return `${lot}-${gate === 'Exit' ? 'cikis' : 'giris'}`;
+}
+
+/**
+ * Bariyeri açar (masaüstü). @returns {Promise<'mockOpen'|'mockClosed'|'unknown'>}
+ * @param {string} id  gateId() ile üretilmiş kimlik
+ */
+export async function openGate(id, durationMs = 5000) {
+  if (!canControlGate()) throw new Error('Bariyer kontrolü yalnızca masaüstü uygulamasında kullanılabilir.');
+  return adapter.openGate(id, durationMs);
+}
+
+/** Bariyer durumu (masaüstü). @returns {Promise<'mockOpen'|'mockClosed'|'unknown'>} */
+export async function getGateStatus(id) {
+  if (!canControlGate()) throw new Error('Bariyer kontrolü yalnızca masaüstü uygulamasında kullanılabilir.');
+  return adapter.getGateStatus(id);
+}
+
+/** Sunucu sağlık kontrolü köprüsü var mı? (yalnızca masaüstü) */
+export function canCheckServerHealth() {
+  return typeof adapter?.checkServerHealth === 'function';
+}
+
+/**
+ * Verilen adreslere ulaşılabiliyor mu? (masaüstü; istek Rust tarafından atılır, CORS'a takılmaz)
+ * @param {{ apiUrl?: string, visionUrl?: string }} candidate
+ * @returns {Promise<{ apiOk: boolean, visionOk: boolean }>}
+ */
+export async function checkServerHealth(candidate) {
+  if (!canCheckServerHealth()) throw new Error('Sağlık kontrolü yalnızca masaüstü uygulamasında kullanılabilir.');
+  return adapter.checkServerHealth(candidate);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Açılış
 
 // desktopAdapter.js isteğe bağlıdır: dosya yoksa glob boş döner ve derleme yine geçer.

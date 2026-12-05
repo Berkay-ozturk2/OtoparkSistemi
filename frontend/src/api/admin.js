@@ -65,6 +65,24 @@ export function updatePrivacyRequest(id, { status, note }) {
   return api.put(`/api/admin/privacy-requests/${id}`, { status, note });
 }
 
+// ---- Veri mahremiyeti (sözleşme §15, docs/MAHREMIYET.md) ----
+/** Anonimleştirme ve diferansiyel mahremiyet durumu */
+export function getPrivacyStatus() {
+  return api.get('/api/admin/privacy/status');
+}
+/** Anahtarsız eski "HASH:" özetlerini rastgele belirteçle değiştirir → { tokenizedPlates, maskedAuditLogs, message } */
+export function migrateLegacyPlates() {
+  return api.post('/api/admin/privacy/legacy-migration');
+}
+/** Tamamlanmış günleri diferansiyel mahremiyetle yayımlar → { publishedDays, dates, message } */
+export function publishDpReleases() {
+  return api.post('/api/admin/privacy/dp-releases/publish');
+}
+/** Herkese açık, gürültülü saatlik giriş yayını (oturum anahtarı gönderilmez). from/to: yyyy-MM-dd */
+export function getOpenHourlyEntries({ lot, from, to }) {
+  return api.get(`/api/open/entries/hourly${qs({ lot, from, to })}`, { auth: false });
+}
+
 // ---- Demo verisi ----
 export function generateDemoData() {
   return api.post('/api/admin/demo-data');
