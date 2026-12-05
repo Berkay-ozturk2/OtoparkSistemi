@@ -16,7 +16,8 @@ export default async function createDesktopAdapter() {
   const runtime = window.__TAURI_INTERNALS__;
   if (typeof runtime?.invoke !== 'function') return null;
 
-  const invoke = (command, args) => runtime.invoke(command, args);
+  // Argümanı olmayan komutlarda ikinci parametre hiç geçilmez (Tauri ile birebir aynı çağrı)
+  const invoke = (command, args) => (args === undefined ? runtime.invoke(command) : runtime.invoke(command, args));
   let config = await invoke('get_server_config').catch(() => {
     reportFailure('Sunucu ayarları okunamadı');
     return { ...defaults };
