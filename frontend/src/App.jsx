@@ -41,6 +41,7 @@ const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
 const AktifAraclar = lazy(() => import('./pages/operator/AktifAraclar'));
 const ManuelGecis = lazy(() => import('./pages/operator/ManuelGecis'));
 const KameraTesti = lazy(() => import('./pages/operator/KameraTesti'));
+const CanliKamera = lazy(() => import('./pages/operator/CanliKamera'));
 const AjanOfisi = lazy(() => import('./pages/operator/AjanOfisi'));
 const Ihlaller = lazy(() => import('./pages/operator/Ihlaller'));
 
@@ -132,6 +133,7 @@ export default function App() {
           <Route path="aktif-araclar" element={page(AktifAraclar)} />
           <Route path="ihlaller" element={page(Ihlaller)} />
           <Route path="manuel-gecis" element={page(ManuelGecis)} />
+          <Route path="kamera" element={page(CanliKamera)} />
           <Route path="kamera-testi" element={page(KameraTesti)} />
           <Route path="ajan-ofisi" element={page(AjanOfisi)} />
         </Route>

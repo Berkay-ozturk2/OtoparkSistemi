@@ -10,6 +10,8 @@ import PermitCheckBox from '../../components/PermitCheckBox';
 import { useLot } from '../../lot/LotContext';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { decisionInfo, formatCurrency, formatDateTime, gateLabel } from '../../utils/format';
+import ReceiptButton from '../../components/ReceiptButton';
+import { buildExitReceipt } from '../../utils/receipt';
 
 function GateForm({ gate, lotCode, lotName, onDone }) {
   const [plate, setPlate] = useState('');
@@ -129,6 +131,20 @@ function GateForm({ gate, lotCode, lotName, onDone }) {
               {result.fee != null && Number(result.fee) > 0 && <span>Ücret: {formatCurrency(result.fee)}</span>}
               {result.sessionId && <span>Oturum #{result.sessionId}</span>}
             </div>
+            {result.gate === 'Exit' && result.decision === 'Allowed' && (
+              <div className="mt-2">
+                <ReceiptButton
+                  receipt={buildExitReceipt({
+                    plate: result.plate,
+                    lotCode: result.lotCode,
+                    lotName,
+                    exitAt: result.createdAt,
+                    fee: result.fee,
+                    sessionId: result.sessionId,
+                  })}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
