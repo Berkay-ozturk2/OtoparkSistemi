@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { createTariff, deleteTariff, getSettings, getTariffs, updateSettings, updateTariff } from '../../api/admin';
 import PageHeader from '../../components/PageHeader';
 import Loading from '../../components/Loading';
@@ -7,6 +7,7 @@ import EmptyState from '../../components/EmptyState';
 import Modal from '../../components/Modal';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
+import TariffHistory from '../../components/admin/TariffHistory';
 import { formatCurrency, formatDuration } from '../../utils/format';
 
 const EMPTY_TARIFF = { name: '', minMinutes: 0, maxMinutes: 60, price: 0, isActive: true };
@@ -90,6 +91,8 @@ export default function Tarifeler() {
   const [deleting, setDeleting] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
+  // Kayıt/silme sonrası değişiklik geçmişini yeniler
+  const [historyKey, bumpHistory] = useReducer((k) => k + 1, 0);
 
   const load = useCallback(async () => {
     setError(null);
@@ -142,6 +145,7 @@ export default function Tarifeler() {
         toast.success('Tarife dilimi eklendi.');
       }
       setEditing(null);
+      bumpHistory();
       const t = await getTariffs();
       setTariffs(Array.isArray(t) ? t : []);
     } catch (err) {
@@ -155,6 +159,7 @@ export default function Tarifeler() {
     try {
       await updateTariff(t.id, { ...t, isActive: !t.isActive });
       setTariffs((list) => list.map((x) => (x.id === t.id ? { ...x, isActive: !t.isActive } : x)));
+      bumpHistory();
     } catch (err) {
       toast.error(err);
     }
@@ -166,6 +171,7 @@ export default function Tarifeler() {
       await deleteTariff(toDelete.id);
       setTariffs((list) => list.filter((x) => x.id !== toDelete.id));
       toast.success('Tarife dilimi silindi.');
+      bumpHistory();
       setToDelete(null);
     } catch (err) {
       toast.error(err);
@@ -195,6 +201,7 @@ export default function Tarifeler() {
       if (res && typeof res === 'object') setSettings(res);
       setSettingsDirty(false);
       toast.success('Ayarlar kaydedildi.');
+      bumpHistory();
     } catch (err) {
       toast.error(err);
     } finally {
@@ -360,6 +367,8 @@ export default function Tarifeler() {
           </div>
         </div>
       </div>
+
+      <TariffHistory refreshKey={historyKey} />
 
       <Modal
         show={!!editing}
