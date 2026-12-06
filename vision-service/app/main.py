@@ -64,7 +64,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="Akıllı Otopark — Görüntü İşleme Servisi",
     version="1.0.0",
-    description="Plaka tanıma (YOLOv8 + OCR) ve cep doluluk analizi. BMT-315 dönem projesi.",
+    description="Plaka tanıma (YOLOv8 plaka bulucu + YOLOv8 karakter modeli) ve cep doluluk analizi. BMT-315 dönem projesi.",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -255,8 +255,8 @@ def recognize(
     message = None
     if not results:
         message = "Görüntüde plaka bulunamadı"
-    elif registry.ocr.name == "none":
-        message = "OCR motoru yüklü değil; yalnızca plaka konumu bulundu (easyocr kurun ya da char_reader.pt ekleyin)"
+    elif not any(r.plate for r in results):
+        message = "Plaka bulundu ama karakterler okunamadı (plaka çok küçük, bulanık ya da açılı olabilir)"
     if forward:
         best = best_result(results)
         if best is None:
@@ -273,7 +273,7 @@ def recognize(
         "backendResponse": backend_response,
         "elapsedMs": round(elapsed, 1),
         "annotatedImageBase64": to_base64_jpeg(annotated, 85, 1280),
-        "ocr": registry.ocr.name,
+        "ocr": registry.ocr_name,
         "message": message,
     }
 

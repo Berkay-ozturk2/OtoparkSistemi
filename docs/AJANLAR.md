@@ -8,7 +8,7 @@ ajanını diğerlerini beklemeden geliştirebilir.
                     ┌──────────────────────── KENAR BİRİMİ (saha dizüstü) ─────────────────────────┐
   Giriş kamerası ──►│  GateAgent (Entry)  ─┐                                                        │
   Çıkış kamerası ──►│  GateAgent (Exit)   ─┼─► vision-service (FastAPI :8000)                       │
-  Doluluk kamerası ►│  OccupancyAgent     ─┘     YOLOv8 TR plaka modeli + EasyOCR + araç tespiti    │
+  Doluluk kamerası ►│  OccupancyAgent     ─┘     YOLOv8 plaka bulucu + karakter + araç tespiti      │
                     └───────────────────────────────┬──────────────────────────────────────────────┘
                                                     │ yalnızca olay (plaka metni, güven, cep durumu)
                                                     ▼  X-Api-Key

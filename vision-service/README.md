@@ -2,7 +2,9 @@
 
 Görüntü İşleme Destekli Akıllı Otopark Sistemi'nin (BMT-315, Gazi Üniversitesi) görüntü işleme servisidir.
 
-- **Plaka tanıma:** YOLOv8n ile Türk plakası tespiti, ardından OCR (YOLO karakter okuyucu ya da EasyOCR) ve TR plaka biçimine göre düzeltme
+- **Plaka tanıma:** PlakaTanimaSistemi'nde eğitilen iki YOLOv8s modeli — plaka bulucu + karakter modeli — ve TR plaka
+  biçimine göre düzeltme; giriş/çıkışta karakter bazında çok kareli oylama
+- **Telefon kamerası:** Iriun Webcam ile telefon, bilgisayara sanal kamera olarak bağlanır (`source: "iriun"`)
 - **Doluluk analizi:** YOLOv8n (COCO) ile araç tespiti ve `config/slots.json` içindeki cep poligonlarıyla kesişim
 - **Kamera ajanları:** giriş/çıkış ve doluluk kameralarını arka planda işleyip sonucu ana backend'e (ASP.NET Core) gönderir
 - **Simülatör:** kamera ve makine öğrenmesi olmadan sunumda sistemi canlı göstermek için
@@ -11,7 +13,7 @@ Bütün modüllerin uyduğu sözleşme: [`docs/API_SOZLESMESI.md`](../docs/API_S
 
 ```
                          ┌───────────────── vision-service (FastAPI :8000) ─────────────────┐
- Webcam / RTSP / video → │ GateAgent ──► plaka tespiti ► kırpma ► OCR ► TR biçim düzeltme ► oylama │──► POST /api/vision/plate-events
+ Telefon (Iriun) / video → │ GateAgent ──► plaka bulucu ► kırpma ► karakter modeli ► TR düzeltme ► oylama │──► POST /api/vision/plate-events
                          │ OccupancyAgent ──► araç tespiti ► cep poligonu kesişimi ► yumuşatma    │──► POST /api/vision/occupancy
                          │ AgentManager ──► 10 sn'de bir                                          │──► POST /api/vision/heartbeat
  Web arayüzü (React) ──► │ /recognize, /occupancy/analyze, /agents, /health                      │       backend :5080
@@ -43,24 +45,23 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
 pip install -r requirements.txt
 ```
 
-Sonra `.env` içinde `DEVICE=0` ve `OCR_GPU=true` yapın. Kontrol: `python -c "import torch; print(torch.cuda.is_available())"`.
+`DEVICE` boşsa GPU varken otomatik kullanılır. Kontrol: `python -c "import torch; print(torch.cuda.is_available())"`.
 
 ### Modeller
 
 | Dosya | Görev | Kaynak |
 |---|---|---|
-| `models/plate_detector_tr.pt` (+ `.onnx`) | Türk plakası tespiti (tek sınıf) | [Semihocakli/turkish-plate-recognition](https://github.com/Semihocakli/turkish-plate-recognition) — hazır |
-| `models/yolov8n.pt` | Araç tespiti (COCO: car, motorcycle, bus, truck) | İlk çalıştırmada ultralytics **otomatik indirir** (internet gerekir) |
-| `models/char_reader.pt` + `models/char_classes.txt` | (isteğe bağlı) YOLO karakter okuyucu | `training/egit_karakter_okuyucu.py` ile eğitilir |
+| `models/plaka_bulucu.pt` | Plaka bulucu — YOLOv8s, 1 sınıf | PlakaTanimaSistemi (5.12.2026): test mAP50 **0,987**, duyarlılık 0,95 (208 görüntü) |
+| `models/karakter_modeli.pt` | Karakter modeli — YOLOv8s, 33 sınıf (0-9 + Türk plakası harfleri) | PlakaTanimaSistemi (5.12.2026): mAP50 0,9995, tam plaka doğruluğu %95,5 (110 kırpım, tek kare) |
+| `models/yolov8n.pt` | Araç tespiti (doluluk; COCO: car, motorcycle, bus, truck) | İlk çalıştırmada ultralytics **otomatik indirir** (internet gerekir) |
 
-EasyOCR ilk kullanımda kendi modellerini (~100 MB) `%USERPROFILE%\.EasyOCR` altına indirir; ilk açılış bu yüzden uzun sürebilir.
+Modeller yeniden eğitilirse (PlakaTanimaSistemi → `YENI_EGITIM.bat`, `egitim/karsilastir.py`) yeni `.pt` dosyalarını
+aynı adlarla `models/` altına koyup servisi yeniden başlatmak yeterlidir. Başka ad için `.env` → `PLATE_MODEL`, `CHAR_MODEL`.
 
 ### ONNX notu
 
-ultralytics/torch kurulamazsa ya da CPU'da daha hızlı çalışmak isterseniz servis aynı modelin `.onnx` sürümünü
-`onnxruntime` ile çalıştırabilir (`.env` → `PREFER_ONNX=true`). `.pt` dosyası yoksa ONNX zaten otomatik denenir.
-Kendi modellerinizi dönüştürmek için: `python ..\training\onnx_aktar.py --model models\yolov8n.pt`.
-Not: EasyOCR torch gerektirir; tamamen torch'suz kurulumda OCR için `char_reader.onnx` kullanılmalıdır.
+Araç dedektörü ultralytics/torch olmadan `.onnx` ile çalışabilir (`.env` → `PREFER_ONNX=true`).
+Plaka okuyucu ultralytics + torch gerektirir.
 
 ---
 
@@ -76,11 +77,12 @@ uvicorn app.main:app --port 8000
 - Modeller arka planda yüklenir; servis hemen açılır. Durum: http://localhost:8000/health
 - Model yüklenemezse servis yine çalışır; `/health` hangi modelin eksik olduğunu gösterir ve `/recognize` **503** + Türkçe açıklama döner.
 
-`/health` örnek yanıtı:
+`/health` örnek yanıtı (`ocr: "yolo-char"` = karakter modeli yüklü):
 ```json
 { "status": "ok",
-  "models": { "plateDetector": true, "vehicleDetector": true, "ocr": "easyocr" },
-  "details": { "loading": false, "plateDetectorBackend": "ultralytics", "errors": {} },
+  "models": { "plateDetector": true, "vehicleDetector": true, "ocr": "yolo-char" },
+  "details": { "loading": false, "plateDetectorBackend": "ultralytics",
+               "plateModels": ["plaka_bulucu.pt", "karakter_modeli.pt"], "plateDevice": "0", "errors": {} },
   "agents": 3 }
 ```
 
@@ -111,9 +113,9 @@ curl.exe -F "file=@samples\arac.jpg" "http://localhost:8000/recognize?gate=Entry
 ```json
 { "plates": [ { "plate": "34ABC123", "rawText": "34ABC123", "confidence": 0.82, "formatValid": true,
                 "bbox": [224, 361, 421, 390], "detectionConfidence": 0.90, "ocrConfidence": 0.91 } ],
-  "backendResponse": null, "elapsedMs": 180.4, "annotatedImageBase64": "/9j/4AAQ...", "ocr": "easyocr", "message": null }
+  "backendResponse": null, "elapsedMs": 180.4, "annotatedImageBase64": "/9j/4AAQ...", "ocr": "yolo-char", "message": null }
 ```
-`confidence = tespit güveni × OCR güveni`. `forward=true` ise en iyi sonuç backend'e gönderilir ve backend yanıtı
+`confidence = plaka bulucu güveni × ortalama karakter güveni` (`ocrConfidence` = ortalama karakter güveni). `forward=true` ise en iyi sonuç backend'e gönderilir ve backend yanıtı
 `backendResponse` alanında döner.
 
 ### Komut satırından tek resim denemesi
@@ -126,32 +128,35 @@ python tools\test_image.py samples\otopark.jpg --mode occupancy
 
 ---
 
-## 3. Plaka okuma hattı
+## 3. Plaka okuma hattı (`app/pipeline/plate_reader.py`, `app/pipeline/plaka_okuyucu.py`)
 
-1. **Tespit:** `plate_detector_tr.pt` (eşik `CONFIDENCE=0.40`)
-2. **Kırpma:** plaka kutusu %6 payla kırpılır (KVKK: yalnızca plaka bölgesi saklanır/gönderilir)
-3. **OCR** (`OCR_ENGINE=auto`):
-   1. `models/char_reader.pt` varsa **YOLO karakter okuyucu** — her karakter bir nesne; karakterler satırlara
-      gruplanır (iki satırlı kare plakalar için), x'e göre sıralanır. Sınıf sırası `models/char_classes.txt`'den okunur.
-   2. Yoksa **EasyOCR** (`['en']`, yalnızca `A-Z0-9`)
-   3. Hiçbiri yoksa `none` (yalnızca konum bulunur)
-4. **Ön işleme varyantları:** gri, yeniden boyutlandırma (96 px yükseklik), CLAHE, adaptif eşik, Otsu. Her varyant
-   okunur; **en yüksek skorlu geçerli** sonuç seçilir (yeterince iyi sonuçta erken durulur).
-5. **TR biçim düzeltme** (`app/pipeline/tr_plate.py`): il kodu 01–81 + 1–3 harf + 2–5 rakam
-   (1 harf+4/5 rakam, 2 harf+3/4 rakam, 3 harf+2/3 rakam); Q, W, X ve Türkçe karakterler yok.
-   "TR" ön eki, boşluk ve noktalama silinir; rakam bölgesinde O→0, I→1, Z→2, S→5, B→8, G→6, harf bölgesinde
-   tersi uygulanır; olası tüm harf/rakam bölmeleri denenip en az düzeltmeyle geçerli olan seçilir.
+Hat, PlakaTanimaSistemi projesindeki `plaka_okuyucu.py` ile birebir aynıdır (eşikler `live_camera.py` ile aynı):
+
+1. **Gece iyileştirmesi** (`ENHANCE_MODE=auto`): yalnızca karanlık karelerde (parlaklık < 70) CLAHE + gama;
+   gündüz karesine dokunulmaz.
+2. **Plaka bulucu** `plaka_bulucu.pt` (`PLATE_CONFIDENCE=0.25`, 640 px).
+3. **Kırpma:** her plaka kutusu yatayda %15, dikeyde %40 payla kırpılır; kırpımlar karakter modeline **toplu** verilir.
+   Tüm kare de bir kez okunur (kameraya çok yakın plaka için).
+4. **Karakter modeli** `karakter_modeli.pt` (`CHAR_CONFIDENCE=0.30`): her karakter bir nesne. Karakterler
+   birleşim-bul ile plakalara ayrılır (farklı araçlar karışmaz); eğik tek satırlı ve iki satırlı (kare) plakalar
+   doğru sırayla okunur; aynı yere düşen çift tespitlerden (0/O) yüksek skorlu kalır.
+5. **TR biçim düzeltme:** il kodu 01–81, 1 harf+4/5 rakam, 2 harf+3/4 rakam, 3 harf+2/3 rakam. Tüm bölünmeler denenir;
+   en az değişiklik gerektiren seçilir ve **güveni yüksek karakter zor değiştirilir** (34ED418 → 34E0418 hatası yok).
+6. **Kesik okuma şüphesi:** plaka kutusunun sağında/solunda bir karakterden geniş boşluk kalmışsa okuma
+   "kenardaki karakter düşmüş olabilir" diye işaretlenir; oylamada ağırlığı düşer.
+
+KVKK: backend'e yalnızca plaka kutusunun kırpıntısı gönderilir (`SEND_PLATE_CROP`).
 
 ## 4. Kamera ajanları (`config/cameras.yaml`)
 
 | Ajan | Ne yapar |
 |---|---|
-| **GateAgent** (Entry/Exit) | Saniyede ~5 kare plaka okur. Aynı aracın kareleri **oylanır**: 1,5 sn pencerede en az 3 okuma, en sık geçerli metin, ortalama güven. Aynı plaka (ya da 1 karakter farklı okuması) **30 sn** tekrar gönderilmez. Sonuç `POST /api/vision/plate-events`. |
+| **GateAgent** (Entry/Exit) | Her karede plakaları okur; plakalar kutu örtüşmesiyle **izlere** bağlanır. İz içindeki okumalar **karakter-konum bazında**, karakter güveniyle ağırlıklı oylanır: en az **4** geçerli okuma ve her konumda **%75** uzlaşma olunca plaka onaylanır (okumalar uzunlukta çelişiyorsa ya da çoğu kesik şüpheliyse iki katı okuma beklenir). Aynı plaka **30 sn**, 1 karakter farklı okuması 30 sn tekrar gönderilmez. Gönderilen güven = (uzlaşma + ortalama karakter güveni) / 2. Yalnızca TR biçimine uyan plakalar gönderilir. Sonuç `POST /api/vision/plate-events`. |
 | **OccupancyAgent** | Saniyede 1 kare. Cep alanının ≥%35'i araç kutusuyla kaplıysa dolu; son 5 karede çoğunlukla titreme önlenir. Yalnızca **değişen** cepler + her **60 sn**'de tüm cepler `POST /api/vision/occupancy`. |
 | **AgentManager** | Ajanları yaml'dan oluşturur, `enabled: true` olanları açılışta başlatır, 10 sn'de bir `POST /api/vision/heartbeat`. |
 
-Kaynak (`source`): `"0"` webcam, `"rtsp://kullanici:parola@ip:554/stream"` IP kamera, `"samples/otopark.mp4"` video
-(bitince başa sarar). Bağlantı koparsa ajan `Error` durumuna geçer ve artan aralıklarla yeniden bağlanır.
+Kaynak (`source`): `"iriun"` telefon kamerası (Iriun Webcam, adıyla bulunur), `"0"` webcam,
+`"rtsp://kullanici:parola@ip:554/stream"` IP kamera, `"samples/otopark.mp4"` video (bitince başa sarar). Bağlantı koparsa ajan `Error` durumuna geçer ve artan aralıklarla yeniden bağlanır.
 `/agents` çıktısında RTSP parolaları gizlenir.
 
 Örnek yaml ajanlarının hepsi `enabled: false` gelir; arayüzden ya da şöyle başlatılır:
@@ -229,9 +234,9 @@ Backend hazır değilse sahte backend ile deneyin: `python -m tests.mock_backend
 python -m pytest            :: ya da: python -m unittest discover tests
 ```
 Testler TR plaka biçimi/düzeltme, poligon doluluk hesabı ve yumuşatma, oylama/tekrar önleme, karakter birleştirme
-(iki satırlı plaka), YOLO çıktı çözümleme, backend istemcisi (sahte HTTP sunucusu), ajan mantığı ve video döngüsünü
-kapsar. Model gerektirmezler; `ultralytics`/`onnxruntime` varsa plaka modeli için bir duman testi de çalışır
-(`samples/test_plate.jpg` koyarsanız gerçek tespit de denenir).
+(iki satırlı plaka), YOLO çıktı çözümleme, backend istemcisi (sahte HTTP sunucusu), ajan mantığı, kamerayı adıyla
+bulma (Iriun) ve video döngüsünü kapsar. Model gerektirmezler; `ultralytics` varsa iki plaka modeli için bir duman
+testi de çalışır (`samples/test_plate.jpg` koyarsanız gerçek okuma da denenir).
 
 ## 8. Backend'e gönderilen JSON örnekleri (sözleşme bölüm 3)
 
@@ -252,8 +257,11 @@ Okunan metin TR biçimine uymuyorsa `plate` normalize edilmiş ham metindir ve `
 
 ## 9. Ayarlar (`.env`)
 
-Tümü `.env.example` içinde açıklamalıdır. En önemlileri: `BACKEND_URL`, `VISION_API_KEY`, `CONFIDENCE`,
-`OCR_ENGINE`, `DEVICE`, `PREFER_ONNX`, `VOTE_*`, `PLATE_COOLDOWN_SECONDS`, `OCCUPANCY_*`, `CORS_ORIGINS`.
+Tümü `.env.example` içinde açıklamalıdır. En önemlileri: `BACKEND_URL`, `VISION_API_KEY`, `PLATE_MODEL`,
+`CHAR_MODEL`, `PLATE_CONFIDENCE`, `CHAR_CONFIDENCE`, `DEVICE`, `PLATE_MIN_READS`, `PLATE_MIN_AGREEMENT`,
+`PLATE_COOLDOWN_SECONDS`, `IRIUN_*`, `CAMERA_WIDTH/HEIGHT`, `OCCUPANCY_*`, `CORS_ORIGINS`.
+Eski `.env` dosyalarında kalan `PLATE_MODEL=plate_detector_tr.pt` / `CHAR_MODEL=char_reader.pt` değerleri yeni
+modellere yönlendirilir; kaldırılan `OCR_*`, `VOTE_*`, `CONFIDENCE` anahtarları yok sayılır.
 Ortam değişkenleri `.env` değerlerini ezer.
 
 ## 10. KVKK notları
@@ -270,22 +278,22 @@ Ortam değişkenleri `.env` değerlerini ezer.
 
 - **ultralytics (YOLOv8): AGPL-3.0.** Kaynak kodu açık bir akademik projede kullanmak uygundur; kapalı ticari
   ürünlerde Ultralytics'ten kurumsal lisans gerekir.
-- **Plaka tespit modeli** (Semihocakli/turkish-plate-recognition): **Apache-2.0**. Not: model ultralytics ile
-  eğitildiği için ağırlık dosyasının üst verisinde AGPL-3.0 ibaresi bulunur.
-- EasyOCR: Apache-2.0 · FastAPI: MIT · OpenCV: Apache-2.0.
-- Referans alınan fikirler: computervisioneng ANPR (araç + plaka + EasyOCR + karakter eşleme), Semihocakli
-  (YOLO karakter okuyucu, x'e göre sıralama). Kod bu projeye özgü yeniden yazılmıştır.
+- **Plaka bulucu ve karakter modeli:** ekibin PlakaTanimaSistemi projesinde ultralytics ile eğitildi (Roboflow
+  "Turkish Number Plates" v2, "plaka-cript" v1 ve turkiye-plaka-tespiti veri setleri; her birinin kendi lisansı geçerlidir).
+- FastAPI: MIT · OpenCV: Apache-2.0 · Iriun Webcam: üreticisinin ücretsiz uygulaması (ayrıca kurulur).
 
 ## 12. Sorun giderme
 
 | Belirti | Çözüm |
 |---|---|
-| `/recognize` 503 "Modeller hâlâ yükleniyor" | Birkaç saniye bekleyin (EasyOCR ilk açılışta model indirir). |
+| `/recognize` 503 "Modeller hâlâ yükleniyor" | Birkaç saniye bekleyin (CPU'da ilk açılış ~10 sn sürebilir). |
+| `plateDetector: false` / `ocr: "none"` | `models/plaka_bulucu.pt` ve `models/karakter_modeli.pt` var mı? `/health` → `details.errors`. |
 | `vehicleDetector: false` | İnternet yoksa `yolov8n.pt` indirilemez; dosyayı elle `models/` altına koyun. |
-| Webcam açılmıyor | Başka uygulama kamerayı kullanıyor olabilir; `source: "1"` deneyin. |
-| `ocr: "none"` | `pip install easyocr` ya da `models/char_reader.pt` ekleyin. |
-| torch DLL hatası (Windows) | Microsoft Visual C++ Redistributable kurun ya da `PREFER_ONNX=true` kullanın. |
-| Sürekli `PendingReview` | Kamera açısı/ışık; `CONFIDENCE` ve backend `confidenceThreshold` ayarlarına bakın; karakter okuyucu eğitin. |
+| "'Iriun' adlı kamera bulunamadı" | Bilgisayara Iriun Webcam kurulu mu? `scripts\5_kamera_bul.bat` kameraların adlarını listeler. |
+| Telefon görüntüsü gelmiyor | Telefonda Iriun açık, telefon ve bilgisayar aynı Wi-Fi'da (ya da USB) olmalı; bilgisayardaki Iriun penceresinde telefon görünmeli. |
+| Plaka bulunuyor ama okunmuyor | Telefonu yaklaştırın (plaka en az ~130 px genişlik), Iriun'da çözünürlüğü 1920×1080 yapın, odak/bulanıklığa bakın. |
+| torch DLL hatası (Windows) | Microsoft Visual C++ Redistributable kurun. |
+| Sürekli `PendingReview` | Işık/bulanıklık; backend `confidenceThreshold` (vars. 0,70) ayarına bakın. |
 
 ## Çoklu otopark (v2)
 
@@ -299,11 +307,21 @@ park ettirerek ihlal senaryosu üretir:
 python tools/simulator.py --lots GAZI,AVM --violation-rate 0.2
 ```
 
-## Tek webcam ile giriş + çıkış + doluluk testi
+## Telefon kamerası ile kullanım (Iriun Webcam)
 
-`config/cameras.yaml` içinde üç kamera da varsayılan olarak `source: "0"` (dizüstü kamerası) kullanır.
-Webcam bir kez açılır ve görüntüsü ajanlar arasında paylaşılır (`app/agents/shared_camera.py`).
-Aynı webcam'i kullanan **giriş ve çıkış aynı anda çalışmaz**: Kamera Testi'nde birini başlatmak
-diğerini durdurur. Böylece aynı basılı plakayı önce "giriş"te, sonra "çıkış"ta okutabilirsiniz.
-Doluluk kamerası webcam ile birlikte çalışabilir; ya da `source: "samples/otopark.jpg"` ile tek bir
-otopark fotoğrafından test edilebilir. Kamera numarasını bulmak için: `scripts\5_kamera_bul.bat`.
+Plakalar şimdilik telefon kamerasıyla okunur. **Iriun Webcam**, telefonu bilgisayara "Iriun Webcam" adlı sanal
+bir kamera olarak bağlar; servis bu kamerayı numarasıyla değil **adıyla** bulur (`config/cameras.yaml` →
+`source: "iriun"`), böylece bilgisayara başka kamera takılınca numara kaysa da doğru kamera açılır.
+
+1. Bilgisayara Iriun Webcam kurulu olmalı (`C:\Program Files (x86)\Iriun Webcam`), telefona da Iriun uygulaması.
+2. Telefon ve bilgisayar aynı Wi-Fi ağında (ya da USB ile bağlı) olmalı; telefonda Iriun uygulamasını açın.
+3. Kamera Testi ekranından `giris-1` ya da `cikis-1`'i başlatın. Iriun masaüstü uygulaması kapalıysa servis onu
+   otomatik açar (`IRIUN_AUTOSTART=true`); bulunamazsa `.env` → `IRIUN_PATH`.
+4. Kamera 1920×1080 istenir (`CAMERA_WIDTH/HEIGHT`); Iriun uygulamasındaki çözünürlük ayarı da bu değerde olmalı.
+   Plaka görüntüde en az ~130 piksel genişlikte olmalı (telefonu plakaya 1–3 m mesafede, plakaya dik tutun).
+
+Üç kamera da aynı telefonu kullanır; görüntü bir kez açılıp ajanlar arasında paylaşılır
+(`app/agents/shared_camera.py`). Aynı telefonu kullanan **giriş ve çıkış aynı anda çalışmaz**: Kamera Testi'nde
+birini başlatmak diğerini durdurur. Böylece aynı plakayı önce "giriş"te, sonra "çıkış"ta okutabilirsiniz.
+İkinci bir telefon için çıkışta `source: "iriun:2"` kullanın. Kameraların adlarını ve Iriun durumunu görmek için:
+`scripts\5_kamera_bul.bat`.

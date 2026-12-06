@@ -32,16 +32,21 @@ def _is_windows() -> bool:
     return sys.platform.startswith("win")
 
 
-def open_webcam(index: int, stop: Optional[threading.Event] = None, tag: str = "") -> Optional[cv2.VideoCapture]:
+def open_webcam(index: int, stop: Optional[threading.Event] = None, tag: str = "", dshow_only: bool = False,
+                width: Optional[int] = None, height: Optional[int] = None) -> Optional[cv2.VideoCapture]:
     """Webcam'i sırayla farklı yöntemlerle dener; ilk GERÇEKTEN kare veren yöntemi döndürür.
-    Bazı dizüstü kameraları MJPG'yi desteklemez ya da DirectShow ile boş kare verir."""
+    Bazı dizüstü kameraları MJPG'yi desteklemez ya da DirectShow ile boş kare verir.
+    dshow_only: numara DirectShow aygıt listesinden geldiyse (ada göre bulunan telefon kamerası)
+    yalnızca DirectShow denenir; Media Foundation'da aynı numara başka bir kamera olabilir.
+    width/height: istenen çözünürlük (kamera desteklediği en yakın değeri seçer)."""
     attempts = []
     if _is_windows():
         if hasattr(cv2, "CAP_DSHOW"):
             attempts += [("DirectShow + MJPG", cv2.CAP_DSHOW, True), ("DirectShow", cv2.CAP_DSHOW, False)]
-        if hasattr(cv2, "CAP_MSMF"):
+        if hasattr(cv2, "CAP_MSMF") and not dshow_only:
             attempts.append(("Media Foundation", cv2.CAP_MSMF, False))
-    attempts.append(("varsayılan", None, False))
+    if not attempts or not dshow_only:
+        attempts.append(("varsayılan", None, False))
     for name, api, mjpg in attempts:
         if stop is not None and stop.is_set():
             return None
@@ -58,12 +63,16 @@ def open_webcam(index: int, stop: Optional[threading.Event] = None, tag: str = "
             if mjpg:
                 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
                 cap.set(cv2.CAP_PROP_FPS, 30)
+            if width and height:
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH, int(width))
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, int(height))
         except Exception:
             pass
         for _ in range(10):  # bazı kameralar ilk birkaç karede boş döner
             ret, frame = cap.read()
             if ret and frame is not None and frame.size > 0:
-                log.info("[%s] webcam %d açıldı (%s)", tag or "kamera", index, name)
+                log.info("[%s] webcam %d açıldı (%s, %dx%d)", tag or "kamera", index, name,
+                         frame.shape[1], frame.shape[0])
                 return cap
             time.sleep(0.05)
         log.info("[%s] webcam %d '%s' yöntemiyle görüntü vermedi, başka yöntem deneniyor", tag or "kamera", index, name)
@@ -76,14 +85,23 @@ WEBCAM_ERROR = ("Webcam {i} açılamadı ya da görüntü vermiyor. Kamera başk
                 "ya da kamera numarası farklı olabilir (scripts\\5_kamera_bul.bat ile bulun; cameras.yaml: source)")
 
 
+IRIUN_ERROR = ("Telefon kamerası (Iriun Webcam, aygıt {i}) görüntü vermiyor. Telefonda Iriun uygulaması açık mı, "
+               "telefon ve bilgisayar aynı Wi-Fi ağında (ya da USB ile bağlı) mı, bilgisayarda Iriun Webcam "
+               "uygulaması bağlantıyı gösteriyor mu? Kamera başka bir programda (Zoom, Teams) açık olabilir.")
+
+
 class SharedWebcam:
     """Bir webcam'i tek kez açıp karelerini tüm abonelere dağıtır (referans sayımlı)."""
 
     _registry: Dict[int, "SharedWebcam"] = {}
     _registry_lock = threading.Lock()
 
-    def __init__(self, index: int):
+    def __init__(self, index: int, dshow_only: bool = False, width: Optional[int] = None,
+                 height: Optional[int] = None, label: Optional[str] = None):
         self.index = index
+        self.dshow_only = dshow_only
+        self.width, self.height = width, height
+        self.label = label          # ör. "Iriun" — hata mesajında kamera adı gösterilir
         self.refs = 0
         self.error: Optional[str] = None
         self._cond = threading.Condition()
@@ -95,11 +113,11 @@ class SharedWebcam:
 
     # -- kayıt ---------------------------------------------------------
     @classmethod
-    def acquire(cls, index: int) -> "SharedWebcam":
+    def acquire(cls, index: int, **options) -> "SharedWebcam":
         with cls._registry_lock:
             cam = cls._registry.get(index)
             if cam is None:
-                cam = cls(index)
+                cam = cls(index, **options)
                 cls._registry[index] = cam
             cam.refs += 1
             return cam
@@ -122,9 +140,10 @@ class SharedWebcam:
         cap: Optional[cv2.VideoCapture] = None
         while not self._stop.is_set():
             if cap is None:
-                cap = open_webcam(self.index, self._stop, tag=f"webcam-{self.index}")
+                cap = open_webcam(self.index, self._stop, tag=f"webcam-{self.index}", dshow_only=self.dshow_only,
+                                  width=self.width, height=self.height)
                 if cap is None:
-                    self.error = WEBCAM_ERROR.format(i=self.index)
+                    self.error = (IRIUN_ERROR if self.label == "Iriun" else WEBCAM_ERROR).format(i=self.index)
                     with self._cond:
                         self._cond.notify_all()
                     self._stop.wait(backoff)
@@ -164,8 +183,8 @@ class SharedWebcam:
 class SharedWebcamReader:
     """SharedWebcam için cv2.VideoCapture benzeri arayüz (ajan kodu değişmeden kullanır)."""
 
-    def __init__(self, index: int, first_frame_timeout: float = 12.0):
-        self.cam = SharedWebcam.acquire(index)
+    def __init__(self, index: int, first_frame_timeout: float = 12.0, **options):
+        self.cam = SharedWebcam.acquire(index, **options)
         self._last_id = 0
         self._first_timeout = first_frame_timeout
         self._released = False

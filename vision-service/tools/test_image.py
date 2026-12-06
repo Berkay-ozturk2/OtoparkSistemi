@@ -71,9 +71,9 @@ def main():
                 print(f"Plaka bulunamadı ({ms:.0f} ms)")
             for r in results:
                 print(f"  {tr_plate.format_display(r.plate) or '?':<12} ham='{r.raw_text}' geçerli={r.format_valid} "
-                      f"güven={r.confidence:.2f} (tespit {r.detection_confidence:.2f} × ocr {r.ocr_confidence:.2f}) "
+                      f"güven={r.confidence:.2f} (tespit {(r.detection_confidence or 0):.2f} × karakter {r.ocr_confidence:.2f}) "
                       f"kutu={r.bbox}")
-            print(f"  süre: {ms:.0f} ms, ocr: {reg.ocr.name}")
+            print(f"  süre: {ms:.0f} ms, okuyucu: {reg.ocr_name}, gece iyileştirmesi: {reg.recognizer.last_enhanced}")
             annotated = annotate_plates(annotated, results)
             if backend:
                 best = best_result(results)

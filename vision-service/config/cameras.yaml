@@ -5,7 +5,10 @@
 # Ortak alanlar:
 #   id       : benzersiz kimlik (backend'e cameraId olarak gider)
 #   type     : Gate (giriş/çıkış plaka okuma) | Occupancy (cep doluluk)
-#   source   : "0" / "1" = bilgisayara bağlı webcam indeksi
+#   source   : "iriun"  = telefon kamerası (Iriun Webcam). Kamera numarası yerine ADIYLA bulunur;
+#                         Iriun masaüstü uygulaması kapalıysa servis onu başlatır (IRIUN_AUTOSTART).
+#              "iriun:2" = ikinci telefon (Iriun Webcam #2) · "name:<ad>" = adında <ad> geçen kamera
+#              "0" / "1" = bilgisayara bağlı webcam indeksi
 #              "rtsp://kullanici:parola@192.168.1.20:554/stream1" = IP kamera
 #              "samples/giris.mp4" = video dosyası (bitince başa sarar; demo için ideal)
 #              "samples/otopark.jpg" = tek fotoğraf (doluluk testi için; sürekli aynı kare)
@@ -16,12 +19,14 @@
 #   lotCode  : kameranın bağlı olduğu otopark kodu (GAZI, MERKEZ, AVM, HASTANE — vars. GAZI)
 #   fps      : plaka tespitinin EN FAZLA kaç kare/sn yapılacağı (0 = donanım ne kadar izin verirse).
 #              Kamera görüntüsü bundan bağımsız olarak tam hızında okunur ve önizlenir.
+#   width/height : adıyla açılan kamerada (iriun) istenen çözünürlük (vars. .env CAMERA_WIDTH/HEIGHT = 1920x1080).
+#              Plaka görüntüde en az ~130 piksel genişlikte olmalı; telefonu plakaya 1-3 m mesafede tutun.
 #
 # Gate alanları:
 #   gate                : Entry (giriş) | Exit (çıkış)
 #   roi                 : [x1, y1, x2, y2] — yalnızca bu bölgede plaka ara (isteğe bağlı, hız kazandırır)
-#   voteWindowSeconds   : oylama penceresi (vars. 1.5 sn)
-#   voteMinReads        : karar için gereken en az okuma (vars. 3)
+#   minReads            : plakanın onaylanması için gereken en az geçerli okuma (vars. 4)
+#   minAgreement        : her karakter konumunda gereken oy oranı (vars. 0.75)
 #   cooldownSeconds     : aynı plaka tekrar gönderilmeden önce beklenecek süre (vars. 30 sn)
 #   sendCrop            : plaka kırpıntısı backend'e gönderilsin mi (KVKK: yalnızca plaka bölgesi)
 #
@@ -36,23 +41,23 @@
 cameras:
   - id: giris-1
     lotCode: GAZI
-    name: "Ana giriş kamerası"
+    name: "Ana giriş kamerası (telefon)"
     type: Gate
     gate: Entry
-    source: "0"              # dizüstü bilgisayarın kamerası
+    source: "iriun"          # telefon kamerası (Iriun Webcam)
     fps: 15
     enabled: false
-    voteWindowSeconds: 1.5
-    voteMinReads: 3
+    minReads: 4
+    minAgreement: 0.75
     cooldownSeconds: 30
 
   - id: cikis-1
     lotCode: GAZI
-    name: "Ana çıkış kamerası"
+    name: "Ana çıkış kamerası (telefon)"
     type: Gate
     gate: Exit
-    source: "0"              # TEST: giriş ile AYNI webcam (paylaşılır). Giriş/çıkıştan birini başlatmak
-                             # diğerini durdurur. İkinci kamera/telefon varsa "1" ya da "http://...:8080/video"
+    source: "iriun"          # giriş ile AYNI telefon (görüntü paylaşılır). Giriş/çıkıştan birini başlatmak
+                             # diğerini durdurur. İkinci telefon varsa: "iriun:2"
     fps: 15
     enabled: false
 
@@ -60,7 +65,7 @@ cameras:
     lotCode: GAZI
     name: "Pilot alan doluluk kamerası"
     type: Occupancy
-    source: "0"              # TEST: aynı webcam (oyuncak araç / basılı kroki ile). Gerçek kullanım için
+    source: "iriun"          # aynı telefon (oyuncak araç / basılı kroki ile). Gerçek kullanım için
                              # otopark videosu "samples/otopark.mp4" ya da fotoğrafı "samples/otopark.jpg"
     fps: 1
     enabled: false

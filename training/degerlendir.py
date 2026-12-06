@@ -4,15 +4,17 @@ Başarı ölçütü B1: gündüz koşullarında plaka okuma doğruluğu ≥ %90
 (doğru = plakanın TÜM karakterleri doğru okunmuş).
 
 Kipler:
- 1) Uçtan uca (görüntü servisinin tüm hattı: tespit + OCR + TR düzeltme):
+ 1) Uçtan uca (görüntü servisinin tüm hattı: plaka bulucu + karakter modeli + TR düzeltme):
       python degerlendir.py --csv etiketler.csv --resimler test_resimleri
     CSV: dosya,plaka[,kosul]   (başlık satırı isteğe bağlı; kosul ör. gunduz / gece / yagmur)
       arac001.jpg,34ABC123,gunduz
       arac002.jpg,06 AB 1234,gece
- 2) Karakter okuyucu test kümesi (etiketlerden gerçek plaka metni üretilir):
-      python degerlendir.py --karakter-test data/karakter --model ../vision-service/models/char_reader.pt
- 3) Plaka tespit modeli mAP (ultralytics val):
-      python degerlendir.py --tespit-test data/plaka_tespit/data.yaml --model ../vision-service/models/plate_detector_tr.pt
+ 2) Karakter modeli test kümesi (etiketlerden gerçek plaka metni üretilir):
+      python degerlendir.py --karakter-test data/karakter --model ../vision-service/models/karakter_modeli.pt
+ 3) Plaka bulucu mAP (ultralytics val):
+      python degerlendir.py --tespit-test data/plaka_tespit/data.yaml --model ../vision-service/models/plaka_bulucu.pt
+
+Not: Servisin kullandığı modeller PlakaTanimaSistemi projesinde eğitilir (plaka_bulucu.pt, karakter_modeli.pt).
 
 Sonuçlar --cikti ile CSV olarak kaydedilir (satır bazında tahmin, doğru/yanlış, süre).
 """
@@ -119,8 +121,8 @@ def run_end_to_end(args) -> List[Dict]:
     settings.LOAD_VEHICLE_DETECTOR = False
     if args.model:
         settings.PLATE_MODEL = str(Path(args.model).resolve())
-    if args.ocr:
-        settings.OCR_ENGINE = args.ocr
+    if args.karakter_model:
+        settings.CHAR_MODEL = str(Path(args.karakter_model).resolve())
     reg = ModelRegistry(settings)
     reg.load_all()
     reason = reg.unavailable_reason(["plate"])
@@ -138,7 +140,7 @@ def run_end_to_end(args) -> List[Dict]:
         if i == 0:
             reg.recognizer.recognize(img)  # ısınma (ilk çağrı yavaştır, süreye katılmaz)
         t0 = time.perf_counter()
-        results = reg.recognizer.recognize(img, fast=args.hizli)
+        results = reg.recognizer.recognize(img)
         ms = (time.perf_counter() - t0) * 1000
         best = best_result(results)
         pred = best.plate if best else ""
@@ -150,21 +152,17 @@ def run_end_to_end(args) -> List[Dict]:
 
 
 def run_char_test(args) -> List[Dict]:
-    """Karakter veri setinin test kümesinde plaka bazında doğruluk."""
+    """Karakter veri setinin test kümesinde (plaka kırpımları) plaka bazında doğruluk."""
     import cv2
-    import numpy as np
-    from app.pipeline.ocr import YoloCharOcr, assemble_characters, load_char_classes
+    from ultralytics import YOLO
+    from app.pipeline import plaka_okuyucu as po
+    from app.pipeline.tr_plate import normalize
 
     root = Path(args.karakter_test)
     img_dir = find_split_dir(root, "test") or find_split_dir(root, "valid")
     if img_dir is None:
         sys.exit(f"{root} içinde test/ ya da valid/ bulunamadı")
-    model_path = Path(args.model or (VISION_DIR / "models" / "char_reader.pt"))
-    classes_path = Path(args.siniflar) if args.siniflar else model_path.with_name("char_classes.txt")
-    ocr = YoloCharOcr(model_path, classes_path)
-    if not ocr.load():
-        sys.exit(f"Karakter modeli yüklenemedi: {ocr.error}")
-    classes = load_char_classes(classes_path, ocr.model.names)
+    model = YOLO(str(Path(args.model or (VISION_DIR / "models" / "karakter_modeli.pt"))))
     rows = []
     for p in list_images(img_dir):
         lbl = p.parent.parent / "labels" / (p.stem + ".txt")
@@ -178,20 +176,21 @@ def run_char_test(args) -> List[Dict]:
             if len(parts) >= 5:
                 c, xc, yc, bw, bh = int(parts[0]), *map(float, parts[1:5])
                 dets.append([(xc - bw / 2) * w, (yc - bh / 2) * h, (xc + bw / 2) * w, (yc + bh / 2) * h, 1.0, c])
-        gt, _ = assemble_characters(np.array(dets, dtype=np.float32), classes, 0.0)
-        from app.pipeline.tr_plate import normalize
-        gt = normalize(gt)
+        groups = sorted(po.karakterleri_grupla(dets, model.names), key=lambda g: -len(g["metin"]))
+        gt = normalize(groups[0]["metin"]) if groups else ""
         t0 = time.perf_counter()
-        res = ocr.read(img, fast=args.hizli)
+        plakalar, _ = po.kareden_plakalari_oku(model, img, conf=0.30)
         ms = (time.perf_counter() - t0) * 1000
-        rows.append({"dosya": p.name, "gt": gt, "pred": res.text, "ms": ms, "detected": bool(res.text),
-                     "valid": res.valid, "kosul": ""})
+        best = plakalar[0] if plakalar else None
+        pred = (best["metin"] or normalize(best["ham"])) if best else ""
+        rows.append({"dosya": p.name, "gt": gt, "pred": pred, "ms": ms, "detected": bool(best),
+                     "valid": bool(best and best["metin"]), "kosul": ""})
     return rows
 
 
 def run_detection_test(args) -> None:
     from ultralytics import YOLO
-    model = YOLO(args.model or str(VISION_DIR / "models" / "plate_detector_tr.pt"))
+    model = YOLO(args.model or str(VISION_DIR / "models" / "plaka_bulucu.pt"))
     m = model.val(data=args.tespit_test, split="test", plots=False)
     b = m.box
     print(f"Precision={b.mp:.3f} Recall={b.mr:.3f} mAP50={b.map50:.3f} mAP50-95={b.map:.3f}")
@@ -205,10 +204,8 @@ def main():
     mode.add_argument("--karakter-test", help="Karakter veri seti klasörü (test/ içerir)")
     mode.add_argument("--tespit-test", help="Plaka tespit data.yaml yolu")
     ap.add_argument("--resimler", help="Resim klasörü (vars. CSV'nin klasörü)")
-    ap.add_argument("--model", help="Model yolu (kipe göre plaka ya da karakter modeli)")
-    ap.add_argument("--siniflar", help="char_classes.txt yolu")
-    ap.add_argument("--ocr", choices=["auto", "yolo-char", "easyocr"], help="OCR motorunu zorla")
-    ap.add_argument("--hizli", action="store_true", help="Canlı kameradaki gibi az ön işleme varyantı")
+    ap.add_argument("--model", help="Model yolu (kipe göre plaka bulucu ya da karakter modeli)")
+    ap.add_argument("--karakter-model", help="Uçtan uca kipte karakter modeli yolu (vars. models/karakter_modeli.pt)")
     ap.add_argument("--esik", type=float, default=0.90, help="B1 eşiği (vars. 0.90)")
     ap.add_argument("--cikti", help="Satır bazında sonuç CSV'si")
     args = ap.parse_args()

@@ -20,8 +20,7 @@ cameras:
     source: "samples/demo/giris.mp4"
     fps: 10
     enabled: true
-    voteWindowSeconds: 1.5
-    voteMinReads: 3
+    minReads: 4
     cooldownSeconds: 20
 
   - id: cikis-demo
@@ -32,8 +31,7 @@ cameras:
     source: "samples/demo/cikis.mp4"
     fps: 10
     enabled: true
-    voteWindowSeconds: 1.5
-    voteMinReads: 3
+    minReads: 4
     cooldownSeconds: 20
 
   - id: doluluk-demo
