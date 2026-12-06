@@ -15,7 +15,7 @@ from app.agents.gate_agent import GateAgent
 from app.agents.manager import AgentManager
 from app.agents.occupancy_agent import OccupancyAgent
 from app.agents.shared_camera import SharedWebcam, SharedWebcamReader, StillImageCapture
-from app.agents.voting import PlateVoter
+from app.agents.voting import PlateTracker
 
 
 class FakeCap:
@@ -96,9 +96,9 @@ class GateSwitchTests(unittest.TestCase):
         mgr = AgentManager.__new__(AgentManager)  # ayar/yükleme olmadan
         mgr.agents = {}
         registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=False), unavailable_reason=lambda n: "x")
-        entry = GateAgent("giris-1", "0", gate="Entry", registry=registry, backend=None, voter=PlateVoter())
-        exit_ = GateAgent("cikis-1", "0", gate="Exit", registry=registry, backend=None, voter=PlateVoter())
-        other = GateAgent("cikis-2", "1", gate="Exit", registry=registry, backend=None, voter=PlateVoter())
+        entry = GateAgent("giris-1", "0", gate="Entry", registry=registry, backend=None, voter=PlateTracker())
+        exit_ = GateAgent("cikis-1", "0", gate="Exit", registry=registry, backend=None, voter=PlateTracker())
+        other = GateAgent("cikis-2", "1", gate="Exit", registry=registry, backend=None, voter=PlateTracker())
         for a in (entry, exit_, other):
             mgr.agents[a.id] = a
             a.start = mock.MagicMock()

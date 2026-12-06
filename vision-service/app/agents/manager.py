@@ -7,10 +7,10 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.agents.base_agent import BaseCameraAgent
+from app.agents.base_agent import BaseCameraAgent, is_camera_source
 from app.agents.gate_agent import GateAgent
 from app.agents.occupancy_agent import OccupancyAgent
-from app.agents.voting import PlateVoter
+from app.agents.voting import PlateTracker
 from app.backend_client import BackendClient
 from app.config import Settings
 from app.model_registry import ModelRegistry
@@ -56,13 +56,18 @@ class AgentManager:
             enabled=bool(cfg.get("enabled", False)),
             name=cfg.get("name"),
             lot_code=str(cfg.get("lotCode", "GAZI")),
+            camera_width=int(cfg.get("width", s.CAMERA_WIDTH) or 0) or None,
+            camera_height=int(cfg.get("height", s.CAMERA_HEIGHT) or 0) or None,
+            iriun_autostart=s.IRIUN_AUTOSTART,
+            iriun_path=s.IRIUN_PATH,
         )
         if agent_type == "Gate":
-            voter = PlateVoter(
-                window_seconds=float(cfg.get("voteWindowSeconds", s.VOTE_WINDOW_SECONDS)),
-                min_reads=int(cfg.get("voteMinReads", s.VOTE_MIN_READS)),
+            voter = PlateTracker(
+                min_reads=int(cfg.get("minReads", s.PLATE_MIN_READS)),
+                min_agreement=float(cfg.get("minAgreement", s.PLATE_MIN_AGREEMENT)),
+                track_timeout=float(cfg.get("trackTimeoutSeconds", s.PLATE_TRACK_TIMEOUT)),
                 cooldown_seconds=float(cfg.get("cooldownSeconds", s.PLATE_COOLDOWN_SECONDS)),
-                invalid_cooldown_seconds=float(cfg.get("invalidCooldownSeconds", s.INVALID_COOLDOWN_SECONDS)),
+                similar_cooldown_seconds=float(cfg.get("similarCooldownSeconds", s.SIMILAR_PLATE_SECONDS)),
             )
             return GateAgent(
                 str(cfg["id"]), gate=str(cfg.get("gate", "Entry")), registry=self.registry, backend=self.backend,
@@ -102,7 +107,7 @@ class AgentManager:
         for agent in self.agents.values():
             if not agent.enabled:
                 continue
-            if agent.agent_type == "Gate" and isinstance(agent.source, int):
+            if agent.agent_type == "Gate" and is_camera_source(agent.source):
                 if agent.source in started_webcam_gates:
                     log.warning("[%s] aynı webcam'i (%s) kullanan başka bir giriş/çıkış ajanı zaten açık; "
                                 "bu ajan otomatik başlatılmadı (Kamera Testi'nden geçiş yapın)", agent.id, agent.source)
@@ -144,7 +149,7 @@ class AgentManager:
     def _stop_conflicting_gates(self, agent: BaseCameraAgent) -> None:
         """Aynı webcam'i kullanan giriş ve çıkış ajanı aynı anda çalışırsa her plaka hem giriş hem çıkış
         sayılır. Bu yüzden tek kamerayla test ederken birini başlatmak diğerini durdurur."""
-        if agent.agent_type != "Gate" or not isinstance(agent.source, int):
+        if agent.agent_type != "Gate" or not is_camera_source(agent.source):
             return
         for other in self.agents.values():
             if other is agent or other.agent_type != "Gate" or other.source != agent.source:

@@ -50,26 +50,24 @@ class Settings:
     BACKEND_TIMEOUT: float = 5.0
     BACKEND_RETRIES: int = 3
 
-    # Modeller
+    # Modeller (PlakaTanimaSistemi'nde eğitilen YOLOv8s modelleri)
     MODELS_DIR: str = "models"
-    PLATE_MODEL: str = "plate_detector_tr.pt"
-    VEHICLE_MODEL: str = "yolov8n.pt"
-    CHAR_MODEL: str = "char_reader.pt"
-    CHAR_CLASSES: str = "char_classes.txt"
-    PREFER_ONNX: bool = False           # true: .onnx dosyası varsa onu kullan (CPU'da hızlı)
-    DEVICE: str = ""                    # "" otomatik, "cpu", "0" (ilk GPU)
+    PLATE_MODEL: str = "plaka_bulucu.pt"        # plaka bulucu (1 sınıf)
+    CHAR_MODEL: str = "karakter_modeli.pt"      # karakter okuyucu (33 sınıf)
+    VEHICLE_MODEL: str = "yolov8n.pt"           # doluluk için araç tespiti (COCO)
+    PREFER_ONNX: bool = False           # araç dedektörü: .onnx dosyası varsa onu kullan (CPU'da hızlı)
+    DEVICE: str = ""                    # "" otomatik (NVIDIA GPU varsa 0), "cpu", "0" (ilk GPU)
+    CPU_THREADS: int = 0                # işlemcide torch iş parçacığı; 0 = çekirdeklerin yarısı (bilgisayar kasmasın)
     LOAD_VEHICLE_DETECTOR: bool = True
     ALLOW_MODEL_DOWNLOAD: bool = True   # yolov8n.pt yoksa ultralytics indirsin
 
-    # OCR
-    OCR_ENGINE: str = "auto"            # auto | yolo-char | easyocr | none
-    OCR_GPU: bool = False
-    OCR_VARIANTS: str = "gray,clahe,adaptive,otsu"
-    LIVE_OCR_VARIANTS: int = 1          # canlı kamerada kare başına denenecek ön işleme sayısı (hız için 1)
-    MIN_OCR_PLATE_WIDTH: int = 50       # bundan dar (uzaktaki) plakalarda OCR atlanır, araç yaklaşınca okunur
+    # Plaka okuma (değerler eğitim projesindeki live_camera.py ile aynı)
+    PLATE_IMGSZ: int = 640              # modeller 640 ile eğitildi
+    PLATE_CONFIDENCE: float = 0.25      # plaka bulucu güven eşiği
+    CHAR_CONFIDENCE: float = 0.30       # karakter tespit eşiği (oylama olduğu için düşük tutulabilir)
+    ENHANCE_MODE: str = "auto"          # gece iyileştirmesi: auto (yalnızca karanlıkta) | on | off
 
     # Eşikler
-    CONFIDENCE: float = 0.40            # plaka tespit güven eşiği
     VEHICLE_CONFIDENCE: float = 0.35
     VEHICLE_CLASSES: str = "2,3,5,7"    # COCO: car, motorcycle, bus, truck (özel modelde ör. "0")
     OCCUPANCY_THRESHOLD: float = 0.35   # cep alanının en az bu oranı araçla kaplıysa dolu
@@ -77,12 +75,19 @@ class Settings:
     OCCUPANCY_SMOOTHING: int = 5        # son N karede çoğunluk
     OCCUPANCY_FULL_REPORT_SECONDS: float = 60.0
 
-    # Giriş/çıkış ajanı oylama
-    VOTE_WINDOW_SECONDS: float = 1.5
-    VOTE_MIN_READS: int = 3
-    PLATE_COOLDOWN_SECONDS: float = 30.0
-    INVALID_COOLDOWN_SECONDS: float = 15.0
+    # Giriş/çıkış ajanı oylama (PlakaTakipci)
+    PLATE_MIN_READS: int = 4            # onay için gereken en az geçerli okuma
+    PLATE_MIN_AGREEMENT: float = 0.75   # her karakter konumunda gereken oy oranı
+    PLATE_TRACK_TIMEOUT: float = 4.0    # bu kadar sn görünmeyen plaka izi kapanır
+    PLATE_COOLDOWN_SECONDS: float = 30.0      # aynı plaka bu süre içinde tekrar gönderilmez
+    SIMILAR_PLATE_SECONDS: float = 30.0       # 1 karakter farklı okuma bu süre içinde ayrı araç sayılmaz
     SEND_PLATE_CROP: bool = True        # KVKK: yalnızca plaka kırpıntısı gönderilir
+
+    # Telefon kamerası (Iriun Webcam) — cameras.yaml'da source: "iriun"
+    IRIUN_AUTOSTART: bool = True        # Iriun Webcam masaüstü uygulaması kapalıysa ajan açılırken başlat
+    IRIUN_PATH: str = ""                # boşsa Program Files altında aranır (IriunWebcam.exe)
+    CAMERA_WIDTH: int = 1280            # ada göre açılan kameralarda (iriun) istenen çözünürlük. 1280x720:
+    CAMERA_HEIGHT: int = 720            # RTX 4070'te kare ~37 ms (1920x1080'de ~65 ms); 1-3 m'deki plaka yeterince büyük
 
     # Dosyalar
     CAMERAS_FILE: str = "config/cameras.yaml"
@@ -121,6 +126,11 @@ class Settings:
                 continue  # hatalı değer: varsayılan kalsın
             setattr(s, f.name, val)
         s.BACKEND_URL = s.BACKEND_URL.rstrip("/")
+        # Eski .env dosyalarındaki kaldırılan modeller yerine yenileri kullanılır
+        if Path(s.PLATE_MODEL).stem.lower() == "plate_detector_tr":
+            s.PLATE_MODEL = cls.PLATE_MODEL
+        if Path(s.CHAR_MODEL).stem.lower() == "char_reader":
+            s.CHAR_MODEL = cls.CHAR_MODEL
         return s
 
     # ------------------------------------------------------------------
@@ -151,10 +161,6 @@ class Settings:
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-
-    @property
-    def ocr_variants(self) -> List[str]:
-        return [v.strip() for v in self.OCR_VARIANTS.split(",") if v.strip()]
 
     @property
     def vehicle_class_ids(self) -> List[int]:

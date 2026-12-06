@@ -1,14 +1,21 @@
-"""Bilgisayardaki kameraları bulur: hangi numara (0, 1, 2...) görüntü veriyor?
+"""Bilgisayardaki kameraları bulur: adları ve hangi numara (0, 1, 2...) görüntü veriyor?
 
 Kullanım:  python tools/kamera_bul.py
-Çıkan numarayı config/cameras.yaml içinde ilgili kameranın `source` alanına yazın (ör. source: "1").
+Telefon kamerası (Iriun Webcam) için cameras.yaml'da numara yerine source: "iriun" yazın; numara
+diğer kameralara göre değişebilir, ad değişmez. Diğer kameralar için çıkan numarayı yazın (ör. source: "1").
 """
 from __future__ import annotations
 
 import sys
 import time
+from pathlib import Path
 
 import cv2
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.agents.camera_devices import (IRIUN_NAME, find_iriun_exe, iriun_running,  # noqa: E402
+                                      list_video_devices)
 
 
 def backends():
@@ -38,7 +45,27 @@ def try_camera(index: int, api):
         cap.release()
 
 
+def show_named_devices() -> None:
+    devices = list_video_devices()
+    if sys.platform.startswith("win"):
+        exe = find_iriun_exe()
+        running = iriun_running()
+        print(f"Iriun Webcam uygulaması: {exe or 'BULUNAMADI (https://iriun.com)'}"
+              f"{'  [çalışıyor]' if running else '  [kapalı — telefon görüntüsü için açın]' if exe else ''}")
+    if not devices:
+        print("Kamera adları okunamadı (Windows değil ya da DirectShow aygıtı yok).\n")
+        return
+    print("Kameralar (DirectShow sırası):")
+    for i, name in enumerate(devices):
+        tag = '   <- telefon: cameras.yaml -> source: "iriun"' if IRIUN_NAME.lower() in name.lower() else ""
+        print(f"  {i}: {name}{tag}")
+    if not any(IRIUN_NAME.lower() in n.lower() for n in devices):
+        print("  (Iriun Webcam sanal kamerası yok: Iriun Webcam'i bilgisayara kurun ve açın)")
+    print()
+
+
 def main() -> int:
+    show_named_devices()
     print("Kameralar taranıyor (0-5)... Kamerayı kullanan Zoom/Teams/Kamera uygulamalarını kapatın.\n")
     found = []
     for index in range(6):
@@ -55,8 +82,9 @@ def main() -> int:
     print()
     if found:
         print(f"Çalışan kamera numaraları: {sorted(set(found))}")
-        print("Bu numarayı vision-service/config/cameras.yaml içindeki giris-1 -> source alanına yazın,")
-        print("enabled: true yapın ve görüntü servisini yeniden başlatın.")
+        print('Telefon kamerası için cameras.yaml\'da source: "iriun" kullanın (numara gerekmez).')
+        print("Başka bir kamera için bu numarayı vision-service/config/cameras.yaml içindeki ilgili kameranın")
+        print("source alanına yazın ve görüntü servisini yeniden başlatın.")
         return 0
     print("Hiç kamera bulunamadı. Kontrol edin:")
     print("  1) Windows Ayarlar > Gizlilik ve güvenlik > Kamera > 'Masaüstü uygulamalarının kameraya erişmesine izin ver' AÇIK")

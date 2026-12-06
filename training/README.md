@@ -3,9 +3,11 @@
 Akıllı Otopark Sistemi'nin görüntü işleme modellerini eğitmek, değerlendirmek ve `vision-service/models/` klasörüne
 koymak için scriptler. Eğitim **Google Colab / Kaggle** (ücretsiz GPU) ya da NVIDIA ekran kartlı yerel bilgisayarda yapılabilir.
 
-> Sistemin çalışması için eğitim **zorunlu değildir**: hazır plaka tespit modeli (`plate_detector_tr.pt`) depoda,
-> araç modeli (`yolov8n.pt`) otomatik iniyor, OCR için EasyOCR kullanılıyor. Eğitim; plaka **okuma** doğruluğunu
-> artırmak (karakter okuyucu) ve kendi kamera açınıza uyarlamak (ince ayar) içindir.
+> **Güncel durum:** Görüntü servisi artık ekibin PlakaTanimaSistemi projesinde eğitilen iki YOLOv8s modelini kullanır:
+> `vision-service/models/plaka_bulucu.pt` (plaka bulucu, test mAP50 0,987) ve `karakter_modeli.pt` (33 sınıf karakter
+> modeli). Eski `plate_detector_tr.pt` + EasyOCR / `char_reader.pt` hattı kaldırıldı. Bu klasördeki betikler başka
+> bir YOLOv8 modeli eğitmek için kullanılabilir; çıkan modeli servise vermek için `.env` → `PLATE_MODEL` / `CHAR_MODEL`.
+> Uçtan uca ölçüm için `degerlendir.py --csv ...` yeni hattı kullanır.
 
 | Model | Script | Çıktı (`vision-service/models/`) | Veri seti |
 |---|---|---|---|

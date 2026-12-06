@@ -1,7 +1,8 @@
 """Kamera ajanlarının ortak temeli.
 
 Her ajan kendi iş parçacığında çalışır:
-  * cv2.VideoCapture ile kaynak açılır: webcam indeksi ("0"), RTSP/HTTP URL ya da video dosyası
+  * cv2.VideoCapture ile kaynak açılır: webcam indeksi ("0"), adıyla kamera ("iriun" = telefon kamerası),
+    RTSP/HTTP URL ya da video dosyası
   * video dosyası bitince başa sarılır (demo için sonsuz döngü)
   * kamera ayrı bir iş parçacığında tam hızında okunur (akıcı önizleme); YOLO/OCR her zaman
     en son kareyi işler, böylece işleme yavaş olsa bile gecikme birikmez
@@ -20,6 +21,8 @@ from typing import Any, Dict, Optional, Union
 import cv2
 import numpy as np
 
+from app.agents.camera_devices import (NamedCamera, ensure_iriun_running, list_video_devices,
+                                      parse_named_source, resolve_index)
 from app.agents.shared_camera import SharedWebcamReader, StillImageCapture, is_image_file
 from app.config import BASE_DIR
 from app.pipeline.recognizer import encode_jpeg
@@ -31,13 +34,17 @@ STATUS_RUNNING = "Running"
 STATUS_ERROR = "Error"
 
 
-def parse_source(source: Union[str, int]) -> Union[int, str]:
-    """"0" -> 0 (webcam), göreli dosya yolu -> vision-service/ altına göre mutlak yol, URL olduğu gibi."""
-    if isinstance(source, int):
+def parse_source(source: Union[str, int]) -> Union[int, str, NamedCamera]:
+    """"0" -> 0 (webcam), "iriun" -> NamedCamera (telefon kamerası, adıyla bulunur),
+    göreli dosya yolu -> vision-service/ altına göre mutlak yol, URL olduğu gibi."""
+    if isinstance(source, (int, NamedCamera)):
         return source
     s = str(source).strip()
     if s.isdigit():
         return int(s)
+    named = parse_named_source(s)
+    if named is not None:
+        return named
     if "://" in s:
         return s
     p = Path(s)
@@ -46,8 +53,13 @@ def parse_source(source: Union[str, int]) -> Union[int, str]:
     return str(p)
 
 
-def is_file_source(source: Union[int, str]) -> bool:
+def is_file_source(source) -> bool:
     return isinstance(source, str) and "://" not in source
+
+
+def is_camera_source(source) -> bool:
+    """Bilgisayara bağlı (paylaşılan) kamera mı: webcam numarası ya da adıyla kamera (iriun)."""
+    return isinstance(source, (int, NamedCamera))
 
 
 def mask_source(source: Union[str, int]) -> str:
@@ -60,7 +72,8 @@ class BaseCameraAgent:
 
     def __init__(self, agent_id: str, source: Union[str, int], target_fps: float = 5.0, enabled: bool = True,
                  name: Optional[str] = None, reconnect_max_seconds: float = 30.0, snapshot_max_width: int = 960,
-                 preview_fps: float = 15.0, lot_code: str = "GAZI"):
+                 preview_fps: float = 15.0, lot_code: str = "GAZI", camera_width: Optional[int] = None,
+                 camera_height: Optional[int] = None, iriun_autostart: bool = True, iriun_path: str = ""):
         self.id = agent_id
         self.lot_code = (lot_code or "GAZI").upper()  # kameranın bağlı olduğu otopark (sözleşme 11.4)
         self.name = name or agent_id
@@ -90,6 +103,12 @@ class BaseCameraAgent:
         self.loops = 0  # video dosyası kaç kez başa sarıldı (demo)
         self.preview_fps = preview_fps
         self.live_preview = False  # alt sınıf draw_overlay uygularsa True yapar
+        # Adıyla açılan kamera (telefon / Iriun) ayarları
+        self.camera_width = camera_width
+        self.camera_height = camera_height
+        self.iriun_autostart = iriun_autostart
+        self.iriun_path = iriun_path
+        self.resolved_index: Optional[int] = None   # adıyla bulunan kameranın DirectShow numarası
 
     # ------------------------------------------------------------------
     @property
@@ -171,7 +190,11 @@ class BaseCameraAgent:
             self._fail(f"Dosya bulunamadı: {self.source_raw} — cameras.yaml'da 'source' alanına var olan bir "
                        f"video/fotoğraf yolu ya da webcam numarası (\"0\") yazın")
             return False
-        if isinstance(self.source, int):
+        if isinstance(self.source, NamedCamera):
+            cap = self._open_named(self.source)
+            if cap is None:
+                return False
+        elif isinstance(self.source, int):
             # Webcam paylaşılır: aynı numarayı kullanan ajanlar aynı kareleri alır (Windows'ta webcam tek açılır)
             cap = SharedWebcamReader(self.source)
         elif is_image_file(self.source):
@@ -195,6 +218,27 @@ class BaseCameraAgent:
             self._file_period = 1.0 / max(1.0, min(60.0, vfps))
         self._cap = cap
         return True
+
+    def _open_named(self, cam: NamedCamera) -> Optional[SharedWebcamReader]:
+        """Kamerayı adıyla bulup açar (telefon: Iriun Webcam sanal kamerası)."""
+        if cam.is_iriun and self.iriun_autostart:
+            problem = ensure_iriun_running(self.iriun_path)
+            if problem:
+                self._fail(problem)
+                return None
+        devices = list_video_devices()
+        index = resolve_index(cam, devices)
+        if index is None:
+            found = ", ".join(f"{i}: {n}" for i, n in enumerate(devices)) or "hiç kamera bulunamadı"
+            hint = (" Iriun Webcam bilgisayara kurulu ve açık olmalı (sanal kamera sürücüsüyle birlikte gelir)."
+                    if cam.is_iriun else "")
+            self._fail(f"'{cam}' adlı kamera bulunamadı (bulunanlar: {found}).{hint}")
+            return None
+        if index != self.resolved_index:
+            log.info("[%s] '%s' kamerası bulundu: DirectShow aygıt %d (%s)", self.id, cam, index, devices[index])
+        self.resolved_index = index
+        return SharedWebcamReader(index, dshow_only=True, width=self.camera_width, height=self.camera_height,
+                                  label=cam.name)
 
     def _fail(self, message: str) -> None:
         if self.last_error != message:
@@ -294,7 +338,9 @@ class BaseCameraAgent:
             if now - t0 >= 2.0:
                 self.camera_fps = count / (now - t0)
                 t0, count = now, 0
-            if self.live_preview and now - last_preview >= preview_period:
+            # %80 pay: kamera 30 FPS'te kareler ~33 ms aralıkla gelir; tam eşik (66,7 ms) yakalanamayınca
+            # her seferinde bir kare daha beklenir ve önizleme 15 yerine ~11 FPS'e düşer
+            if self.live_preview and now - last_preview >= preview_period * 0.8:
                 last_preview = now
                 try:
                     self._set_snapshot(self.draw_overlay(frame))
