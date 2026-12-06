@@ -204,6 +204,7 @@ async def agent_stream(agent_id: str, request: Request,
     """
     agent = _agent_or_404(agent_id)
     interval = 1.0 / fps
+    poll = min(0.01, interval)  # yeni kareyi sık yokla; yalnızca interval aralıkla gönder (kare atlamasın)
 
     async def frames():
         last = None
@@ -222,11 +223,12 @@ async def agent_stream(agent_id: str, request: Request,
                 else:
                     stopped_since = None
                 data = agent.snapshot()
-                if data is not None and (data is not last or now - last_sent >= 1.0):
+                due = now - last_sent >= interval * 0.9
+                if data is not None and ((data is not last and due) or now - last_sent >= 1.0):
                     last, last_sent = data, now
                     yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
                            + str(len(data)).encode() + b"\r\n\r\n" + data + b"\r\n")
-                await asyncio.sleep(interval)
+                await asyncio.sleep(poll)
         except (asyncio.CancelledError, ConnectionError):  # tarayıcı bağlantıyı kapattı
             return
 

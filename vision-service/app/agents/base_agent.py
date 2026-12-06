@@ -338,7 +338,9 @@ class BaseCameraAgent:
             if now - t0 >= 2.0:
                 self.camera_fps = count / (now - t0)
                 t0, count = now, 0
-            if self.live_preview and now - last_preview >= preview_period:
+            # %80 pay: kamera 30 FPS'te kareler ~33 ms aralıkla gelir; tam eşik (66,7 ms) yakalanamayınca
+            # her seferinde bir kare daha beklenir ve önizleme 15 yerine ~11 FPS'e düşer
+            if self.live_preview and now - last_preview >= preview_period * 0.8:
                 last_preview = now
                 try:
                     self._set_snapshot(self.draw_overlay(frame))

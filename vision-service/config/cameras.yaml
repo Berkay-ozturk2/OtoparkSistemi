@@ -19,7 +19,8 @@
 #   lotCode  : kameranın bağlı olduğu otopark kodu (GAZI, MERKEZ, AVM, HASTANE — vars. GAZI)
 #   fps      : plaka tespitinin EN FAZLA kaç kare/sn yapılacağı (0 = donanım ne kadar izin verirse).
 #              Kamera görüntüsü bundan bağımsız olarak tam hızında okunur ve önizlenir.
-#   width/height : adıyla açılan kamerada (iriun) istenen çözünürlük (vars. .env CAMERA_WIDTH/HEIGHT = 1920x1080).
+#   width/height : adıyla açılan kamerada (iriun) istenen çözünürlük (vars. .env CAMERA_WIDTH/HEIGHT = 1280x720;
+#              1920x1080 işlemeyi yaklaşık yarı hıza düşürür, yalnızca plaka uzaktaysa kullanın).
 #              Plaka görüntüde en az ~130 piksel genişlikte olmalı; telefonu plakaya 1-3 m mesafede tutun.
 #
 # Gate alanları:
@@ -45,7 +46,7 @@ cameras:
     type: Gate
     gate: Entry
     source: "iriun"          # telefon kamerası (Iriun Webcam)
-    fps: 15
+    fps: 25                  # GPU'da ~25 kare/sn işlenir; işlemcide (GPU yoksa) ~3-5
     enabled: false
     minReads: 4
     minAgreement: 0.75
@@ -58,7 +59,7 @@ cameras:
     gate: Exit
     source: "iriun"          # giriş ile AYNI telefon (görüntü paylaşılır). Giriş/çıkıştan birini başlatmak
                              # diğerini durdurur. İkinci telefon varsa: "iriun:2"
-    fps: 15
+    fps: 25
     enabled: false
 
   - id: doluluk-1

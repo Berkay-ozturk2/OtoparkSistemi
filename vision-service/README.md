@@ -38,14 +38,14 @@ copy .env.example .env
 
 ### GPU (CUDA) kullanmak isterseniz
 
-`requirements.txt`'den **önce** CUDA'lı torch'u kurun (sürücünüze uygun CUDA sürümünü https://pytorch.org adresinden seçin):
+NVIDIA kartlı bilgisayarda `scripts\gpu_kur.bat` çalıştırın (`1_kurulum.bat` de NVIDIA sürücüsü bulursa bunu
+kendisi yapar). Betik `.venv`'deki torch'u aynı sürümün CUDA'lı paketiyle değiştirir (cu132 → cu130 → cu128 → cu126
+sırayla denenir), açık görüntü servisini kapatıp yeniden başlatır.
 
-```bat
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-pip install -r requirements.txt
-```
-
-`DEVICE` boşsa GPU varken otomatik kullanılır. Kontrol: `python -c "import torch; print(torch.cuda.is_available())"`.
+`DEVICE` boşsa GPU varken otomatik kullanılır. Kontrol: `/health` → `details.plateDevice` (`"0"` = GPU,
+`"cpu"` = işlemci) ve `details.plateDeviceName`. Plaka okuma işlemcide saniyede ~3, GPU'da (RTX 4070) çok daha
+hızlı çalışır. İşlemcide torch çekirdeklerin yarısıyla sınırlanır (`CPU_THREADS`), böylece kamera önizlemesi ve
+bilgisayarın geri kalanı takılmaz.
 
 ### Modeller
 
@@ -291,7 +291,7 @@ Ortam değişkenleri `.env` değerlerini ezer.
 | `vehicleDetector: false` | İnternet yoksa `yolov8n.pt` indirilemez; dosyayı elle `models/` altına koyun. |
 | "'Iriun' adlı kamera bulunamadı" | Bilgisayara Iriun Webcam kurulu mu? `scripts\5_kamera_bul.bat` kameraların adlarını listeler. |
 | Telefon görüntüsü gelmiyor | Telefonda Iriun açık, telefon ve bilgisayar aynı Wi-Fi'da (ya da USB) olmalı; bilgisayardaki Iriun penceresinde telefon görünmeli. |
-| Plaka bulunuyor ama okunmuyor | Telefonu yaklaştırın (plaka en az ~130 px genişlik), Iriun'da çözünürlüğü 1920×1080 yapın, odak/bulanıklığa bakın. |
+| Plaka bulunuyor ama okunmuyor | Telefonu yaklaştırın (plaka en az ~130 px genişlik), plaka uzaksa `.env` → `CAMERA_WIDTH=1920`, `CAMERA_HEIGHT=1080` deneyin, odak/bulanıklığa bakın. |
 | torch DLL hatası (Windows) | Microsoft Visual C++ Redistributable kurun. |
 | Sürekli `PendingReview` | Işık/bulanıklık; backend `confidenceThreshold` (vars. 0,70) ayarına bakın. |
 
@@ -317,7 +317,8 @@ bir kamera olarak bağlar; servis bu kamerayı numarasıyla değil **adıyla** b
 2. Telefon ve bilgisayar aynı Wi-Fi ağında (ya da USB ile bağlı) olmalı; telefonda Iriun uygulamasını açın.
 3. Kamera Testi ekranından `giris-1` ya da `cikis-1`'i başlatın. Iriun masaüstü uygulaması kapalıysa servis onu
    otomatik açar (`IRIUN_AUTOSTART=true`); bulunamazsa `.env` → `IRIUN_PATH`.
-4. Kamera 1920×1080 istenir (`CAMERA_WIDTH/HEIGHT`); Iriun uygulamasındaki çözünürlük ayarı da bu değerde olmalı.
+4. Kamera 1280×720 istenir (`CAMERA_WIDTH/HEIGHT`); Iriun uygulamasındaki çözünürlük en az bu değerde olmalı.
+   RTX 4070'te bir kare 1280×720'de ~37 ms, 1920×1080'de ~65 ms sürer; yüksek çözünürlüğü yalnızca plaka uzaksa kullanın.
    Plaka görüntüde en az ~130 piksel genişlikte olmalı (telefonu plakaya 1–3 m mesafede, plakaya dik tutun).
 
 Üç kamera da aynı telefonu kullanır; görüntü bir kez açılıp ajanlar arasında paylaşılır

@@ -46,6 +46,12 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt || goto :hata
 if not exist .env if exist .env.example copy .env.example .env >nul
 call deactivate
+REM NVIDIA ekran karti varsa plaka okuma icin CUDA'li torch kur (hata olursa CPU ile devam edilir)
+where nvidia-smi >nul 2>nul && (
+  echo NVIDIA ekran karti bulundu: GPU destegi kuruluyor...
+  call "%ROOT%\scripts\gpu_kur.bat" /otomatik || echo UYARI: GPU destegi kurulamadi, islemci ile devam ediliyor. Sonra scripts\gpu_kur.bat deneyin.
+  cd /d "%ROOT%\vision-service"
+)
 
 echo.
 echo [3/6] Doluluk tahmin servisi icin sanal ortam (forecast-service\.venv) kuruluyor...

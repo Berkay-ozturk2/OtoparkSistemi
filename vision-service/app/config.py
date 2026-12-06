@@ -57,6 +57,7 @@ class Settings:
     VEHICLE_MODEL: str = "yolov8n.pt"           # doluluk için araç tespiti (COCO)
     PREFER_ONNX: bool = False           # araç dedektörü: .onnx dosyası varsa onu kullan (CPU'da hızlı)
     DEVICE: str = ""                    # "" otomatik (NVIDIA GPU varsa 0), "cpu", "0" (ilk GPU)
+    CPU_THREADS: int = 0                # işlemcide torch iş parçacığı; 0 = çekirdeklerin yarısı (bilgisayar kasmasın)
     LOAD_VEHICLE_DETECTOR: bool = True
     ALLOW_MODEL_DOWNLOAD: bool = True   # yolov8n.pt yoksa ultralytics indirsin
 
@@ -85,8 +86,8 @@ class Settings:
     # Telefon kamerası (Iriun Webcam) — cameras.yaml'da source: "iriun"
     IRIUN_AUTOSTART: bool = True        # Iriun Webcam masaüstü uygulaması kapalıysa ajan açılırken başlat
     IRIUN_PATH: str = ""                # boşsa Program Files altında aranır (IriunWebcam.exe)
-    CAMERA_WIDTH: int = 1920            # ada göre açılan kameralarda (iriun) istenen çözünürlük
-    CAMERA_HEIGHT: int = 1080
+    CAMERA_WIDTH: int = 1280            # ada göre açılan kameralarda (iriun) istenen çözünürlük. 1280x720:
+    CAMERA_HEIGHT: int = 720            # RTX 4070'te kare ~37 ms (1920x1080'de ~65 ms); 1-3 m'deki plaka yeterince büyük
 
     # Dosyalar
     CAMERAS_FILE: str = "config/cameras.yaml"
