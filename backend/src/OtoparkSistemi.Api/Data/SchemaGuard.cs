@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using OtoparkSistemi.Api.Services;
 
 namespace OtoparkSistemi.Api.Data;
 
@@ -38,6 +39,9 @@ public static class SchemaGuard
         await AddMissingColumnsAsync(db, logger, ct);
         await CreateMissingTablesAsync(db, logger, ct);
         await DbSeeder.SeedAsync(db, ct, sharedTest);
+        // Şarj yerleri: yeni veritabanında seed (LotLayouts) yönetmeliğe göre işaretler ve kural sürümünü yazar.
+        // Eski veritabanında (sürüm 0 ya da 3/5/7 dönemi) eksikler bir kez tamamlanır; sonra yöneticinin kararı korunur.
+        await EvCharging.EnsurePolicyAsync(db, logger, ct);
     }
 
     /// <summary>
@@ -63,6 +67,10 @@ public static class SchemaGuard
             ("Settings", "ReservationSlotSelectionFee", sqlite ? "TEXT" : "numeric(10,2)", sqlite ? "'15.0'" : "15"),
             // Diferansiyel mahremiyet katkı sınırı: aynı plakanın gün içindeki giriş sırası (0 = bilinmiyor)
             ("ParkingSessions", "DailyEntryRank", sqlite ? "INTEGER" : "integer", "0"),
+            // Konu 1: elektrikli araç şarj ünitesi olan cep
+            ("ParkingSlots", "HasCharger", sqlite ? "INTEGER" : "boolean", sqlite ? "0" : "false"),
+            // Şarj yeri kural sürümü: eski satır 0 alır → açılışta yönetmeliğe göre tamamlanır
+            ("Settings", "EvPolicyVersion", sqlite ? "INTEGER" : "integer", "0"),
         };
         foreach (var (table, column, type, defaultSql) in columns)
         {

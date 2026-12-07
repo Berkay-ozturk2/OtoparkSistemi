@@ -275,6 +275,12 @@ export default function YolTarifi() {
                       {Number(l.disabledTotal) > 0 && (
                         <div className="small mt-1">♿ {l.disabledFree}</div>
                       )}
+                      {Number(l.evTotal) > 0 && (
+                        <div className="small mt-1" title="Elektrikli araç şarj yeri (boş / toplam)">
+                          <span aria-hidden="true">⚡</span> {l.evFree}/{l.evTotal}
+                          <span className="visually-hidden"> boş şarj yeri</span>
+                        </div>
+                      )}
                       {origin && distances[l.code] != null && (
                         <div className="small mt-1">{formatDistance(distances[l.code])}</div>
                       )}

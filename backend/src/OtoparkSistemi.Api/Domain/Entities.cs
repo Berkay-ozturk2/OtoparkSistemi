@@ -88,6 +88,12 @@ public class ParkingSlot
     /// <summary>Normal / engelli park yeri.</summary>
     public SlotType Type { get; set; } = SlotType.Standard;
 
+    /// <summary>
+    /// Elektrikli araç şarj ünitesi var mı (Konu 1). Cep türünden bağımsızdır: şarjlı cep de normal kapasiteye sayılır,
+    /// ancak öneri ve otomatik atama şarjlı cepleri en sona bırakır (elektrikli araçlar için boş kalsın diye).
+    /// </summary>
+    public bool HasCharger { get; set; }
+
     /// <summary>false ise cep kullanım dışıdır (kapasiteye sayılmaz, krokide gösterilir).</summary>
     public bool IsActive { get; set; } = true;
 
@@ -277,6 +283,12 @@ public class SystemSettings
 
     /// <summary>Veritabanı şema sürümü (EnsureCreated ile oluşturulan eski şemayı tespit etmek için).</summary>
     public int SchemaVersion { get; set; } = Data.SchemaInfo.CurrentVersion;
+
+    /// <summary>
+    /// Elektrikli araç şarj yeri kuralının uygulanmış sürümü (bkz. Services.EvCharging.PolicyVersion).
+    /// Eski veritabanında 0 gelir; açılışta şarj yerleri yönetmeliğe göre bir kez tamamlanır.
+    /// </summary>
+    public int EvPolicyVersion { get; set; } = Services.EvCharging.PolicyVersion;
     public DateTime UpdatedAt { get; set; }
 }
 

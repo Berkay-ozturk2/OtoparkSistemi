@@ -113,6 +113,6 @@ public class SlotAssignmentService(
         return new SlotDetailDto(
             dto.Id, dto.Code, dto.LotCode, dto.ZoneCode, slot.Zone?.Name, dto.Floor, dto.Type,
             dto.IsOccupied, dto.IsReserved, dto.HasViolation, dto.IsActive, dto.UpdatedAt,
-            session?.Id, session?.Plate, session?.EntryTime, permit);
+            session?.Id, session?.Plate, session?.EntryTime, permit, dto.HasCharger);
     }
 }

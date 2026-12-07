@@ -129,7 +129,7 @@ public static class DbSeeder
 
         if (!await db.Settings.AnyAsync(ct))
         {
-            db.Settings.Add(new SystemSettings { Id = 1, SchemaVersion = SchemaInfo.CurrentVersion, UpdatedAt = now });
+            db.Settings.Add(new SystemSettings { Id = 1, SchemaVersion = SchemaInfo.CurrentVersion, EvPolicyVersion = EvCharging.PolicyVersion, UpdatedAt = now });
             await db.SaveChangesAsync(ct);
         }
 
@@ -266,6 +266,8 @@ public static class LotLayouts
                 throw new InvalidOperationException($"Seed kroki hatası: {lot.Code} süsü ({d.Type} {d.Text}) tuvalin dışına taşıyor.");
         }
         lot.DecorJson = LotJson.Serialize(decor);
+        // Konu 1: yönetmeliğe göre park yerlerinin en az %10'u elektrikli araç şarj yeri (kapalı otoparkta kat sınırıyla)
+        EvCharging.ApplyDefaults(lot);
         return lot;
     }
 
