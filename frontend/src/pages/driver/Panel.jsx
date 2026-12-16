@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addVehicle, applyPermit, deleteVehicle, getMyPermits, getMyReservations, getMySessions, getMyVehicles } from '../../api/driver';
 import { useAuth } from '../../auth/AuthContext';
+import useParkingHub from '../../realtime/useParkingHub';
+import LiveBadge from '../../components/LiveBadge';
 import PageHeader from '../../components/PageHeader';
 import PlateBadge from '../../components/PlateBadge';
 import StatCard from '../../components/StatCard';
@@ -23,6 +25,9 @@ import {
   reservationStatus,
   sessionStatus,
 } from '../../utils/format';
+
+/** Canlı olaydan sonra panel en çok bu aralıkta bir tazelenir (yoğun otoparkta istek yağmuru olmasın) */
+const LIVE_RELOAD_MS = 2000;
 
 export default function SurucuPanel() {
   const { user } = useAuth();
@@ -72,6 +77,24 @@ export default function SurucuPanel() {
     const t = setInterval(() => setTick((x) => x + 1), 60000); // süreleri dakikada bir tazele
     return () => clearInterval(t);
   }, [load]);
+
+  // Canlı güncelleme: otoparkta giriş/çıkış olunca sunucu doluluk özetini yayınlar (SummaryUpdated);
+  // panel kendi verisini yeniden çeker. Plaka içeren olaylar sürücüye gelmez, yalnızca toplu doluluk gelir.
+  const liveTimer = useRef(null);
+  const scheduleReload = useCallback(() => {
+    if (liveTimer.current) return;
+    liveTimer.current = setTimeout(() => {
+      liveTimer.current = null;
+      load();
+    }, LIVE_RELOAD_MS);
+  }, [load]);
+  useEffect(
+    () => () => {
+      if (liveTimer.current) clearTimeout(liveTimer.current);
+    },
+    [],
+  );
+  const { status: hubStatus } = useParkingHub({ onSummaryUpdated: scheduleReload, onReconnected: load });
 
   const active = sessions.filter((s) => s.status === 'Active');
   const history = sessions
@@ -187,6 +210,7 @@ export default function SurucuPanel() {
               <i aria-hidden="true" className="bi bi-calendar-plus me-2" />
               Yeni Rezervasyon
             </Link>
+            <LiveBadge status={hubStatus} />
             <button type="button" className="btn btn-outline-primary" onClick={load} aria-label="Yenile" title="Yenile">
               <i aria-hidden="true" className="bi bi-arrow-clockwise" />
             </button>

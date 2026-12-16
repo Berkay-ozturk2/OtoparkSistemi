@@ -1,0 +1,50 @@
+/* Onay kuyruğu kompakt satırı: geniş ekranda tek satır, dar ekranda alt alta */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2) var(--ap-space-3);
+  padding-top: var(--ap-space-2);
+  padding-bottom: var(--ap-space-2);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--ap-space-2);
+  min-width: 0;
+  flex: 0 1 14rem;
+}
+
+.thumb {
+  height: 2rem;
+  max-width: 7rem;
+  object-fit: contain;
+  border-radius: var(--ap-radius-xs);
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface-2);
+}
+
+.read {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ap-space-2);
+  margin-left: auto;
+}
+
+.input {
+  width: 8.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.stale {
+  background: var(--ap-surface-2);
+}
