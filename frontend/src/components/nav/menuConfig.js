@@ -27,13 +27,14 @@ export const OPERATOR_LINKS = [
   { to: '/operator/canli-operasyon', label: 'Canlı Operasyon', icon: 'bi-activity' },
 ];
 
-/** Yönetim işleri (yönetici "Yönetim" grubu) */
+/** Yönetim işleri (yönetici "Yönetim" grubu): önce tanımlar, sonra onay bekleyen işler */
 export const ADMIN_MANAGE_LINKS = [
   { to: '/yonetim/otoparklar', label: 'Otoparklar ve Kroki', icon: 'bi-buildings' },
-  { to: '/yonetim/engelli-izinleri', label: 'Engelli İzinleri', icon: 'bi-person-wheelchair', badgeKey: 'permits', badgeVariant: 'warning' },
-  { to: '/yonetim/abonelikler', label: 'Abonelikler', icon: 'bi-person-vcard', badgeKey: 'subscriptions', badgeVariant: 'warning' },
   { to: '/yonetim/tarifeler', label: 'Tarifeler ve Ayarlar', icon: 'bi-tags' },
   { to: '/yonetim/kullanicilar', label: 'Kullanıcılar', icon: 'bi-people' },
+  { divider: true },
+  { to: '/yonetim/engelli-izinleri', label: 'Engelli İzinleri', icon: 'bi-person-wheelchair', badgeKey: 'permits', badgeVariant: 'warning' },
+  { to: '/yonetim/abonelikler', label: 'Abonelikler', icon: 'bi-person-vcard', badgeKey: 'subscriptions', badgeVariant: 'warning' },
   { to: '/yonetim/terk-edilmis', label: 'Terk Edilmiş Araçlar', icon: 'bi-exclamation-octagon' },
 ];
 
@@ -69,7 +70,18 @@ const HOW_LINK = PUBLIC_LINKS[4];
 const MOBILITY_LINK = PUBLIC_LINKS[5];
 const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: [...PUBLIC_LINKS.slice(1, 4), MOBILITY_LINK] };
 const PUBLIC_GROUP = { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS };
-const [, , OP_ACTIVE, OP_VIOLATIONS, , , , OP_LIVE_CAMERA, OP_LIVE_OPS] = OPERATOR_LINKS;
+const [, , OP_ACTIVE, OP_VIOLATIONS, , OP_CAMERA_TEST, OP_AGENT_OFFICE, OP_LIVE_CAMERA, OP_LIVE_OPS] = OPERATOR_LINKS;
+
+/** Görevli ekranları (görevli menüsü ve yöneticinin "Görevli" grubu aynı sırayı kullanır) */
+const OPERATOR_MENU = [OP_LIVE_OPS, OP_ACTIVE, OP_VIOLATIONS, OP_LIVE_CAMERA];
+
+/** Sürücünün hizmetleri: konum, ödeme, yol tarifi; en altta tanıtım */
+const DRIVER_SERVICES_GROUP = {
+  dropdown: true,
+  label: 'Hizmetler',
+  icon: 'bi-grid',
+  items: [...PUBLIC_LINKS.slice(1, 4), MOBILITY_LINK, { divider: true }, HOME_LINK, HOW_LINK],
+};
 
 /**
  * Role göre üst menü: tek satıra sığsın diye en çok beş öğe.
@@ -82,21 +94,23 @@ export function buildMenu(role) {
         { to: '/yonetim', label: 'Panel', icon: 'bi-grid-1x2', end: true },
         { dropdown: true, label: 'Yönetim', icon: 'bi-gear', items: ADMIN_MANAGE_LINKS },
         { dropdown: true, label: 'Raporlar', icon: 'bi-bar-chart-line', items: ADMIN_REPORT_LINKS },
-        { dropdown: true, label: 'Operatör', icon: 'bi-broadcast', items: OPERATOR_LINKS },
+        // Görevli ekranları; Kamera Testi ve Ajan Ofisi teknik araçlar olarak en altta
+        {
+          dropdown: true,
+          label: 'Görevli',
+          icon: 'bi-broadcast',
+          items: [...OPERATOR_MENU, { divider: true }, OP_CAMERA_TEST, OP_AGENT_OFFICE],
+        },
         PUBLIC_GROUP,
       ];
     case 'Operator':
       // Görevlinin açılış ve çalışma ekranı Canlı Operasyon'dur (kroki, kamera, onay kuyruğu ve manuel geçiş
       // tek ekranda). Canlı İzleme, Onay Kuyruğu ve Manuel Geçiş oradan açılır; Kamera Testi ve Ajan Ofisi
       // teknik araçlardır, yalnızca yönetici menüsündedir.
-      return [OP_LIVE_OPS, OP_ACTIVE, OP_VIOLATIONS, OP_LIVE_CAMERA, PUBLIC_GROUP];
+      return [...OPERATOR_MENU, PUBLIC_GROUP];
     case 'Driver':
-      return [
-        HOME_LINK,
-        SERVICES_GROUP,
-        { dropdown: true, label: 'Panelim', icon: 'bi-speedometer2', items: DRIVER_LINKS },
-        HOW_LINK,
-      ];
+      // Sürücünün kendi sayfaları doğrudan üst menüde (tek tıkla); genel hizmetler tek açılır grupta
+      return [...DRIVER_LINKS, DRIVER_SERVICES_GROUP];
     default:
       return [HOME_LINK, SERVICES_GROUP, HOW_LINK];
   }

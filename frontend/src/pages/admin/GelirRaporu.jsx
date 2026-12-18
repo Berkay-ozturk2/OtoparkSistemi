@@ -199,7 +199,7 @@ export default function GelirRaporu() {
       <PageHeader
         icon="bi-cash-coin"
         title="Gelir Raporu"
-        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen aralıktaki tahsilatlar: dönemsel seri, ödeme yöntemine göre dağılım ve toplamlar (UC-11).`}
+        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen aralıktaki tahsilatlar: dönemsel seri, ödeme yöntemine göre dağılım ve toplamlar.`}
         actions={
           <>
             <ReportExportButtons
