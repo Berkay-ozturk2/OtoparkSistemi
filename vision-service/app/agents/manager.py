@@ -176,6 +176,31 @@ class AgentManager:
             self.start(agent.id)
         return agent
 
+    def set_webcam(self, agent_id: str, index: int) -> Optional[BaseCameraAgent]:
+        """Ajanın görüntü kaynağını bilgisayara bağlı bir webcam numarasına çevirir (ör. telefonla
+        kullanılan Iriun Webcam "1"). Çalışan ajan yeni kamerayla yeniden başlatılır. Değişiklik servis
+        yeniden başlayana kadar geçerlidir (kalıcı ayar için cameras.yaml: source)."""
+        agent = self.agents.get(agent_id)
+        if agent is None:
+            return None
+        index = int(index)
+        if index < 0:
+            raise ValueError("Webcam numarası 0 ya da daha büyük olmalı")
+        was_running = agent.running
+        if was_running:
+            agent.stop()
+        agent.source_raw = str(index)
+        agent.source = index
+        agent.last_error = None
+        log.info("[%s] kamera kaynağı: webcam %d", agent.id, index)
+        if was_running:
+            self.start(agent.id)
+        return agent
+
+    def webcam_users(self, index: int) -> List[str]:
+        """Bu webcam numarasını kullanan ve çalışan ajanlar."""
+        return [a.id for a in self.agents.values() if a.running and a.source == index]
+
     def stop(self, agent_id: str) -> Optional[BaseCameraAgent]:
         agent = self.agents.get(agent_id)
         if agent:
