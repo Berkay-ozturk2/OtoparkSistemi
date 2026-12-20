@@ -96,8 +96,8 @@ uvicorn app.main:app --port 8000
 | GET | `/agents/{id}/snapshot` | son işlenmiş kare (JPEG, yalnızca bellekte) |
 | POST | `/recognize?gate=Entry&forward=false[&cameraId=web-test]` | multipart `file` → plaka sonuçları + çizimli görüntü |
 | POST | `/agents/{id}/assign?lot=AVM` · `?layout=MERKEZ-K1` | kamerayı başka otoparka / krokiye bağlar (servis yeniden başlayana kadar) |
-| POST | `/agents/{id}/source?webcam=1` | kameranın kaynağını bir webcam numarasına çevirir (ör. Iriun Webcam; yalnızca numara kabul edilir, servis yeniden başlayana kadar) |
-| GET | `/cameras/webcams[?count=4]` | 0..count-1 webcam'leri tarar: `[{index, available, inUse, usedBy, width, height, previewBase64}]` (önizleme kaydedilmez) |
+| POST | `/agents/{id}/source?webcam=1` · `?iriun=true` | kameranın kaynağını bir webcam numarasına ya da adıyla Iriun telefon kamerasına çevirir (dosya yolu/URL kabul edilmez; servis yeniden başlayana kadar) |
+| GET | `/cameras/webcams[?count=4]` | webcam'leri tarar: `[{index, name, available, inUse, usedBy, width, height, previewBase64}]` (önizleme kaydedilmez) |
 | POST | `/occupancy/analyze?layout=AVM&detector=yolo&forward=false[&cameraId=web-test]` | multipart `file` → cep durumları + çizimli görüntü (`detector=color`: sentetik örnek) |
 | GET | `/occupancy/sample?layout=AVM&ratio=0.5[&seed=7]` | seçilen kroki için sentetik üstten görünüş görüntü (JPEG) |
 | GET | `/config/layouts[?lot=MERKEZ]` | tanımlı krokiler / kamera görüş alanları |
@@ -328,3 +328,13 @@ bir kamera olarak bağlar; servis bu kamerayı numarasıyla değil **adıyla** b
 birini başlatmak diğerini durdurur. Böylece aynı plakayı önce "giriş"te, sonra "çıkış"ta okutabilirsiniz.
 İkinci bir telefon için çıkışta `source: "iriun:2"` kullanın. Kameraların adlarını ve Iriun durumunu görmek için:
 `scripts\5_kamera_bul.bat`.
+
+### Görevli ekranından kamera seçimi (Canlı Kamera)
+
+Görevli ekranında **Canlı Kamera** → *Kamera kaynağı* listesinden kamera seçilebilir:
+
+- **Iriun Webcam (adıyla bul)** — önerilen; numara kaysa da telefon kamerası bulunur (`source: "iriun"` ile aynı).
+- **Kamera 0, 1, 2 …** — bilgisayara bağlı webcam'ler numarasıyla. **Kameraları tara** her numaranın adını ve küçük
+  bir önizlemesini gösterir (önizlemeler kaydedilmez).
+
+Ekrandan yapılan seçim servis yeniden başlayana kadar geçerlidir; kalıcı ayar `config/cameras.yaml` → `source`.

@@ -53,6 +53,7 @@ class AgentInfo(CamelModel):
 class WebcamProbe(CamelModel):
     """GET /cameras/webcams: bilgisayardaki bir webcam numarasının durumu."""
     index: int
+    name: Optional[str] = None   # Windows'ta aygıt adı (ör. "Iriun Webcam")
     available: bool
     in_use: bool = False
     used_by: List[str] = []
