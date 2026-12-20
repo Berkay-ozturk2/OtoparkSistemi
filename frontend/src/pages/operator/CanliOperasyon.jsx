@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { getActiveSessions } from '../../api/operator';
 import useParkingLive from '../../realtime/useParkingLive';
@@ -7,22 +7,23 @@ import { useBackendAgents, useGateEvents, useOperatorQueue } from '../../hooks/q
 import { queryKeys } from '../../hooks/queries/keys';
 import { useLot } from '../../lot/LotContext';
 import PageHeader from '../../components/PageHeader';
-import LotSelector from '../../components/LotSelector';
 import LiveBadge from '../../components/LiveBadge';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
-import EmptyState from '../../components/EmptyState';
 import ParkingView from '../../components/ParkingView';
 import { SkeletonMap } from '../../components/Skeleton';
-import ReviewCard from '../../components/operator/ReviewCard';
+import ReviewQueueList from '../../components/operator/ReviewQueueList';
+import ManualGatePanel from '../../components/operator/ManualGatePanel';
+import useNow from '../../hooks/useNow';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
 import { createLatest } from '../../utils/latest';
-import { findActiveSession, manualPrefillUrl } from '../../utils/manualPrefill';
+import { findActiveSession } from '../../utils/manualPrefill';
 import { normalizePlate, plateError } from '../../utils/plate';
+import { splitStaleReviews } from '../../utils/reviewQueue';
 import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel } from '../../utils/format';
 
 const EMPTY = [];
-const QUEUE_PREVIEW = 4;
+const QUEUE_PREVIEW = 6;
 
 function cameraKind(agent) {
   const type = String(agent?.type || '').toLowerCase();
@@ -30,13 +31,13 @@ function cameraKind(agent) {
 }
 
 /**
- * Canlı Operasyon: görevlinin tek ekranda çalıştığı yer — seçili otoparkın kamerası ve son okuması,
- * hızlı plaka arama, onay kuyruğu ve doluluk krokisi. Plaka, Manuel Geçiş formuna aktarılabilir
- * (yalnızca doldurur, göndermez).
+ * Canlı Operasyon: görevlinin açılış ekranı ve tek ekranda çalıştığı yer — seçili otoparkın kamerası ve
+ * son okuması, hızlı plaka arama, onay kuyruğu ve doluluk krokisi. Otopark üst bardan seçilir. Manuel geçiş
+ * aynı ekranda yan panelde açılır; aktarılan plaka yalnızca formu doldurur, göndermez.
  */
 export default function CanliOperasyon() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const now = useNow();
   const { lotCode, lotName } = useLot();
 
   const live = useParkingLive({}, { withAuth: true });
@@ -49,6 +50,8 @@ export default function CanliOperasyon() {
     () => [...(queueQ.data || EMPTY)].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
     [queueQ.data],
   );
+  // Eski okumalar kendiliğinden düşer (utils/reviewQueue.js); sayaç kapıda bekleyenleri gösterir
+  const freshCount = useMemo(() => splitStaleReviews(queue, now).fresh.length, [queue, now]);
   const events = eventsQ.data || EMPTY;
   const cameras = useMemo(
     () =>
@@ -99,7 +102,9 @@ export default function CanliOperasyon() {
     }
   };
 
-  const openManual = (plate, gate = 'Exit') => navigate(manualPrefillUrl({ lot: lotCode, plate, gate }));
+  // Manuel geçiş yan paneli (ekran değiştirmeden)
+  const [manual, setManual] = useState(null); // { plate, gate }
+  const openManual = (plate, gate = 'Exit') => setManual({ plate: plate || '', gate: gate === 'Entry' ? 'Entry' : 'Exit' });
 
   const onResolved = (id) =>
     queryClient.setQueryData(queryKeys.operator.reviewQueue(lotCode), (list) =>
@@ -112,13 +117,8 @@ export default function CanliOperasyon() {
         icon="bi-activity"
         title="Canlı Operasyon"
         subtitle={`${lot?.name || lotName(lotCode)} · kamera, onay kuyruğu, hızlı plaka arama ve kroki tek ekranda.`}
-        badge={queue.length > 0 ? <span className="badge rounded-pill text-bg-warning fs-6">{queue.length} onay bekliyor</span> : null}
-        actions={
-          <>
-            <LotSelector label="Otopark" />
-            <LiveBadge status={hubStatus} />
-          </>
-        }
+        badge={freshCount > 0 ? <span className="badge rounded-pill text-bg-warning fs-6">{freshCount} onay bekliyor</span> : null}
+        actions={<LiveBadge status={hubStatus} />}
       />
 
       <div className="row g-4 mb-4">
@@ -217,7 +217,7 @@ export default function CanliOperasyon() {
             <div className="card-header d-flex flex-wrap align-items-center gap-2">
               <i aria-hidden="true" className="bi bi-ui-checks text-accent" />
               Onay Kuyruğu
-              <span className="badge rounded-pill text-bg-warning">{queue.length}</span>
+              <span className="badge rounded-pill text-bg-warning">{freshCount}</span>
               <div className="ms-auto d-flex gap-2">
                 <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => openManual('', 'Entry')}>
                   <i aria-hidden="true" className="bi bi-sign-turn-right me-1" />
@@ -228,26 +228,16 @@ export default function CanliOperasyon() {
                 </Link>
               </div>
             </div>
-            <div className="card-body">
-              <ErrorAlert error={queueQ.error} onRetry={() => queueQ.refetch()} className="mb-3" />
-              {queue.length === 0 ? (
-                <EmptyState icon="bi-check2-all" title="Bekleyen okuma yok">
-                  Bu otoparkta onay bekleyen plaka okuması yok.
-                </EmptyState>
-              ) : (
-                <div className="row g-3">
-                  {queue.slice(0, QUEUE_PREVIEW).map((item) => (
-                    <div className="col-md-6" key={item.id}>
-                      <ReviewCard item={item} onResolved={onResolved} onManual={(plate, it) => openManual(plate, it.gate)} />
-                    </div>
-                  ))}
-                  {queue.length > QUEUE_PREVIEW && (
-                    <div className="col-12 small text-secondary">
-                      {queue.length - QUEUE_PREVIEW} okuma daha bekliyor — <Link to="/operator/onay-kuyrugu">Onay Kuyruğu</Link>
-                    </div>
-                  )}
-                </div>
-              )}
+            <div className="card-body p-0">
+              <ErrorAlert error={queueQ.error} onRetry={() => queueQ.refetch()} className="m-3" />
+              <ReviewQueueList
+                items={queue}
+                now={now}
+                onResolved={onResolved}
+                onManual={(plate, it) => openManual(plate, it.gate)}
+                limit={QUEUE_PREVIEW}
+                moreTo="/operator/onay-kuyrugu"
+              />
             </div>
           </div>
         </div>
@@ -269,6 +259,15 @@ export default function CanliOperasyon() {
           {mapLoading ? <SkeletonMap label="Kroki yükleniyor…" /> : <ParkingView lot={lot} lotCode={lotCode} slots={slots} zones={zones} />}
         </div>
       </div>
+
+      <ManualGatePanel
+        open={!!manual}
+        onClose={() => setManual(null)}
+        gate={manual?.gate}
+        plate={manual?.plate}
+        lotCode={lotCode}
+        lotName={lot?.name || lotName(lotCode)}
+      />
     </div>
   );
 }

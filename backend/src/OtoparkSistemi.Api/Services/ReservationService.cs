@@ -166,7 +166,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
                 string? reason = taken.Contains(s.Id) ? "Bu aralıkta ayrılmış"
                     : soon && s.IsOccupied ? "Şu an dolu"
                     : null;
-                return new ReservationSlotOptionDto(s.Id, s.Code, s.Type, reason == null, reason);
+                return new ReservationSlotOptionDto(s.Id, s.Code, s.Type, reason == null, reason, s.HasCharger);
             })
             .ToList();
     }
@@ -250,7 +250,10 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         return ids.ToHashSet();
     }
 
-    /// <summary>Otomatik atama: aralıkta ayrılmamış, türü uyan, kullanımdaki cepler; önce şu an boş olanlar, sonra kod sırası.</summary>
+    /// <summary>
+    /// Otomatik atama: aralıkta ayrılmamış, türü uyan, kullanımdaki cepler; önce şu an boş olanlar, şarj üniteli cepler
+    /// en sona (elektrikli araçlara kalsın), sonra kod sırası. Sürücü şarjlı cebi kendisi seçebilir.
+    /// </summary>
     private async Task<ParkingSlot?> PickAutoSlotAsync(int zoneId, SlotType type, DateTime start, DateTime end, CancellationToken ct)
     {
         var taken = await TakenSlotIdsAsync(zoneId, start, end, ct);
@@ -261,6 +264,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         return candidates
             .Where(s => !taken.Contains(s.Id) && !(soon && s.IsOccupied))
             .OrderBy(s => s.IsOccupied)
+            .ThenBy(s => s.HasCharger)
             .ThenBy(s => s.Code, StringComparer.Ordinal)
             .FirstOrDefault();
     }

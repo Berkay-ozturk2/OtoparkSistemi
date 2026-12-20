@@ -30,10 +30,12 @@ public class OpenDataController(DpReleaseService releases) : ControllerBase
         var items = lots.Select(l =>
         {
             var occupied = (int)Math.Round(l.OccupancyRate * l.TotalSlots, MidpointRounding.AwayFromZero);
-            return new OpenLotOccupancyDto(l.Code, l.Name, l.TotalSlots, occupied, l.FreeSlots, l.OccupancyRate, l.Latitude, l.Longitude);
+            return new OpenLotOccupancyDto(l.Code, l.Name, l.TotalSlots, occupied, l.FreeSlots, l.OccupancyRate, l.Latitude, l.Longitude,
+                l.EvTotal, l.EvFree);
         }).ToList();
         return Ok(new OpenOccupancyResponse(parking.UtcNow,
-            "Anlık toplu sayılardır (free: normal araçlar için boş yer). Geçmiş saatlik girişler: /api/open/entries/hourly (diferansiyel mahremiyetli).",
+            "Anlık toplu sayılardır (free: normal araçlar için boş yer; evTotal/evFree: elektrikli araç şarj yerleri). " +
+            "Geçmiş saatlik girişler: /api/open/entries/hourly (diferansiyel mahremiyetli).",
             items));
     }
 

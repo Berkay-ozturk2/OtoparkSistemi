@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatDateTime } from '../utils/format';
+import { BoltIcon, EV_LABEL, EvLegendItem, EvSlotMarks, evClass, isEvSlot } from './map/evSlot';
 
 // Sözleşme bölüm 10 (eski tek otopark): 1000×600 tuval; A y=60, B y=260, C y=460; cep 80×120, x = 60 + (i-1)×88
 // Sözleşme bölüm 11: her otoparkın kendi tuvali (lot.mapWidth × lot.mapHeight) ve süsleri (decor) vardır.
@@ -371,7 +372,7 @@ export default function ParkingMap({
 
   const { zoneBoxes, counts, items, floorStats } = useMemo(() => {
     const boxes = {};
-    const c = { free: 0, occupied: 0, reserved: 0, disabledFree: 0, disabledOccupied: 0, violation: 0, inactive: 0 };
+    const c = { free: 0, occupied: 0, reserved: 0, disabledFree: 0, disabledOccupied: 0, violation: 0, inactive: 0, evTotal: 0, evFree: 0 };
     const perFloor = {};
     const list = [];
     slots.forEach((s) => {
@@ -386,11 +387,16 @@ export default function ParkingMap({
       else if (dis && st === 'free') c.disabledFree += 1;
       else c[st] += 1;
       if (viol) c.violation += 1;
-      const pf = perFloor[f] || (perFloor[f] = { free: 0, disabledFree: 0, total: 0 });
+      if (isEvSlot(s) && st !== 'inactive') {
+        c.evTotal += 1;
+        if (st === 'free') c.evFree += 1;
+      }
+      const pf = perFloor[f] || (perFloor[f] = { free: 0, disabledFree: 0, total: 0, evFree: 0 });
       pf.total += 1;
       if (st === 'free') {
         if (dis) pf.disabledFree += 1;
         else pf.free += 1;
+        if (isEvSlot(s)) pf.evFree += 1;
       }
       if (f !== activeFloor && multiFloor) return;
       const g = slotGeometry(s);
@@ -517,6 +523,11 @@ export default function ParkingMap({
                           <span aria-hidden="true">♿</span> {st.disabledFree}
                         </span>
                       )}
+                      {st.evFree > 0 && (
+                        <span className={`badge rounded-pill ms-1 ${evClass.chip}`} title={`${st.evFree} boş şarj yeri`}>
+                          <span aria-hidden="true">⚡</span> {st.evFree}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -616,6 +627,8 @@ export default function ParkingMap({
           {/* 3) Cepler */}
           {items.map((it) => {
             const { slot, g, st, dis, viol } = it;
+            const ev = isEvSlot(slot);
+            const evFree = ev && st === 'free';
             const isHiSlot = highlightSlot && slot.code === highlightSlot;
             const isSel = selectedSlot && slot.code === selectedSlot;
             const flash = slot._flash && now - slot._flash < 3000;
@@ -636,6 +649,7 @@ export default function ParkingMap({
               'pm-slot',
               `pm-${st}`,
               dis ? 'pm-disabled' : '',
+              ev ? evClass.slot : '',
               viol ? 'pm-violation' : '',
               isHiSlot ? 'pm-slot-hi' : '',
               isSel ? 'pm-slot-sel' : '',
@@ -644,7 +658,7 @@ export default function ParkingMap({
             ]
               .filter(Boolean)
               .join(' ');
-            const label = `${slot.code}, ${dis ? 'engelli cebi' : 'standart cep'}, ${STATE_LABEL[st]}${viol ? ', ihlal' : ''}`;
+            const label = `${slot.code}, ${dis ? 'engelli cebi' : 'standart cep'}${ev ? ', elektrikli araç şarj yeri' : ''}, ${STATE_LABEL[st]}${viol ? ', ihlal' : ''}`;
             return (
               <g
                 key={slot.code}
@@ -667,7 +681,14 @@ export default function ParkingMap({
                     : undefined
                 }
               >
-                <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={clamp(short * 0.1, 3, 8)} className="pm-slot-rect" />
+                <rect
+                  x={g.x}
+                  y={g.y}
+                  width={g.w}
+                  height={g.h}
+                  rx={clamp(short * 0.1, 3, 8)}
+                  className={`pm-slot-rect ${evFree && !dis ? evClass.freeRect : ''}`}
+                />
                 {flash && (
                   <rect key={slot._flash} x={g.x} y={g.y} width={g.w} height={g.h} rx={clamp(short * 0.1, 3, 8)} className="pm-flash-ring" aria-hidden="true" />
                 )}
@@ -689,7 +710,7 @@ export default function ParkingMap({
                   y={portrait ? g.y + codeFs + 4 : g.y + g.h / 2}
                   textAnchor={portrait ? 'middle' : 'start'}
                   dominantBaseline={portrait ? 'auto' : 'central'}
-                  className="pm-slot-code"
+                  className={`pm-slot-code ${evFree && !dis ? evClass.freeCode : ''}`}
                   fontSize={codeFs}
                 >
                   {codeText}
@@ -702,6 +723,8 @@ export default function ParkingMap({
                   </g>
                 ) : dis ? (
                   <WheelchairIcon cx={iconCx} cy={iconCy} size={iconSize} color={st === 'free' ? DISABLED_COLOR : FG_COLOR} />
+                ) : evFree ? (
+                  <BoltIcon cx={iconCx} cy={iconCy} size={iconSize} />
                 ) : st === 'occupied' ? (
                   <CarShape g={g} />
                 ) : (
@@ -716,6 +739,8 @@ export default function ParkingMap({
                     {st === 'reserved' ? 'R' : 'P'}
                   </text>
                 )}
+
+                {ev && <EvSlotMarks g={g} st={st} rx={clamp(short * 0.1, 3, 8)} />}
 
                 {viol && (
                   <g className="pm-viol-mark">
@@ -779,6 +804,11 @@ export default function ParkingMap({
           <div>
             Tür: <strong>{SLOT_TYPE_LABEL[hover.item.slot.type] || 'Standart'}</strong>
           </div>
+          {isEvSlot(hover.item.slot) && (
+            <div className="fw-semibold">
+              <span aria-hidden="true">⚡</span> {EV_LABEL}
+            </div>
+          )}
           <div>
             Bölge: <strong>{zoneByCode[hover.item.zone]?.name || hover.item.zone}</strong>
             {multiFloor && <> · {currentFloorName}</>}
@@ -811,6 +841,7 @@ export default function ParkingMap({
           <span>
             <span className="legend-dot disabled-occupied" /> Engelli (dolu) ({counts.disabledOccupied})
           </span>
+          <EvLegendItem free={counts.evFree} total={counts.evTotal} />
           <span className={counts.violation ? 'text-danger fw-semibold' : ''}>
             <span className="legend-dot violation" /> İhlal ({counts.violation})
           </span>

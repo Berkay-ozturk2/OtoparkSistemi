@@ -35,6 +35,8 @@ function readColors() {
     reserved: t('--ap-slot-reserved', '#f59e0b'),
     disabled: t('--ap-slot-disabled', '#b6dff5'),
     disabledFg: t('--ap-slot-disabled-fg', '#ffffff'),
+    ev: t('--ap-slot-ev', '#0e7490'),
+    evFg: t('--ap-slot-ev-fg', '#ffffff'),
     inactive: t('--ap-slot-inactive', '#c9ced8'),
     violation: t('--ap-slot-violation', '#ff3b4e'),
     focus: t('--ap-slot-focus', '#f7fafc'),
@@ -86,6 +88,24 @@ function wheelchairTexture(bg, fg) {
   g.stroke(new Path2D('M11.5 7.2 V13.2 H17 L19.6 19'));
   g.stroke(new Path2D('M11.5 10 H16'));
   g.stroke(new Path2D('M8.3 11.6 A5.6 5.6 0 1 0 15.8 18.4'));
+  g.restore();
+  return canvasTexture(c);
+}
+
+/** 2D krokideki şimşek simgesinin aynısı (elektrikli araç şarj yeri, 24×24 birimlik yol) */
+function evTexture(bg, fg) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg;
+  roundRect(g, 4, 4, 120, 120, 22);
+  g.fill();
+  g.save();
+  g.translate(16, 16);
+  g.scale(96 / 24, 96 / 24);
+  g.fillStyle = fg;
+  g.fill(new Path2D('M13.6 1.5 4.8 13.4h6.1L9.9 22.5l9.3-12.6h-6.2z'));
   g.restore();
   return canvasTexture(c);
 }
@@ -299,7 +319,7 @@ function nearestRoad(roads, x, z) {
   return best;
 }
 
-function buildSlots(group, pickables, { items, viewW, viewH, colors, selectedSlot, highlightSlot, wheelchair, fleet, seeds, arrivals, sceneKey, decor = [] }) {
+function buildSlots(group, pickables, { items, viewW, viewH, colors, selectedSlot, highlightSlot, wheelchair, evIcon, fleet, seeds, arrivals, sceneKey, decor = [] }) {
   const toX = (x) => (x - viewW / 2) * S;
   const toZ = (y) => (y - viewH / 2) * S;
   const roads = decor
@@ -323,7 +343,12 @@ function buildSlots(group, pickables, { items, viewW, viewH, colors, selectedSlo
   const wcSign = new THREE.SpriteMaterial({ map: wheelchair, depthTest: true });
   const postMat = new THREE.MeshStandardMaterial({ color: '#8a93a3', roughness: 0.6, metalness: 0.4 });
   const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6);
-  group.userData.shared = [carBody, carGlass, wcPlate, wcSign, postMat, postGeo];
+  // Elektrikli araç şarj yeri: zemine boyanmış şimşek + şarj ünitesi (kutu) ve üstünde tabela
+  const evPlate = new THREE.MeshBasicMaterial({ map: evIcon, transparent: true });
+  const evSign = new THREE.SpriteMaterial({ map: evIcon, depthTest: true });
+  const chargerMat = new THREE.MeshStandardMaterial({ color: colors.ev, roughness: 0.5, metalness: 0.2 });
+  const chargerGeo = new THREE.BoxGeometry(0.3, 0.95, 0.2);
+  group.userData.shared = [carBody, carGlass, wcPlate, wcSign, postMat, postGeo, evPlate, evSign, chargerMat, chargerGeo];
 
   const showCodes = items.length <= MAX_SLOT_LABELS;
   const cars = [];
@@ -338,8 +363,9 @@ function buildSlots(group, pickables, { items, viewW, viewH, colors, selectedSlo
     const isSel = selectedSlot && slot.code === selectedSlot;
     const isHi = highlightSlot && slot.code === highlightSlot;
 
-    // Zemin plakası: renk = durum; boş engelli cep engelli mavisiyle
-    const baseColor = dis && st === 'free' ? colors.disabled : stateColor[st];
+    // Zemin plakası: renk = durum; boş engelli cep engelli mavisiyle, boş şarj yeri camgöbeğiyle
+    const baseColor =
+      dis && st === 'free' ? colors.disabled : slot.hasCharger && st === 'free' ? colors.ev : stateColor[st];
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(w * 0.94, SLOT_H, d * 0.94),
       mat(`base-${baseColor}-${st}`, () =>
@@ -391,6 +417,34 @@ function buildSlots(group, pickables, { items, viewW, viewH, colors, selectedSlo
       sign.userData.slot = slot;
       group.add(sign);
       pickables.push(sign);
+    }
+
+    // Elektrikli araç şarj yeri: boşken zeminde şimşek; her durumda cebin köşesinde şarj ünitesi + tabela
+    if (slot.hasCharger && st !== 'inactive') {
+      if (st !== 'occupied' && !dis) {
+        const s = Math.min(w, d) * 0.62;
+        const icon = new THREE.Mesh(new THREE.PlaneGeometry(s, s), evPlate);
+        icon.rotation.x = -Math.PI / 2;
+        icon.position.set(cx, SLOT_H + 0.012 + (isSel ? 0.06 : 0), cz + (portrait ? d * 0.08 : 0));
+        icon.userData.slot = slot;
+        group.add(icon);
+      }
+      // Engelli tabelasıyla çakışmasın diye karşı köşe
+      const ux = portrait ? cx + w * 0.3 : cx - w * 0.42;
+      const uz = portrait ? cz - d * 0.42 : cz + d * 0.3;
+      const unit = new THREE.Mesh(chargerGeo, chargerMat);
+      unit.position.set(ux, SLOT_H + 0.475, uz);
+      if (!portrait) unit.rotation.y = Math.PI / 2;
+      unit.castShadow = true;
+      unit.userData.slot = slot;
+      group.add(unit);
+      pickables.push(unit);
+      const evTag = new THREE.Sprite(evSign);
+      evTag.scale.set(0.62, 0.62, 1);
+      evTag.position.set(ux, 1.32, uz);
+      evTag.userData.slot = slot;
+      group.add(evTag);
+      pickables.push(evTag);
     }
 
     // Dolu cepte araç: polycars modeli (yoksa basit kutu)
@@ -699,6 +753,7 @@ export default function ParkingMap3D({
       fly: null,
       reduceMotion,
       wheelchair: null,
+      evIcon: null,
     };
     ctx.current = state;
 
@@ -820,6 +875,7 @@ export default function ParkingMap3D({
       state.departures.forEach((step) => step(Infinity));
       state.departures = [];
       state.wheelchair?.dispose();
+      state.evIcon?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       el.remove();
@@ -845,6 +901,11 @@ export default function ParkingMap3D({
       c.wheelchair = wheelchairTexture(colors.disabled, colors.disabledFg);
       c.wheelchairKey = colors.disabled;
     }
+    if (!c.evIcon || c.evIconKey !== `${colors.ev}|${colors.evFg}`) {
+      c.evIcon?.dispose();
+      c.evIcon = evTexture(colors.ev, colors.evFg);
+      c.evIconKey = `${colors.ev}|${colors.evFg}`;
+    }
     const shared = c.slotGroup.userData.shared || [];
     const cached = c.slotGroup.userData.cached || [];
     // Paylaşılan dokuyu (wheelchair) silmeden grubu temizle
@@ -853,7 +914,7 @@ export default function ParkingMap3D({
       if (o.userData.keepGeometry) return; // paylaşılan araç modeli ve malzemesi
       if (o.geometry && !shared.includes(o.geometry)) o.geometry.dispose();
       if (o.material && !shared.includes(o.material) && !cached.includes(o.material)) {
-        if (o.material.map && o.material.map !== c.wheelchair) o.material.map.dispose();
+        if (o.material.map && o.material.map !== c.wheelchair && o.material.map !== c.evIcon) o.material.map.dispose();
         o.material.dispose();
       }
     });
@@ -895,6 +956,7 @@ export default function ParkingMap3D({
       selectedSlot,
       highlightSlot,
       wheelchair: c.wheelchair,
+      evIcon: c.evIcon,
       fleet,
       seeds: c.seeds,
       arrivals: c.arrivals,
@@ -977,6 +1039,11 @@ export default function ParkingMap3D({
           <div>
             Tür: <strong>{SLOT_TYPE_LABEL[hover.slot.type] || 'Standart'}</strong>
           </div>
+          {hover.slot.hasCharger && (
+            <div className="fw-semibold">
+              <span aria-hidden="true">⚡</span> Elektrikli araç şarj yeri
+            </div>
+          )}
           {zoneName && (
             <div>
               Bölge: <strong>{zoneName(hover.slot)}</strong>

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { homePathForRole } from '../auth/roles';
 import { roleLabel } from '../utils/format';
 import ThemeToggle from './ThemeToggle';
+import LotSelector from './LotSelector';
 import useParkingHub from '../realtime/useParkingHub';
 import { getViolations } from '../api/operator';
 import { getPermits } from '../api/admin';
@@ -202,6 +203,8 @@ export default function Navbar() {
   }, [location.pathname]);
 
   const menu = buildMenu(user?.role);
+  // Görevli ekranlarında otopark seçimi üst barda tek yerdedir (tüm /operator sayfaları bu seçimi kullanır)
+  const showLotSelector = isAuthenticated && location.pathname.startsWith('/operator');
   const badges = useOpsBadges(isAuthenticated ? user?.role : null);
   const homePath = isAuthenticated ? homePathForRole(user?.role) : '/';
 
@@ -217,6 +220,12 @@ export default function Navbar() {
         <Link className="navbar-brand d-flex align-items-center" to={homePath}>
           <BrandLogo />
         </Link>
+
+        {showLotSelector && (
+          <div className={styles.lotSlot}>
+            <LotSelector variant="navbar" align="start" />
+          </div>
+        )}
 
         {/* Dar ekran: menü sağdan kayan çekmecede açılır */}
         <button

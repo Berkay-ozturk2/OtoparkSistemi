@@ -3128,6 +3128,12 @@ export interface components {
             latitude?: number | null;
             /** Format: double */
             longitude?: number | null;
+            /** Format: int32 */
+            evTotal?: number;
+            /** Format: int32 */
+            evFree?: number;
+            /** Format: int32 */
+            evRequired?: number;
         };
         ManualPlateRequest: {
             plate?: string | null;
@@ -3333,6 +3339,7 @@ export interface components {
             type?: components["schemas"]["SlotType"];
             available?: boolean;
             reason?: string | null;
+            hasCharger?: boolean;
         };
         /** @enum {string} */
         ReservationStatus: "PendingPayment" | "Confirmed" | "CheckedIn" | "Completed" | "Cancelled" | "Expired";
@@ -3448,6 +3455,7 @@ export interface components {
             /** Format: date-time */
             entryTime?: string | null;
             isDisabledPermit?: boolean | null;
+            hasCharger?: boolean;
         };
         SlotDto: {
             /** Format: int32 */
@@ -3472,6 +3480,7 @@ export interface components {
             mapW?: number;
             /** Format: int32 */
             mapH?: number;
+            hasCharger?: boolean;
         };
         SlotOverrideRequest: {
             occupied?: boolean;
@@ -3571,6 +3580,10 @@ export interface components {
             disabledOccupied?: number;
             /** Format: int32 */
             disabledFree?: number;
+            /** Format: int32 */
+            evTotal?: number;
+            /** Format: int32 */
+            evFree?: number;
         };
         TariffDto: {
             /** Format: int32 */
@@ -3635,6 +3648,7 @@ export interface components {
         UpdateSlotRequest: {
             type?: components["schemas"]["SlotType"];
             isActive?: boolean | null;
+            hasCharger?: boolean | null;
         };
         UpdateSubscriptionRequest: {
             status?: components["schemas"]["SubscriptionStatus"];
@@ -3697,6 +3711,10 @@ export interface components {
             disabledTotal?: number;
             /** Format: int32 */
             disabledFree?: number;
+            /** Format: int32 */
+            evTotal?: number;
+            /** Format: int32 */
+            evFree?: number;
         };
     };
     responses: never;

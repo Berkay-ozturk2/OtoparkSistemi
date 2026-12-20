@@ -8,7 +8,7 @@ import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import ConfirmModal from '../../components/ConfirmModal';
-import LotSelector from '../../components/LotSelector';
+import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import { useLot } from '../../lot/LotContext';
 import { useToast } from '../../components/Toast';
 import { normalizePlate } from '../../utils/plate';
@@ -20,8 +20,10 @@ import { decisionInfo, formatCurrency, formatDateTime, formatDuration, minutesSi
 /** Aktif oturumlar: arama, nakit ödeme (UC-03 gişe), manuel çıkış */
 export default function AktifAraclar() {
   const toast = useToast();
+  // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
   const { lotCode: ctxLot, lotName } = useLot();
-  const [lot, setLot] = useState(ctxLot); // '' = tüm otoparklar
+  const [allLots, setAllLots] = useState(false);
+  const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -156,7 +158,7 @@ export default function AktifAraclar() {
         subtitle="Otoparkta bulunan araçlar. Gişede nakit ödeme alabilir veya manuel çıkış yapabilirsiniz."
         actions={
           <>
-            <LotSelector value={lot} onChange={setLot} allowAll />
+            <AllLotsSwitch id="aa-all-lots" checked={allLots} onChange={setAllLots} />
             <LiveBadge status={status} />
             <button type="button" className="btn btn-outline-primary" onClick={load}>
               <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />

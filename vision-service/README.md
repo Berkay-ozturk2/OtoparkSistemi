@@ -96,6 +96,8 @@ uvicorn app.main:app --port 8000
 | GET | `/agents/{id}/snapshot` | son işlenmiş kare (JPEG, yalnızca bellekte) |
 | POST | `/recognize?gate=Entry&forward=false[&cameraId=web-test]` | multipart `file` → plaka sonuçları + çizimli görüntü |
 | POST | `/agents/{id}/assign?lot=AVM` · `?layout=MERKEZ-K1` | kamerayı başka otoparka / krokiye bağlar (servis yeniden başlayana kadar) |
+| POST | `/agents/{id}/source?webcam=1` | kameranın kaynağını bir webcam numarasına çevirir (ör. Iriun Webcam; yalnızca numara kabul edilir, servis yeniden başlayana kadar) |
+| GET | `/cameras/webcams[?count=4]` | 0..count-1 webcam'leri tarar: `[{index, available, inUse, usedBy, width, height, previewBase64}]` (önizleme kaydedilmez) |
 | POST | `/occupancy/analyze?layout=AVM&detector=yolo&forward=false[&cameraId=web-test]` | multipart `file` → cep durumları + çizimli görüntü (`detector=color`: sentetik örnek) |
 | GET | `/occupancy/sample?layout=AVM&ratio=0.5[&seed=7]` | seçilen kroki için sentetik üstten görünüş görüntü (JPEG) |
 | GET | `/config/layouts[?lot=MERKEZ]` | tanımlı krokiler / kamera görüş alanları |

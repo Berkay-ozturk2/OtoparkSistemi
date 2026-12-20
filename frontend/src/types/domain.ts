@@ -82,6 +82,10 @@ export interface SummaryDto {
   disabledTotal: number;
   disabledOccupied: number;
   disabledFree: number;
+  /** Elektrikli araç şarj üniteli cep sayısı (Konu 1; Total/Free içinde de sayılır). */
+  evTotal?: number;
+  /** Şarj üniteli ve krokiye göre boş cep sayısı. */
+  evFree?: number;
 }
 
 export interface ZoneDto {
@@ -93,6 +97,10 @@ export interface ZoneDto {
   freeSlots: number;
   disabledTotal: number;
   disabledFree: number;
+  /** Elektrikli araç şarj üniteli cep sayısı (Konu 1; Total/Free içinde de sayılır). */
+  evTotal?: number;
+  /** Şarj üniteli ve krokiye göre boş cep sayısı. */
+  evFree?: number;
 }
 
 export interface SlotDto {
@@ -111,6 +119,8 @@ export interface SlotDto {
   mapY: number;
   mapW: number;
   mapH: number;
+  /** Elektrikli araç şarj ünitesi var mı (Konu 1). */
+  hasCharger?: boolean;
 }
 
 export interface RecommendationDto {
@@ -188,6 +198,12 @@ export interface LotSummaryDto {
   mapHeight: number;
   latitude: number | null;
   longitude: number | null;
+  /** Elektrikli araç şarj üniteli cep sayısı (Konu 1; Total/Free içinde de sayılır). */
+  evTotal?: number;
+  /** Şarj üniteli ve krokiye göre boş cep sayısı. */
+  evFree?: number;
+  /** Yönetmeliğe göre gereken en az şarj yeri (park yerlerinin %10'u, yukarı yuvarlanır). */
+  evRequired?: number;
 }
 
 export interface LayoutZoneDto {
@@ -215,6 +231,8 @@ export interface UpdateLotRequest {
 export interface UpdateSlotRequest {
   type: SlotType | null;
   isActive: boolean | null;
+  /** Elektrikli araç şarj ünitesi (verilmezse değişmez). */
+  hasCharger?: boolean | null;
 }
 
 export interface TariffDto {
@@ -359,6 +377,8 @@ export interface ReservationSlotOptionDto {
   type: SlotType;
   available: boolean;
   reason: string | null;
+  /** Elektrikli araç şarj ünitesi (Konu 1). */
+  hasCharger?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -490,6 +510,8 @@ export interface SlotDetailDto {
   plate: string | null;
   entryTime: IsoDateTime | null;
   isDisabledPermit: boolean | null;
+  /** Elektrikli araç şarj ünitesi var mı (Konu 1). */
+  hasCharger?: boolean;
 }
 
 export interface AssignSlotRequest {

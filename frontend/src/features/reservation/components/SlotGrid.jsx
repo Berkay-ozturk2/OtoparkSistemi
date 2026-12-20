@@ -31,11 +31,13 @@ export default function SlotGrid({ options, loading, error, slotCode, slotType, 
               className={`btn btn-sm font-monospace ${selected ? 'btn-primary' : o.available ? 'btn-outline-primary' : 'btn-outline-secondary'}`}
               style={{ minWidth: '3.75rem' }}
               disabled={!o.available}
-              title={o.available ? `${o.code} cebini seç` : `${o.code}: ${o.reason}`}
+              title={`${o.available ? `${o.code} cebini seç` : `${o.code}: ${o.reason}`}${o.hasCharger ? ' · elektrikli araç şarj yeri' : ''}`}
               onClick={() => onSelect(o.code)}
             >
               {o.type === 'Disabled' && <span aria-hidden="true">♿ </span>}
+              {o.hasCharger && <span aria-hidden="true">⚡ </span>}
               {o.code}
+              {o.hasCharger && <span className="visually-hidden"> (şarj yeri)</span>}
             </button>
           );
         })}
@@ -46,7 +48,10 @@ export default function SlotGrid({ options, loading, error, slotCode, slotType, 
             Seçilen yer: <strong>{slotCode}</strong>
           </>
         ) : (
-          'Bir yer seçin. Soluk yerler bu aralıkta ayrılmış ya da şu an dolu.'
+          <>
+            Bir yer seçin. Soluk yerler bu aralıkta ayrılmış ya da şu an dolu.
+            {options.some((o) => o.hasCharger) && ' ⚡ işaretli yerlerde elektrikli araç şarj ünitesi var.'}
+          </>
         )}
       </div>
     </>

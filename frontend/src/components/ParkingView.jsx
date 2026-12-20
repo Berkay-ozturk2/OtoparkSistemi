@@ -5,6 +5,7 @@ import ErrorBoundary from './ErrorBoundary';
 import { SkeletonMap } from './Skeleton';
 import { AnimatePresence, motion } from 'motion/react';
 import ViewModeToggle from './map/ViewModeToggle';
+import { EvLegendItem, evClass, isEvSlot } from './map/evSlot';
 import { isLowEndDevice, webglAvailable } from '../utils/webgl';
 import { crossFade } from '../utils/motion';
 import styles from './ParkingView.module.css';
@@ -147,10 +148,11 @@ function ParkingViewBody({
       if (!s?.code) return;
       const f = floorOf(s);
       const st = slotState(s);
-      const pf = perFloor[f] || (perFloor[f] = { free: 0, disabledFree: 0 });
+      const pf = perFloor[f] || (perFloor[f] = { free: 0, disabledFree: 0, evFree: 0 });
       if (st === 'free') {
         if (isDisabledSlot(s)) pf.disabledFree += 1;
         else pf.free += 1;
+        if (isEvSlot(s)) pf.evFree += 1;
       }
       if (multiFloor && f !== floor) return;
       const g = slotGeometry(s);
@@ -216,7 +218,7 @@ function ParkingViewBody({
         {mode === '3d' && multiFloor && (
           <ul className="nav nav-pills pm-floor-tabs flex-wrap" role="tablist" aria-label="Katlar">
             {floors.map((f) => {
-              const s = floorStats[f.floor] || { free: 0, disabledFree: 0 };
+              const s = floorStats[f.floor] || { free: 0, disabledFree: 0, evFree: 0 };
               return (
                 <li className="nav-item" key={f.floor}>
                   <button
@@ -232,6 +234,11 @@ function ParkingViewBody({
                     {s.disabledFree > 0 && (
                       <span className="badge rounded-pill badge-disabled ms-1">
                         <span aria-hidden="true">♿</span> {s.disabledFree}
+                      </span>
+                    )}
+                    {s.evFree > 0 && (
+                      <span className={`badge rounded-pill ms-1 ${evClass.chip}`} title={`${s.evFree} boş şarj yeri`}>
+                        <span aria-hidden="true">⚡</span> {s.evFree}
                       </span>
                     )}
                   </button>
@@ -287,6 +294,7 @@ function ParkingViewBody({
               {items.map((it) => (
                 <option key={it.slot.code} value={it.slot.code}>
                   {it.slot.code} · {it.dis ? '♿ engelli · ' : ''}
+                  {isEvSlot(it.slot) ? '⚡ şarj · ' : ''}
                   {STATE_LABEL[it.st]}
                 </option>
               ))}
@@ -377,11 +385,15 @@ export default function ParkingView(props) {
 }
 
 function Legend3D({ items, recommendedZone }) {
-  const c = { free: 0, occupied: 0, reserved: 0, disabled: 0, violation: 0, inactive: 0 };
+  const c = { free: 0, occupied: 0, reserved: 0, disabled: 0, violation: 0, inactive: 0, evTotal: 0, evFree: 0 };
   items.forEach((it) => {
     if (it.dis && it.st === 'free') c.disabled += 1;
     else c[it.st] += 1;
     if (it.viol) c.violation += 1;
+    if (isEvSlot(it.slot) && it.st !== 'inactive') {
+      c.evTotal += 1;
+      if (it.st === 'free') c.evFree += 1;
+    }
   });
   return (
     <div className="parking-legend d-flex flex-wrap gap-3 justify-content-center mt-2 small">
@@ -397,6 +409,7 @@ function Legend3D({ items, recommendedZone }) {
       <span>
         <span className="legend-dot disabled-free" /> ♿ Engelli boş ({c.disabled})
       </span>
+      <EvLegendItem free={c.evFree} total={c.evTotal} />
       <span className={c.violation ? 'text-danger fw-semibold' : ''}>
         <span className="legend-dot violation" /> İhlal ({c.violation})
       </span>

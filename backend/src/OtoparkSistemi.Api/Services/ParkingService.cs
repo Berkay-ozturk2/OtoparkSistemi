@@ -55,6 +55,12 @@ public class ZoneState(Zone zone, List<ParkingSlot> slots)
     /// <summary>Normal araçlar için boş yer (= boş Standard cepler).</summary>
     public int Free => Standard.Free;
 
+    /// <summary>Elektrikli araç şarj üniteli (kullanımdaki) cep sayısı.</summary>
+    public int EvTotal => Slots.Count(s => s.IsActive && s.HasCharger);
+
+    /// <summary>Şarj üniteli ve krokiye göre boş (dolu değil, ayrılmamış) cep sayısı.</summary>
+    public int EvFree => Slots.Count(s => s.IsActive && s.HasCharger && !s.IsOccupied && !ReservedSlotIds.Contains(s.Id));
+
     public TypeCounts Counts(SlotType type) => type == SlotType.Disabled ? Disabled : Standard;
 }
 
@@ -82,8 +88,13 @@ public class OccupancySnapshot(ParkingLot lot)
 
     public double OccupancyRate => Total == 0 ? 0d : Math.Round((double)Occupied / Total, 4);
 
+    /// <summary>Elektrikli araç şarj yerleri (Konu 1): toplam ve krokiye göre boş.</summary>
+    public int EvTotal => Zones.Sum(z => z.EvTotal);
+    public int EvFree => Zones.Sum(z => z.EvFree);
+
     public SummaryDto ToSummary() =>
-        new(Lot.Code, Total, Occupied, Standard.Free, Reserved, OccupancyRate, Disabled.Total, Disabled.Occupied, Disabled.Free);
+        new(Lot.Code, Total, Occupied, Standard.Free, Reserved, OccupancyRate, Disabled.Total, Disabled.Occupied, Disabled.Free,
+            EvTotal, EvFree);
 
     /// <summary>
     /// Öneri: normal sürücüye asla engelli cep önerilmez (en çok boş Standard cebi olan bölge).
@@ -110,10 +121,12 @@ public class OccupancySnapshot(ParkingLot lot)
             .ThenBy(z => z.Zone.Code, StringComparer.Ordinal)
             .FirstOrDefault();
 
+    /// <summary>İlk boş cep; şarj üniteli cepler en sona bırakılır (elektrikli araçlar için boş kalsın).</summary>
     public static string? FirstFreeSlotCode(ZoneState zone, SlotType type) =>
         zone.Slots
             .Where(s => s.IsActive && s.Type == type && !s.IsOccupied && !zone.ReservedSlotIds.Contains(s.Id))
-            .OrderBy(s => s.Code, StringComparer.Ordinal)
+            .OrderBy(s => s.HasCharger)
+            .ThenBy(s => s.Code, StringComparer.Ordinal)
             .Select(s => s.Code)
             .FirstOrDefault();
 }
@@ -249,7 +262,8 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         var lot = snap.Lot;
         return new LotSummaryDto(lot.Id, lot.Code, lot.Name, lot.Address, lot.Description, LotJson.Floors(lot),
             snap.Total, snap.Standard.Free, snap.Disabled.Total, snap.Disabled.Free, snap.OccupancyRate,
-            lot.IsActive, lot.MapWidth, lot.MapHeight, lot.Latitude, lot.Longitude);
+            lot.IsActive, lot.MapWidth, lot.MapHeight, lot.Latitude, lot.Longitude, snap.EvTotal, snap.EvFree,
+            EvCharging.RequiredForCapacity(snap.Total));
     }
 
     /// <summary>Krokiyi çizmek için tek çağrı: otopark + bölgeler + cepler.</summary>
@@ -379,7 +393,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         var snap = await GetSnapshotAsync(lotCode, ct);
         return snap.Zones
             .Select(z => new ZoneDto(z.Zone.Id, z.Zone.Code, z.Zone.Name, z.Zone.Floor, z.Total, z.Standard.Free,
-                z.Disabled.Total, z.Disabled.Free))
+                z.Disabled.Total, z.Disabled.Free, z.EvTotal, z.EvFree))
             .ToList();
     }
 
@@ -391,7 +405,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .SelectMany(z => z.Slots.Select(s => new SlotDto(
                 s.Id, s.Code, snap.Lot.Code, z.Zone.Code, z.Zone.Floor, s.Type, s.IsOccupied,
                 z.ReservedSlotIds.Contains(s.Id), snap.ViolationSlotIds.Contains(s.Id), s.IsActive, s.UpdatedAt,
-                s.MapX, s.MapY, s.MapW, s.MapH)))
+                s.MapX, s.MapY, s.MapW, s.MapH, s.HasCharger)))
             .ToList();
 
     /// <summary>disabled=false: asla engelli cep önerilmez. disabled=true: boş engelli cep (yoksa normal cep).</summary>

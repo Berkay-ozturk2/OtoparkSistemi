@@ -5,6 +5,7 @@ import { formatDateTime, formatDuration, minutesSince } from '../utils/format';
 import { STATE_LABEL, isDisabledSlot, slotState } from './ParkingMap';
 import { AnimatePresence, motion } from 'motion/react';
 import PlateBadge from './PlateBadge';
+import { EV_LABEL, EvChip, isEvSlot } from './map/evSlot';
 import { useToast } from './Toast';
 import { crossFade, drawerSlide } from '../utils/motion';
 import styles from './SlotDetailCard.module.css';
@@ -168,6 +169,7 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
             <span aria-hidden="true">♿</span> Engelli
           </span>
         )}
+        {isEvSlot(slot) && <EvChip />}
         {slot.hasViolation && <span className="badge text-bg-danger">İhlal</span>}
         <button type="button" ref={closeRef} className="btn-close ms-auto" aria-label="Kapat" onClick={onClose} />
       </div>
@@ -178,6 +180,15 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
           <dd>{STATE_LABEL[st]}</dd>
           <dt>Konum</dt>
           <dd>{zoneLabel || slot.zoneCode}</dd>
+          {isEvSlot(slot) && (
+            <>
+              <dt>Şarj</dt>
+              <dd>
+                {EV_LABEL}
+                <div className="text-secondary small">Önce elektrikli araçlara; diğer cepler dolunca normal araç da park edebilir.</div>
+              </dd>
+            </>
+          )}
           <dt>Plaka</dt>
           <dd>
             {!canManage ? (

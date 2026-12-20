@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents.manager import AgentManager
+from app.agents.shared_camera import probe_webcams
 from app.backend_client import BackendClient, utc_now_iso
 from app.config import get_settings
 from app.model_registry import ModelRegistry
@@ -30,7 +31,8 @@ from app.pipeline.layouts import LayoutNotFound, LayoutRegistry
 from app.pipeline.occupancy import draw_layout, evaluate_slots
 from app.pipeline.sample_scene import render_sample
 from app.pipeline.recognizer import annotate_plates, best_result, decode_image, to_base64_jpeg
-from app.schemas import (AgentInfo, HealthResponse, LayoutSummary, OccupancyAnalyzeResponse, RecognizeResponse)
+from app.schemas import (AgentInfo, HealthResponse, LayoutSummary, OccupancyAnalyzeResponse, RecognizeResponse,
+                         WebcamProbe)
 
 settings = get_settings()
 logging.basicConfig(
@@ -179,6 +181,29 @@ def assign_agent(
             raise HTTPException(400, "Otopark kodu (lot) gerekli")
         manager.assign(agent_id, lot.strip().upper())
     return agent.info()
+
+
+@app.post("/agents/{agent_id}/source", response_model=AgentInfo, response_model_by_alias=True)
+def set_agent_source(
+    agent_id: str,
+    webcam: int = Query(..., ge=0, le=9, description="Bilgisayara bağlı webcam numarası (Iriun Webcam çoğunlukla 1)"),
+):
+    """Kameranın görüntü kaynağını bir webcam numarasına çevirir (servis yeniden başlayana kadar).
+    Güvenlik için yalnızca webcam numarası kabul edilir; dosya yolu ya da URL bu uçtan değiştirilemez.
+    Çalışan kamera yeni webcam ile yeniden başlatılır."""
+    agent = _agent_or_404(agent_id)
+    manager.set_webcam(agent_id, webcam)
+    return agent.info()
+
+
+@app.get("/cameras/webcams", response_model=list[WebcamProbe], response_model_by_alias=True)
+def list_webcams(count: int = Query(4, ge=1, le=8, description="Denenecek webcam sayısı (0..count-1)")):
+    """Bilgisayardaki webcam'leri tarar ve küçük birer önizleme döndürür (telefon kamerasını bulmak için).
+    Önizlemeler yalnızca yanıtta döner, kaydedilmez. Tarama birkaç saniye sürebilir."""
+    items = probe_webcams(count)
+    for item in items:
+        item["usedBy"] = manager.webcam_users(item["index"])
+    return items
 
 
 @app.get("/agents/{agent_id}/snapshot", responses={200: {"content": {"image/jpeg": {}}}})

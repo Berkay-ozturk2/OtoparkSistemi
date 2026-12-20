@@ -288,6 +288,7 @@
        engelli  → mavi, ♿ simgesi, çift kenarlık
        rezerve  → kehribar, "R" harfi, çapraz çizgi deseni
        abone    → mor, ★ simgesi, nokta deseni (backend'de henüz yok; token hazır)
+       şarj     → camgöbeği, ⚡ simgesi, kesikli iç kenarlık + şarj direği (elektrikli araç yeri, Konu 1)
        kapalı   → gri, X işareti, tarama deseni
      -fg: dolgu üzerindeki yazı/simge rengi, -soft: açık zemin, -line: kenarlık */
   --ap-slot-free: #10b981;          /* koyu yazıyla (slot-free-fg) 6.9:1 */
@@ -312,6 +313,11 @@
   --ap-slot-subscriber-fg: #ffffff;
   --ap-slot-subscriber-soft: #efe4f8;
   --ap-slot-subscriber-text: #6d3a9c;
+  --ap-slot-ev: #0e7490;            /* beyaz üzerinde 5.4:1; ev-soft üzerinde simge 4.75:1 */
+  --ap-slot-ev-fg: #ffffff;         /* ev dolgusu üzerinde 5.4:1 */
+  --ap-slot-ev-soft: #e0f5f9;
+  --ap-slot-ev-line: #164e63;
+  --ap-slot-ev-text: #155e75;       /* ev-soft üzerinde 6.4:1 */
   --ap-slot-inactive: #cbd5e1;
   --ap-slot-inactive-line: #94a3b8;
   --ap-slot-inactive-fg: #334155;
@@ -480,6 +486,11 @@
   --ap-slot-subscriber: #a46fd6;
   --ap-slot-subscriber-soft: #2b1d3d;
   --ap-slot-subscriber-text: #c9a3ec;
+  --ap-slot-ev: #22d3ee;
+  --ap-slot-ev-fg: #080402;         /* ev dolgusu üzerinde 11.3:1 */
+  --ap-slot-ev-soft: rgba(34, 211, 238, 0.14);
+  --ap-slot-ev-line: #a5f3fc;
+  --ap-slot-ev-text: #67e8f9;       /* koyu yüzeyde 12.9:1 */
   --ap-slot-inactive: #2a2f38;
   --ap-slot-inactive-line: #4a5563;
   --ap-slot-inactive-fg: #c9d3dd;

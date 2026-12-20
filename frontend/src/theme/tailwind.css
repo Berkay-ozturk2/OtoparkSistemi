@@ -101,6 +101,8 @@
   --color-slot-reserved-soft: var(--ap-slot-reserved-soft);
   --color-slot-subscriber: var(--ap-slot-subscriber);
   --color-slot-subscriber-soft: var(--ap-slot-subscriber-soft);
+  --color-slot-ev: var(--ap-slot-ev);
+  --color-slot-ev-soft: var(--ap-slot-ev-soft);
   --color-slot-inactive: var(--ap-slot-inactive);
 
   /* ---- Boşluk: Tailwind'in sayısal ölçeği (tw:p-4 = 1rem) zaten

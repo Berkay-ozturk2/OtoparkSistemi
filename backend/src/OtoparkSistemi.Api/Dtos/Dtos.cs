@@ -30,6 +30,8 @@ public record LoginResponse(string Token, UserDto User);
 /// <summary>
 /// Free: normal araçlar için boş yer (= boş Standard cepler). Engelli cepler Disabled* alanlarında ayrıca verilir.
 /// Total tüm (kullanımdaki) cepleri, Occupied/Reserved her iki türü kapsar.
+/// EvTotal / EvFree: elektrikli araç şarj ünitesi olan cepler ve krokiye göre boş olanlar (Konu 1); bu cepler
+/// Total ve Free içinde de sayılır (ayrı kapasite değildir).
 /// </summary>
 public record SummaryDto(
     string LotCode,
@@ -40,9 +42,11 @@ public record SummaryDto(
     double OccupancyRate,
     int DisabledTotal,
     int DisabledOccupied,
-    int DisabledFree);
+    int DisabledFree,
+    int EvTotal = 0,
+    int EvFree = 0);
 
-/// <summary>FreeSlots: normal araçlar için boş (Standard) cep sayısı.</summary>
+/// <summary>FreeSlots: normal araçlar için boş (Standard) cep sayısı. EvTotal / EvFree: şarj üniteli cepler.</summary>
 public record ZoneDto(
     int Id,
     string Code,
@@ -51,7 +55,9 @@ public record ZoneDto(
     int TotalSlots,
     int FreeSlots,
     int DisabledTotal,
-    int DisabledFree);
+    int DisabledFree,
+    int EvTotal = 0,
+    int EvFree = 0);
 
 public record SlotDto(
     int Id,
@@ -68,7 +74,8 @@ public record SlotDto(
     int MapX,
     int MapY,
     int MapW,
-    int MapH);
+    int MapH,
+    bool HasCharger = false);
 
 public record RecommendationDto(
     string LotCode,
@@ -131,7 +138,10 @@ public record LotSummaryDto(
     int MapWidth,
     int MapHeight,
     double? Latitude = null,
-    double? Longitude = null);
+    double? Longitude = null,
+    int EvTotal = 0,
+    int EvFree = 0,
+    int EvRequired = 0);
 
 public record LayoutZoneDto(int Id, string Code, string Name, int Floor);
 
@@ -140,7 +150,8 @@ public record LotLayoutDto(ParkingLotDto Lot, List<LayoutZoneDto> Zones, List<Sl
 public record UpdateLotRequest(string? Name, string? Address, string? Description, bool? IsActive,
     double? Latitude = null, double? Longitude = null);
 
-public record UpdateSlotRequest(SlotType? Type, bool? IsActive);
+/// <summary>HasCharger: elektrikli araç şarj ünitesi (Konu 1); verilmezse değişmez.</summary>
+public record UpdateSlotRequest(SlotType? Type, bool? IsActive, bool? HasCharger = null);
 
 public record TariffDto(int Id, string Name, int MinMinutes, int MaxMinutes, decimal Price, bool IsActive)
 {
@@ -247,7 +258,8 @@ public record CreateReservationRequest(
     string? SlotCode = null);
 
 /// <summary>Rezervasyonda seçilebilecek cep: Available=false ise aralıkta başka rezervasyona ayrılmış ya da şu an dolu.</summary>
-public record ReservationSlotOptionDto(int Id, string Code, SlotType Type, bool Available, string? Reason);
+/// <summary>HasCharger: elektrikli araç şarj ünitesi var (sürücü şarjlı yeri bilerek seçebilsin).</summary>
+public record ReservationSlotOptionDto(int Id, string Code, SlotType Type, bool Available, string? Reason, bool HasCharger = false);
 
 // ---------- Oturumlar ----------
 public record SessionDto(
@@ -347,7 +359,8 @@ public record SlotDetailDto(
     int? SessionId,
     string? Plate,
     DateTime? EntryTime,
-    bool? IsDisabledPermit);
+    bool? IsDisabledPermit,
+    bool HasCharger = false);
 
 /// <summary>Aktif oturumdaki aracı cebe atama.</summary>
 public record AssignSlotRequest(string? Plate);
@@ -712,6 +725,8 @@ public record OpenLotOccupancyDto(
     int Free,
     double OccupancyRate,
     double? Latitude,
-    double? Longitude);
+    double? Longitude,
+    int EvTotal = 0,
+    int EvFree = 0);
 
 public record OpenOccupancyResponse(DateTime GeneratedAt, string Note, List<OpenLotOccupancyDto> Lots);

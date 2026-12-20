@@ -284,7 +284,7 @@ public class AdminController(
         return Ok(ParkingService.ToLotSummary(await parking.GetLotSnapshotAsync(lot, ct)));
     }
 
-    /// <summary>Krokide cebe tıklayıp engelli/normal yapma veya cebi kullanım dışı bırakma.</summary>
+    /// <summary>Krokide cebe tıklayıp engelli/normal yapma, şarj ünitesi ekleme/kaldırma veya cebi kullanım dışı bırakma.</summary>
     [HttpPut("slots/{id:int}")]
     public async Task<ActionResult<SlotDto>> UpdateSlot(int id, [FromBody] UpdateSlotRequest r, CancellationToken ct)
     {
@@ -299,6 +299,17 @@ public class AdminController(
 
         if (r.Type.HasValue) slot.Type = r.Type.Value;
         if (r.IsActive.HasValue) slot.IsActive = r.IsActive.Value;
+        if (r.HasCharger == true && !slot.HasCharger)
+        {
+            // Kapalı otoparkta kat başına şarj yeri sınırı (Bina Yangın Yönetmeliği: dışarıya açılan kat %20, diğerleri %10)
+            var lotSlots = await db.Zones.AsNoTracking()
+                .Where(z => z.LotId == lot.Id)
+                .SelectMany(z => z.Slots.Select(s => new { Slot = s, z.Floor }))
+                .ToListAsync(ct);
+            var reason = EvCharging.CheckCanAdd(lot, lotSlots.Select(x => (x.Slot, x.Floor)), slot, slot.Zone!.Floor);
+            if (reason != null) throw AppException.BadRequest(reason);
+        }
+        if (r.HasCharger.HasValue) slot.HasCharger = r.HasCharger.Value;
         slot.UpdatedAt = Now;
 
         // Cep artık engelli değilse veya kullanım dışıysa açık ihlal kapatılır
@@ -318,13 +329,38 @@ public class AdminController(
             }
         }
         await db.SaveChangesAsync(ct);
-        await audit.LogAsync("Cep güncellendi", $"{lot.Code}/{slot.Code}: tür {slot.Type}, kullanımda: {slot.IsActive}", ct: ct);
+        await audit.LogAsync("Cep güncellendi", $"{lot.Code}/{slot.Code}: tür {slot.Type}, şarj ünitesi: {(slot.HasCharger ? "var" : "yok")}, kullanımda: {slot.IsActive}", ct: ct);
 
         foreach (var v in resolved) await notifier.ViolationResolvedAsync(v);
         await parking.BroadcastSlotChangesAsync(notifier, lot, new[] { slot.Code }, ct);
 
         var snap = await parking.GetLotSnapshotAsync(lot, ct);
         return Ok(ParkingService.ToSlotDtos(snap).First(s => s.Id == slot.Id));
+    }
+
+    /// <summary>
+    /// Otoparkın şarj yerlerini yönetmelikteki en az sayıya (%10, yukarı yuvarlanır) tamamlar.
+    /// Mevcut şarj yerleri korunur; kapalı otoparkta kat sınırı aşılmaz.
+    /// </summary>
+    [HttpPost("lots/{code}/ev-chargers/complete")]
+    public async Task<ActionResult<LotSummaryDto>> CompleteEvChargers(string code, CancellationToken ct)
+    {
+        var normalized = LotDefaults.Normalize(code);
+        var lot = await db.ParkingLots
+                      .Include(l => l.Zones).ThenInclude(z => z.Slots)
+                      .FirstOrDefaultAsync(l => l.Code == normalized, ct)
+                  ?? throw AppException.NotFound("Otopark bulunamadı");
+
+        var added = EvCharging.Complete(lot);
+        if (added.Count > 0)
+        {
+            foreach (var s in added) s.UpdatedAt = Now;
+            await db.SaveChangesAsync(ct);
+            await audit.LogAsync("Şarj yerleri tamamlandı",
+                $"{lot.Code}: yönetmeliğe göre {added.Count} cebe şarj ünitesi eklendi ({string.Join(", ", added.Select(s => s.Code))})", ct: ct);
+            await parking.BroadcastSlotChangesAsync(notifier, lot, added.Select(s => s.Code).ToArray(), ct);
+        }
+        return Ok(ParkingService.ToLotSummary(await parking.GetLotSnapshotAsync(lot, ct)));
     }
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value.Substring(0, max);
