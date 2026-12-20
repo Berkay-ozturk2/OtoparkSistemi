@@ -1,0 +1,32 @@
+/*
+ * Canlı İzleme özet kartları: altı kart geniş ekranda tek satırda (her biri 1/6 genişlik).
+ * Simge küçülür, etiket kesilmek yerine alt satıra geçer, değer (ör. %96) bölünmez.
+ */
+:global(.live-screen) .stat :global(.card-body) {
+  gap: var(--ap-space-2);
+  padding: var(--ap-space-3);
+}
+
+:global(.live-screen) .stat :global(.stat-icon) {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.2rem;
+  border-radius: var(--ap-radius-sm);
+}
+
+:global(.live-screen) .stat :global(.stat-label),
+:global(.live-screen) .stat :global(.stat-sub) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+
+:global(.live-screen) .stat :global(.stat-label) {
+  font-size: 0.72rem;
+}
+
+:global(.live-screen) .stat :global(.stat-value) {
+  font-size: 1.75rem;
+  white-space: nowrap;
+}

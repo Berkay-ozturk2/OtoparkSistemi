@@ -104,6 +104,22 @@ export function assignAgent(id, { lot, layout } = {}) {
   return request(`/agents/${encodeURIComponent(id)}/assign${qs({ lot, layout })}`, { ...opts, method: 'POST' });
 }
 
+/**
+ * Kameranın görüntü kaynağını bilgisayara bağlı bir webcam numarasına çevirir (ör. telefonla Iriun Webcam).
+ * Yalnızca numara kabul edilir; servis yeniden başlayana kadar geçerlidir. → AgentInfo
+ */
+export function setAgentWebcam(id, webcam) {
+  return request(`/agents/${encodeURIComponent(id)}/source${qs({ webcam })}`, { ...opts, method: 'POST' });
+}
+
+/**
+ * Bilgisayardaki webcam'leri tarar (birkaç saniye sürebilir).
+ * → [{ index, available, inUse, usedBy, width, height, dark, previewBase64, error }]
+ */
+export function getWebcams(count = 4) {
+  return request(`/cameras/webcams${qs({ count })}`, opts);
+}
+
 /** Doluluk kamerası cep poligonları (layout verilmezse GAZI) */
 export function getSlotConfig(layout) {
   return request(`/config/slots${qs({ layout })}`, opts);

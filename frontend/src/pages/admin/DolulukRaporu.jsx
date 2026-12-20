@@ -169,7 +169,7 @@ export default function DolulukRaporu() {
       <PageHeader
         icon="bi-bar-chart-line"
         title="Doluluk Raporu"
-        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen tarih aralığında saatlik giriş yoğunluğu, ortalama doluluk ve günlük özet (UC-10).`}
+        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen tarih aralığında saatlik giriş yoğunluğu, ortalama doluluk ve günlük özet.`}
         actions={
           <>
             <ReportExportButtons

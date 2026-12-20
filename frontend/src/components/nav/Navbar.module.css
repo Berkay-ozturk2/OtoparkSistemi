@@ -158,3 +158,17 @@
 @media (prefers-reduced-motion: reduce) {
   .toggler, .chevron { transition: none; }
 }
+
+/* Görevli ekranlarında otopark seçici: logonun yanında, dar ekranda da görünür (seçim tüm /operator sayfalarında ortak) */
+.lotSlot {
+  min-width: 0;
+  margin-left: var(--ap-space-2);
+  margin-right: auto;
+}
+.lotSlot :global(.lot-selector-name) { max-width: 11rem; }
+@media (min-width: 1200px) {
+  .lotSlot { margin-right: var(--ap-space-3); }
+}
+@media (max-width: 575.98px) {
+  .lotSlot :global(.lot-selector-name) { max-width: 6.5rem; }
+}

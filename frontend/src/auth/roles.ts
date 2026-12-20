@@ -17,7 +17,7 @@ export function homePathForRole(role: MaybeRole): string {
     case ROLES.Admin:
       return '/yonetim';
     case ROLES.Operator:
-      return '/operator';
+      return '/operator/canli-operasyon';
     case ROLES.Driver:
       return '/surucu';
     default:
