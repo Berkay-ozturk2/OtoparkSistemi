@@ -13,7 +13,7 @@ from app.agents.base_agent import mask_source, parse_source
 from app.agents.gate_agent import GateAgent
 from app.agents.manager import AgentManager
 from app.agents.occupancy_agent import OccupancyAgent
-from app.agents.voting import PlateVoter
+from app.agents.voting import PlateTracker
 from app.backend_client import BackendClient
 from app.config import Settings
 from app.pipeline.recognizer import PlateResult
@@ -60,7 +60,7 @@ class GateAgentTests(unittest.TestCase):
                                        recognizer=FakeRecognizer(["34ABC123"] * 6),
                                        unavailable_reason=lambda need: None)
             agent = GateAgent("giris-1", "0", gate="Entry", registry=registry, backend=backend,
-                              voter=PlateVoter(window_seconds=1.5, min_reads=3, cooldown_seconds=30))
+                              voter=PlateTracker(min_reads=3, cooldown_seconds=30))
             frame = np.zeros((120, 160, 3), np.uint8)
             for i in range(6):
                 agent.process_frame(frame, 100.0 + i * 0.2)
@@ -72,7 +72,7 @@ class GateAgentTests(unittest.TestCase):
             body = mb.requests[0][1]
             self.assertEqual((body["cameraId"], body["gate"], body["plate"], body["formatValid"]),
                              ("giris-1", "Entry", "34ABC123", True))
-            self.assertAlmostEqual(body["confidence"], 0.85)
+            self.assertAlmostEqual(body["confidence"], 0.97)      # 0.5 × uzlaşma (1.0) + 0.5 × karakter güveni (0.94)
             self.assertTrue(body["imageBase64"])            # plaka kırpıntısı
             self.assertEqual(agent.info()["lastPlate"], "34ABC123")
             backend.close()
@@ -80,13 +80,13 @@ class GateAgentTests(unittest.TestCase):
     def test_model_not_ready(self):
         registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=False),
                                    unavailable_reason=lambda need: "Modeller hâlâ yükleniyor")
-        agent = GateAgent("cikis-1", "0", gate="Exit", registry=registry, backend=None, voter=PlateVoter())
+        agent = GateAgent("cikis-1", "0", gate="Exit", registry=registry, backend=None, voter=PlateTracker())
         agent.process_frame(np.zeros((50, 50, 3), np.uint8), 0.0)
         self.assertIn("yükleniyor", agent.last_error)
 
     def test_invalid_gate(self):
         with self.assertRaises(ValueError):
-            GateAgent("x", "0", gate="Side", registry=None, backend=None, voter=PlateVoter())
+            GateAgent("x", "0", gate="Side", registry=None, backend=None, voter=PlateTracker())
 
 
 class OccupancyAgentTests(unittest.TestCase):
@@ -148,7 +148,7 @@ class VideoLoopTests(unittest.TestCase):
             registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=True),
                                        recognizer=FakeRecognizer([]), unavailable_reason=lambda n: None)
             agent = GateAgent("giris-1", path, gate="Entry", registry=registry, backend=None,
-                              voter=PlateVoter(), target_fps=50)
+                              voter=PlateTracker(), target_fps=50)
             agent.start()
             try:
                 self.assertTrue(wait_for(lambda: agent.frames_processed >= 12, 5))  # 5 karelik video -> sarmış olmalı
@@ -161,7 +161,7 @@ class VideoLoopTests(unittest.TestCase):
     def test_missing_file_sets_error(self):
         registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=True), recognizer=FakeRecognizer([]),
                                    unavailable_reason=lambda n: None)
-        agent = GateAgent("g", "samples/yok.mp4", gate="Entry", registry=registry, backend=None, voter=PlateVoter())
+        agent = GateAgent("g", "samples/yok.mp4", gate="Entry", registry=registry, backend=None, voter=PlateTracker())
         agent.start()
         try:
             self.assertTrue(wait_for(lambda: agent.status == "Error"))
@@ -180,9 +180,20 @@ class SourceTests(unittest.TestCase):
 
 class SettingsTests(unittest.TestCase):
     def test_env_override(self):
-        s = Settings.load(environ={"BACKEND_URL": "http://x:1/", "CONFIDENCE": "0.6", "PREFER_ONNX": "true",
-                                   "VOTE_MIN_READS": "4"})
-        self.assertEqual((s.BACKEND_URL, s.CONFIDENCE, s.PREFER_ONNX, s.VOTE_MIN_READS), ("http://x:1", 0.6, True, 4))
+        s = Settings.load(environ={"BACKEND_URL": "http://x:1/", "PLATE_CONFIDENCE": "0.6", "PREFER_ONNX": "true",
+                                   "PLATE_MIN_READS": "5"})
+        self.assertEqual((s.BACKEND_URL, s.PLATE_CONFIDENCE, s.PREFER_ONNX, s.PLATE_MIN_READS), ("http://x:1", 0.6, True, 5))
+
+    def test_defaults_use_trained_models(self):
+        s = Settings.load(env_file=Path("/yok/.env"), environ={})
+        self.assertEqual((s.PLATE_MODEL, s.CHAR_MODEL), ("plaka_bulucu.pt", "karakter_modeli.pt"))
+        self.assertEqual((s.PLATE_MIN_READS, s.PLATE_MIN_AGREEMENT, s.CHAR_CONFIDENCE), (4, 0.75, 0.30))
+
+    def test_old_env_model_names_are_replaced(self):
+        """Eski .env dosyalarında kalan kaldırılmış model adları yeni modellere yönlenir."""
+        s = Settings.load(env_file=Path("/yok/.env"),
+                          environ={"PLATE_MODEL": "plate_detector_tr.pt", "CHAR_MODEL": "char_reader.pt"})
+        self.assertEqual((s.PLATE_MODEL, s.CHAR_MODEL), ("plaka_bulucu.pt", "karakter_modeli.pt"))
 
     def test_env_file(self):
         with tempfile.TemporaryDirectory() as d:

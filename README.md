@@ -9,10 +9,10 @@ Plaka tanıma ile biletsiz giriş-çıkış, tek geniş açılı kamerayla cep d
 
 ```
 OtoparkSistemi/
-├── vision-service/   Görüntü işleme servisi (Python, FastAPI, YOLOv8, EasyOCR) — kamera ajanları
+├── vision-service/   Görüntü işleme servisi (Python, FastAPI, YOLOv8) — kamera ajanları (telefon: Iriun Webcam)
 │   ├── app/agents/       GateAgent (giriş/çıkış), OccupancyAgent (doluluk), AgentManager
-│   ├── app/pipeline/     plaka tespiti, OCR, TR plaka biçimi, araç tespiti, doluluk
-│   ├── models/           plate_detector_tr.pt / .onnx (Türk plakası tespit modeli, hazır)
+│   ├── app/pipeline/     plaka okuma (plaka bulucu + karakter modeli), TR plaka biçimi, araç tespiti, doluluk
+│   ├── models/           plaka_bulucu.pt + karakter_modeli.pt (PlakaTanimaSistemi'nde eğitilen YOLOv8s modelleri)
 │   ├── config/           cameras.yaml, slots.json (cep poligonları)
 │   └── tools/            simulator.py, slot_editor.py, test_image.py
 ├── forecast-service/ Doluluk tahmin servisi (Python, FastAPI, scikit-learn) — Konu 1, port 8100
@@ -179,7 +179,9 @@ PostgreSQL 17'ye geçmek için: `scripts\postgresql_baslat.bat`, ardından `apps
 `training/README.md`: Roboflow'daki Türk plakası veri setleri (plaka tespiti: guler-kandeger/plate-detection-vh2rk,
 karakter okuma: metehan-yasar/plaka-cript) ile YOLOv8n eğitimi, Colab defteri, ONNX dışa aktarımı ve
 B1 başarı ölçütü (plaka okuma doğruluğu ≥ %90) için `degerlendir.py`.
-Eğitilen `char_reader.pt` dosyası `vision-service/models/` içine konursa EasyOCR yerine otomatik kullanılır.
+Servisin kullandığı plaka modelleri (`plaka_bulucu.pt`, `karakter_modeli.pt`) ekibin PlakaTanimaSistemi projesinde
+eğitilir; yeni sürümler aynı adlarla `vision-service/models/` içine konur. Telefonla kullanım: `vision-service/README.md`
+→ "Telefon kamerası ile kullanım (Iriun Webcam)".
 
 ## Testler
 
