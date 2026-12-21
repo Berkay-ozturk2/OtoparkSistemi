@@ -8,7 +8,8 @@ const primaryOperatorLinks = [operations, active, violations, camera];
 const operatorTools = [monitor, queue, manual];
 const adminGroups = [
   { title: 'Operasyon', links: [...primaryOperatorLinks, ...operatorTools] },
-  { title: 'Yönetim', links: ADMIN_MANAGE_LINKS },
+  // Ayırıcılar ({ divider: true }) üst menü içindir; yan menüde yalnız bağlantılar listelenir
+  { title: 'Yönetim', links: ADMIN_MANAGE_LINKS.filter((link) => link.to) },
   { title: 'Raporlar ve kayıtlar', links: ADMIN_REPORT_LINKS.filter((link) => link.to) },
   { title: 'Teknik araçlar', links: [cameraTest, agents] },
 ];
