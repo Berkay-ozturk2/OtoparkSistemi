@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getBackendAgents, getGateEvents } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import Loading from '../../components/Loading';
 import BarrierPanel from '../../components/operator/BarrierPanel';
+import CameraReadingTable from '../../components/operator/CameraReadingTable';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
 import { decisionInfo, formatCurrency, formatTime, gateLabel, timeAgo } from '../../utils/format';
 
@@ -25,7 +28,7 @@ function cameraLabel(agent) {
  * Akış doğrudan görüntü servisinden <img> ile
  * alınır (CORS gerekmez); bariyer kontrolü yalnızca masaüstünde etkindir.
  */
-export default function CanliKamera() {
+export default function CanliKamera({ classic = false }) {
   const [agents, setAgents] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [events, setEvents] = useState([]);
@@ -93,40 +96,43 @@ export default function CanliKamera() {
 
   if (loading) return <Loading text="Kameralar yükleniyor…" />;
 
+  const actions = (
+    <>
+      <LiveBadge status={status} />
+      <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={loadAgents}>
+        <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
+        Yenile
+      </button>
+    </>
+  );
+  const occupancy = String(selected?.type || '').toLowerCase() === 'occupancy';
+
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? <StaffToolbar title="Canlı Kamera">{actions}</StaffToolbar> : <PageHeader
         icon="bi-camera-video"
         title="Canlı Kamera"
         subtitle="Kameranın canlı görüntüsü, son plaka okumaları ve bariyer durumu."
-        actions={
-          <>
-            <LiveBadge status={status} />
-            <button type="button" className="btn btn-outline-primary" onClick={loadAgents}>
-              <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
-              Yenile
-            </button>
-          </>
-        }
-      />
+        actions={actions}
+      />}
 
       <ErrorAlert error={error} onRetry={loadAgents} className="mb-3" />
 
       {agents.length === 0 ? (
-        <div className="card">
-          <EmptyState icon="bi-camera-video-off" title="Kayıtlı kamera yok">
+        <div className={classic ? desktopStyles.panel : 'card'}>
+          {classic ? <p className={desktopStyles.status} role="status">Kayıtlı kamera yok.</p> : <EmptyState icon="bi-camera-video-off" title="Kayıtlı kamera yok">
             Görüntü işleme servisi çalıştığında kameralar burada listelenir.
-          </EmptyState>
+          </EmptyState>}
         </div>
       ) : (
-        <div className="row g-4">
-          <div className="col-xl-7">
-            <div className="card mb-4">
-              <div className="card-header d-flex flex-wrap align-items-center gap-2">
+        <div className={classic ? desktopStyles.columns : 'row g-4'}>
+          <div className={classic ? desktopStyles.cameraStack : 'col-xl-7'}>
+            <div className={classic ? desktopStyles.panel : 'card mb-4'}>
+              <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex flex-wrap align-items-center gap-2'}>
                 <label className="fw-semibold mb-0" htmlFor="ck-camera">
                   Kamera
                 </label>
-                <select id="ck-camera" className="form-select form-select-sm w-auto" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
+                <select id="ck-camera" className={classic ? desktopStyles.field : 'form-select form-select-sm w-auto'} value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
                   {agents.map((a) => (
                     <option key={a.id} value={a.id}>
                       {cameraLabel(a)}
@@ -140,8 +146,8 @@ export default function CanliKamera() {
                   </span>
                 )}
               </div>
-              <div className="card-body">
-                <SnapshotPreview agentId={selectedId || null} running={!!selected?.isOnline} />
+              <div className={classic ? desktopStyles.panelBody : 'card-body'}>
+                <SnapshotPreview agentId={selectedId || null} running={!!selected?.isOnline} frameClassName={classic ? desktopStyles.cameraFrame : undefined} />
                 {selected?.lastError && (
                   <div className="alert alert-warning small mt-2 mb-0">
                     <i aria-hidden="true" className="bi bi-exclamation-triangle me-1" />
@@ -150,17 +156,21 @@ export default function CanliKamera() {
                 )}
               </div>
             </div>
-            <BarrierPanel lotCode={lotCode} events={lastByGate} />
+            <BarrierPanel lotCode={lotCode} events={lastByGate} classic={classic} />
           </div>
 
-          <div className="col-xl-5">
-            <div className="card h-100">
-              <div className="card-header">
+          <div className={classic ? undefined : 'col-xl-5'}>
+            <div className={classic ? desktopStyles.panel : 'card h-100'}>
+              <div className={classic ? desktopStyles.panelHeader : 'card-header'}>
                 <i aria-hidden="true" className="bi bi-list-ul me-2 text-accent" />
                 Son okumalar
               </div>
               <div className="card-body p-0">
-                {String(selected?.type || '').toLowerCase() === 'occupancy' ? (
+                {classic ? (
+                  occupancy || readings.length === 0
+                    ? <p className={desktopStyles.status} role="status">{occupancy ? 'Doluluk kamerası plaka okumaz.' : 'Henüz plaka okuması yok.'}</p>
+                    : <CameraReadingTable readings={readings} />
+                ) : occupancy ? (
                   <EmptyState icon="bi-grid-3x3" title="Doluluk kamerası">
                     Bu kamera plaka okumaz; cep doluluğunu günceller.
                   </EmptyState>

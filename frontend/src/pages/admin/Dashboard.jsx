@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Bar, Line } from 'react-chartjs-2';
 import { CHART_COLORS } from '../../utils/chartSetup';
 import useParkingLive from '../../realtime/useParkingLive';
+import { isDesktop } from '../../platform/bridge';
 import {
   queryKeys,
   useAdminDashboard,
@@ -46,6 +47,7 @@ const QUICK_LINKS = [
 
 /** Yönetici özet paneli */
 export default function Dashboard() {
+  const desktop = isDesktop();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { lots, lotCode: ctxLot, lotName } = useLot();
@@ -178,10 +180,10 @@ export default function Dashboard() {
           <>
             <LotSelector value={dashLot} onChange={setDashLot} allowAll label="Panel filtresi" />
             <LiveBadge status={hubStatus} />
-            <button type="button" className="btn btn-outline-accent" onClick={() => setConfirmDemo(true)}>
+            {!desktop && <button type="button" className="btn btn-outline-accent" onClick={() => setConfirmDemo(true)}>
               <i aria-hidden="true" className="bi bi-magic me-1" />
               Demo verisi üret
-            </button>
+            </button>}
             <button type="button" className="btn btn-outline-primary" onClick={refresh} disabled={dashQ.isFetching} aria-label="Yenile" title="Yenile">
               <i aria-hidden="true" className="bi bi-arrow-clockwise" />
             </button>
@@ -397,7 +399,7 @@ export default function Dashboard() {
           </div>
         </BentoCell>
 
-        <BentoCell span={12} xl={8} className="card" ref={mapRef}>
+        <BentoCell span={12} xl={desktop ? 12 : 8} className="card" ref={mapRef}>
           <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>
               <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
@@ -438,7 +440,7 @@ export default function Dashboard() {
           </div>
         </BentoCell>
 
-        <BentoCell span={12} xl={4} className="card">
+        {!desktop && <BentoCell span={12} xl={4} className="card">
           <div className="card-header">
             <i aria-hidden="true" className="bi bi-lightning me-2 text-accent" />
             Hızlı erişim
@@ -456,8 +458,16 @@ export default function Dashboard() {
               </Link>
             ))}
           </div>
-        </BentoCell>
+        </BentoCell>}
       </BentoGrid>
+
+      {desktop && (
+        <div className="d-flex justify-content-end mt-3">
+          <button type="button" className="btn btn-sm btn-outline-accent" onClick={() => setConfirmDemo(true)}>
+            Demo verisi üret
+          </button>
+        </div>
+      )}
 
       {review.modal}
 

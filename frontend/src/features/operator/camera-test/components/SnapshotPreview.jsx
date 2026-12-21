@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { agentSnapshotUrl, agentStreamUrl } from '../../../../api/vision';
 
 /** Canlı önizleme: varsayılan MJPEG akışı (akıcı), kapatılırsa tek kare */
-export default function SnapshotPreview({ agentId, running }) {
+export default function SnapshotPreview({ agentId, running, frameClassName = '' }) {
   const [stamp, setStamp] = useState(Date.now());
   const [auto, setAuto] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -29,7 +29,7 @@ export default function SnapshotPreview({ agentId, running }) {
 
   if (!agentId) {
     return (
-      <div className="snapshot-frame">
+      <div className={`snapshot-frame ${frameClassName}`}>
         <span>
           <i aria-hidden="true" className="bi bi-camera-video-off me-2" />
           Önizleme için bir ajan seçin
@@ -40,7 +40,7 @@ export default function SnapshotPreview({ agentId, running }) {
 
   return (
     <div>
-      <div className="snapshot-frame">
+      <div className={`snapshot-frame ${frameClassName}`}>
         {failed ? (
           <span className="text-center px-3">
             <i aria-hidden="true" className="bi bi-image-alt d-block fs-2 mb-2" />

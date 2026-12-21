@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getGateEvents, manualEntry, manualExit } from '../../api/operator';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import PlateBadge from '../../components/PlateBadge';
 import BarrierIndicator from '../../components/BarrierIndicator';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -15,7 +18,7 @@ import { decisionInfo, formatCurrency, formatDateTime, gateLabel } from '../../u
 import ReceiptButton from '../../components/ReceiptButton';
 import { buildExitReceipt } from '../../utils/receipt';
 
-function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
+function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '', classic = false }) {
   // Başka ekrandan aktarılan plaka yalnızca formu doldurur; işlem kullanıcı göndermeden yapılmaz
   const [plate, setPlate] = useState(initialPlate);
   const [err, setErr] = useState(null);
@@ -68,8 +71,8 @@ function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
   const info = result ? decisionInfo(result.decision) : null;
 
   return (
-    <div className="card h-100">
-      <div className="card-header d-flex align-items-center gap-2">
+    <div className={classic ? desktopStyles.panel : 'card h-100'}>
+      <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex align-items-center gap-2'}>
         <i aria-hidden="true" className={`bi ${isEntry ? 'bi-box-arrow-in-right' : 'bi-box-arrow-right'} text-accent`} />
         Manuel {gateLabel(gate)}
         <span className="ms-auto small text-secondary fw-normal text-truncate">
@@ -77,46 +80,47 @@ function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
           {lotName}
         </span>
       </div>
-      <div className="card-body">
-        <form onSubmit={submit} noValidate className="mb-3">
-          <label className="form-label fw-semibold" htmlFor={`mg-${gate}`}>
-            Plaka
-          </label>
-          <div className="input-group input-group-lg has-validation">
+      <div className={classic ? desktopStyles.panelBody : 'card-body'}>
+        <form onSubmit={submit} noValidate className={classic ? undefined : 'mb-3'}>
+          {!classic && <label className="form-label fw-semibold" htmlFor={`mg-${gate}`}>Plaka</label>}
+          <div className={classic ? desktopStyles.inlineForm : 'input-group input-group-lg has-validation'}>
+            {classic && <label className="small fw-semibold" htmlFor={`mg-${gate}`}>Plaka</label>}
             <input
               id={`mg-${gate}`}
-              className={`form-control plate-input ${err ? 'is-invalid' : ''}`}
+              className={classic ? desktopStyles.field : `form-control plate-input ${err ? 'is-invalid' : ''}`}
               placeholder="34 ABC 123"
               value={plate}
               maxLength={12}
+              aria-invalid={classic && err ? true : undefined}
               onChange={(e) => setPlate(e.target.value.toUpperCase())}
               autoFocus={!!initialPlate}
             />
-            <button type="submit" className={`btn ${isEntry ? 'btn-accent' : 'btn-primary'}`} disabled={busy}>
+            <button type="submit" className={classic ? `${desktopStyles.toolButton} ${desktopStyles.primaryButton}` : `btn ${isEntry ? 'btn-accent' : 'btn-primary'}`} disabled={busy}>
               {busy ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className={`bi ${isEntry ? 'bi-door-open' : 'bi-door-closed'}`} />}
               <span className="ms-2 d-none d-sm-inline">{isEntry ? 'Giriş Yap' : 'Çıkış Yap'}</span>
             </button>
-            <div className="invalid-feedback">{err}</div>
+            {!classic && <div className="invalid-feedback">{err}</div>}
           </div>
+          {classic && err && <div role="alert" className="small text-danger mt-1">{err}</div>}
           {initialPlate && plate === initialPlate && (
             <div className="small text-primary mt-1">
               <i aria-hidden="true" className="bi bi-info-circle me-1" />
               Plaka aktarıldı; kontrol edip &quot;{isEntry ? 'Giriş Yap' : 'Çıkış Yap'}&quot; düğmesine basın.
             </div>
           )}
-          <div className="form-text">
+          {!classic && <div className="form-text">
             {isEntry
               ? 'Kamera plakayı okuyamadığında veya sistem arızasında kullanılır. İşlem denetim kaydına yazılır.'
               : 'Ödemesi yapılmamış araçlar için sistem çıkışı reddeder; önce Aktif Araçlar ekranından nakit ödeme alın.'}
-          </div>
+          </div>}
         </form>
 
         <ErrorAlert error={apiError} className="mb-3" onClose={() => setApiError(null)} />
 
-        <BarrierIndicator gate={gate} open={open} event={result} />
+        {!classic && <BarrierIndicator gate={gate} open={open} event={result} />}
 
         {result && (
-          <div className={`alert alert-${info.variant} mt-3 mb-0`}>
+          <div className={classic ? desktopStyles.resultLine : `alert alert-${info.variant} mt-3 mb-0`} role={classic ? 'status' : undefined}>
             <div className="fw-semibold">
               <i aria-hidden="true" className={`bi ${info.icon} me-1`} />
               {info.label}
@@ -163,7 +167,7 @@ function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
 }
 
 /** Manuel giriş / çıkış (UC-01, UC-02 alternatif akış) */
-export default function ManuelGecis() {
+export default function ManuelGecis({ classic = false }) {
   const { lotCode: ctxLot, lotName } = useLot();
   // ?lot=…&plate=…&gate=Entry|Exit (Canlı Operasyon / Onay Kuyruğu'ndan) — yalnızca doldurur
   const [params] = useSearchParams();
@@ -171,6 +175,8 @@ export default function ManuelGecis() {
   const [lotCode, setLotCode] = useState(prefill.lot || ctxLot);
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
+  const [gateSelection, setGateSelection] = useState(null);
+  const gate = gateSelection?.prefill === prefill ? gateSelection.gate : prefill.gate || 'Entry';
 
   const loadEvents = useCallback(async () => {
     try {
@@ -186,48 +192,57 @@ export default function ManuelGecis() {
     loadEvents();
   }, [loadEvents]);
 
+  const lotPicker = classic
+    ? <StaffLotPicker value={lotCode} onChange={setLotCode} />
+    : <LotSelector value={lotCode} onChange={setLotCode} label="Geçiş yapılan otopark" />;
+
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? (
+        <StaffToolbar title="Manuel Geçiş">
+          {lotPicker}
+          <div role="group" aria-label="Geçiş yönü" className="d-flex gap-1">
+            {['Entry', 'Exit'].map((direction) => (
+              <button key={direction} type="button" className={desktopStyles.toolButton} aria-pressed={gate === direction}
+                onClick={() => setGateSelection({ prefill, gate: direction })}>
+                {gateLabel(direction)}
+              </button>
+            ))}
+          </div>
+        </StaffToolbar>
+      ) : <PageHeader
         icon="bi-sign-turn-right"
         title="Manuel Geçiş"
         subtitle="Plaka okunamadığında veya kamera devre dışıyken giriş-çıkışı el ile yapın."
-        actions={<LotSelector value={lotCode} onChange={setLotCode} label="Geçiş yapılan otopark" />}
-      />
+        actions={lotPicker}
+      />}
 
-      <div className="row g-4 mb-4">
-        <div className="col-lg-6 col-xxl-4">
-          <GateForm
-            key={`Entry-${prefill.gate === 'Entry' ? prefill.plate : ''}`}
-            gate="Entry"
-            lotCode={lotCode}
-            lotName={lotName(lotCode)}
-            onDone={loadEvents}
-            initialPlate={prefill.gate === 'Entry' ? prefill.plate : ''}
-          />
-        </div>
-        <div className="col-lg-6 col-xxl-4">
-          <GateForm
-            key={`Exit-${prefill.gate === 'Exit' ? prefill.plate : ''}`}
-            gate="Exit"
-            lotCode={lotCode}
-            lotName={lotName(lotCode)}
-            onDone={loadEvents}
-            initialPlate={prefill.gate === 'Exit' ? prefill.plate : ''}
-          />
-        </div>
-        <div className="col-lg-6 col-xxl-4">
-          <PermitCheckBox />
-          <div className="small text-secondary mt-2 px-1">
+      <div className={classic ? desktopStyles.columns : 'row g-4 mb-4'}>
+        {['Entry', 'Exit'].map((direction) => (
+          <div key={direction} className={classic ? undefined : 'col-lg-6 col-xxl-4'} hidden={classic && gate !== direction}>
+            <GateForm
+              key={prefill.gate === direction ? prefill.plate : ''}
+              gate={direction}
+              lotCode={lotCode}
+              lotName={lotName(lotCode)}
+              onDone={loadEvents}
+              initialPlate={prefill.gate === direction ? prefill.plate : ''}
+              classic={classic}
+            />
+          </div>
+        ))}
+        <div className={classic ? undefined : 'col-lg-6 col-xxl-4'}>
+          <PermitCheckBox compact={classic} classic={classic} />
+          {!classic && <div className="small text-secondary mt-2 px-1">
             <i aria-hidden="true" className="bi bi-info-circle me-1" />
             İzinsiz araçlar, otoparkta yalnızca engelli cepleri boşsa giriş alamaz. İzinli araçlara engelli cebi önerilir.
             Belge gişede görüldüyse yönetici &quot;Engelli İzinleri&quot; ekranından doğrudan onaylı izin ekleyebilir.
-          </div>
+          </div>}
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header d-flex justify-content-between align-items-center">
+      <div className={classic ? desktopStyles.panel : 'card'}>
+        <div className={classic ? `${desktopStyles.panelHeader} justify-content-between` : 'card-header d-flex justify-content-between align-items-center'}>
           <span>
             <i aria-hidden="true" className="bi bi-clock-history me-2 text-accent" />
             Son manuel geçişler
@@ -239,10 +254,11 @@ export default function ManuelGecis() {
         <div className="card-body p-0">
           <ErrorAlert error={error} onRetry={loadEvents} className="m-3" />
           {events.length === 0 && !error ? (
-            <EmptyState icon="bi-sign-turn-right" title="Henüz manuel geçiş yok">Yukarıdaki formla yaptığınız girişler ve çıkışlar burada listelenir.</EmptyState>
+            classic ? <p className={desktopStyles.status} role="status">Henüz manuel geçiş yok.</p>
+              : <EmptyState icon="bi-sign-turn-right" title="Henüz manuel geçiş yok">Yukarıdaki formla yaptığınız girişler ve çıkışlar burada listelenir.</EmptyState>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover">
+            <div className={classic ? desktopStyles.tableArea : 'table-responsive'}>
+              <table className={classic ? desktopStyles.table : 'table table-hover'} aria-label={classic ? 'Son manuel geçişler' : undefined}>
                 <thead>
                   <tr>
                     <th>Zaman</th>

@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { getReviewQueue } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -10,11 +13,12 @@ import EmptyState from '../../components/EmptyState';
 import LotSelector from '../../components/LotSelector';
 import { useLot } from '../../lot/LotContext';
 import ReviewCard from '../../components/operator/ReviewCard';
+import DesktopReviewTable from '../../components/operator/DesktopReviewTable';
 import { createLatest } from '../../utils/latest';
 import { manualPrefillUrl } from '../../utils/manualPrefill';
 
 /** UC-07: Plaka okumasını manuel düzelt */
-export default function OnayKuyrugu() {
+export default function OnayKuyrugu({ classic = false }) {
   const { lotCode: ctxLot, lotName } = useLot();
   const [lot, setLot] = useState(ctxLot); // '' = tüm otoparklar
   const [items, setItems] = useState([]);
@@ -54,6 +58,29 @@ export default function OnayKuyrugu() {
   );
 
   const onResolved = (id) => setItems((list) => list.filter((i) => i.id !== id));
+  const openManual = (plate, item) => navigate(manualPrefillUrl({ lot: item.lotCode || lot, plate, gate: item.gate }));
+
+  if (classic) {
+    return (
+      <div className={desktopStyles.workspace}>
+        <StaffToolbar title="Onay Kuyruğu">
+          <StaffLotPicker value={lot} onChange={setLot} allowAll />
+          <LiveBadge status={status} />
+          <button type="button" className={desktopStyles.toolButton} onClick={load}>Yenile</button>
+        </StaffToolbar>
+        <ErrorAlert error={error} onRetry={load} />
+        {lot && totalAll > items.length && (
+          <div className={desktopStyles.toolbar}>
+            <span>Diğer otoparklarda {totalAll - items.length} okuma bekliyor.</span>
+            <button type="button" className={desktopStyles.toolButton} onClick={() => setLot('')}>Tümünü göster</button>
+          </div>
+        )}
+        <div className={`${desktopStyles.panel} ${desktopStyles.tableArea}`}>
+          <DesktopReviewTable key={lot} queue={items} pending={loading} error={error} onResolved={onResolved} onManual={openManual} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -103,7 +130,7 @@ export default function OnayKuyrugu() {
                 item={item}
                 onResolved={onResolved}
                 lotLabel={!lot && item.lotCode ? lotName(item.lotCode) : null}
-                onManual={(plate, it) => navigate(manualPrefillUrl({ lot: it.lotCode || lot, plate, gate: it.gate }))}
+                onManual={openManual}
               />
             </div>
           ))}

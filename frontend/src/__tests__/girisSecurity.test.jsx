@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import girisSource from '../pages/public/Giris.jsx?raw';
 import Giris from '../pages/public/Giris';
 import { AuthProvider } from '../auth/AuthContext';
@@ -20,7 +20,10 @@ const renderGiris = () =>
   render(
     <AuthProvider>
       <MemoryRouter initialEntries={['/giris']}>
-        <Giris />
+        <Routes>
+          <Route path="/giris" element={<Giris />} />
+          <Route path="/operator/canli-operasyon" element={<h1>Canlı Operasyon</h1>} />
+        </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
@@ -64,6 +67,7 @@ describe('Giriş ekranı', () => {
     await userEvent.click(screen.getByLabelText(/hızlı giriş için kaydet/));
     await userEvent.click(screen.getByRole('button', { name: /^Giriş Yap$/ }));
     await waitFor(() => expect(remember).toHaveBeenCalledWith('operator@x.com', 'Parola-1'));
+    expect(await screen.findByRole('heading', { name: 'Canlı Operasyon' })).toBeInTheDocument();
   });
 
   it('masaüstü + onay kutusu: yanlış parolada hata gösterilir', async () => {

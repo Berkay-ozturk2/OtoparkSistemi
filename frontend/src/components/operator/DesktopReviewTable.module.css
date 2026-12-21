@@ -1,0 +1,57 @@
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--ap-text-sm);
+  color: var(--ap-text);
+}
+
+.table th,
+.table td {
+  padding: .35rem .45rem;
+  border-block-end: 1px solid var(--ap-border-strong);
+  border-inline-end: 1px solid var(--ap-border-strong);
+}
+
+.table th:last-child,
+.table td:last-child {
+  border-inline-end: 0;
+}
+
+.table thead {
+  position: sticky;
+  top: 0;
+  background: var(--ap-surface-2);
+}
+
+.table tbody tr:nth-child(even) {
+  background: var(--ap-surface-2);
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-within {
+  background: var(--ap-surface-hover);
+}
+
+.plate {
+  display: block;
+  width: 100%;
+  padding: .15rem .25rem;
+  text-align: start;
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--ap-brand);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.plate:hover {
+  border-color: var(--ap-border-strong);
+}
+
+.status {
+  padding: .65rem .75rem;
+  margin: 0;
+  color: var(--ap-text-secondary);
+  font-size: var(--ap-text-sm);
+}

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Üretim derlemesinde (frontend/dist — web ve masaüstü paketi aynı çıktıyı kullanır) test hesabı,
 // parola ya da geliştirme amaçlı hızlı giriş modülü kalmadığını doğrular.
 //
