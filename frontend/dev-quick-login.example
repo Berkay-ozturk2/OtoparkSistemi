@@ -3,8 +3,10 @@
 # "npm run dev" / "tauri dev" sırasında okunur. Üretim derlemesine hiçbir değer girmez
 # (doğrulama: npm run build && npm run check:dist-secrets).
 #
-# Yerel veritabanının varsayılan test parolaları backend/src/OtoparkSistemi.Api/Data/DbSeeder.cs
-# içindedir; ortak bulut testinin parolalarını ekipten alın. Buraya gerçek üretim parolası yazmayın.
+# Bu dosya ZORUNLU DEĞİLDİR: parola tanımlanmazsa kartlar yerel veritabanının varsayılan test
+# parolalarını (backend/src/OtoparkSistemi.Api/Data/DbSeeder.cs) doldurur. Yalnızca farklı parolalı bir
+# veritabanına (ör. ortak bulut testi) bağlanıyorsanız doldurun; parolaları ekipten alın.
+# Buraya gerçek üretim parolası yazmayın.
 
 VITE_DEV_QUICK_LOGIN_ADMIN_EMAIL=admin@otopark.local
 VITE_DEV_QUICK_LOGIN_ADMIN_PASSWORD=
