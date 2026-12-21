@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getReviewQueue } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
@@ -9,20 +9,28 @@ import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
-import EmptyState from '../../components/EmptyState';
-import LotSelector from '../../components/LotSelector';
-import { useLot } from '../../lot/LotContext';
-import ReviewCard from '../../components/operator/ReviewCard';
+import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
+import ReviewQueueList from '../../components/operator/ReviewQueueList';
 import DesktopReviewTable from '../../components/operator/DesktopReviewTable';
+import { useLot } from '../../lot/LotContext';
+import useNow from '../../hooks/useNow';
 import { createLatest } from '../../utils/latest';
 import { manualPrefillUrl } from '../../utils/manualPrefill';
+import { splitStaleReviews } from '../../utils/reviewQueue';
 
-/** UC-07: Plaka okumasını manuel düzelt */
+/** UC-07: Plaka okumasını manuel düzelt. Otopark üst bardan seçilir; "Tüm otoparklar" ile hepsi görülür. */
 export default function OnayKuyrugu({ classic = false }) {
-  const { lotCode: ctxLot, lotName } = useLot();
-  const [lot, setLot] = useState(ctxLot); // '' = tüm otoparklar
+  const { lotCode: ctxLot, lotName, setLotCode } = useLot();
+  const [allLots, setAllLots] = useState(false);
+  const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
+  const now = useNow();
   const [items, setItems] = useState([]);
-  const [totalAll, setTotalAll] = useState(null);
+  const [allItems, setAllItems] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -37,7 +45,7 @@ export default function OnayKuyrugu({ classic = false }) {
       if (!ticket.isCurrent()) return;
       const list = Array.isArray(q) ? [...q].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)) : [];
       setItems(list);
-      setTotalAll(Array.isArray(all) ? all.length : list.length);
+      setAllItems(Array.isArray(all) ? all : list);
     } catch (err) {
       if (ticket.isCurrent()) setError(err);
     } finally {
@@ -57,22 +65,29 @@ export default function OnayKuyrugu({ classic = false }) {
     { withAuth: true },
   );
 
-  const onResolved = (id) => setItems((list) => list.filter((i) => i.id !== id));
+  const onResolved = (id) => {
+    setItems((list) => list.filter((i) => i.id !== id));
+    setAllItems((list) => (Array.isArray(list) ? list.filter((i) => i.id !== id) : list));
+  };
+
+  // Sayaçlar kapıda bekleyen (eski olmayan) okumaları sayar; eskiler listede ayrıca açılabilir
+  const freshCount = useMemo(() => splitStaleReviews(items, now).fresh.length, [items, now]);
+  const freshAll = useMemo(() => (allItems ? splitStaleReviews(allItems, now).fresh.length : null), [allItems, now]);
   const openManual = (plate, item) => navigate(manualPrefillUrl({ lot: item.lotCode || lot, plate, gate: item.gate }));
 
   if (classic) {
     return (
       <div className={desktopStyles.workspace}>
         <StaffToolbar title="Onay Kuyruğu">
-          <StaffLotPicker value={lot} onChange={setLot} allowAll />
+          <StaffLotPicker value={lot} onChange={pickLot} allowAll />
           <LiveBadge status={status} />
           <button type="button" className={desktopStyles.toolButton} onClick={load}>Yenile</button>
         </StaffToolbar>
         <ErrorAlert error={error} onRetry={load} />
-        {lot && totalAll > items.length && (
+        {lot && freshAll != null && freshAll > freshCount && (
           <div className={desktopStyles.toolbar}>
-            <span>Diğer otoparklarda {totalAll - items.length} okuma bekliyor.</span>
-            <button type="button" className={desktopStyles.toolButton} onClick={() => setLot('')}>Tümünü göster</button>
+            <span>Diğer otoparklarda {freshAll - freshCount} okuma bekliyor.</span>
+            <button type="button" className={desktopStyles.toolButton} onClick={() => setAllLots(true)}>Tümünü göster</button>
           </div>
         )}
         <div className={`${desktopStyles.panel} ${desktopStyles.tableArea}`}>
@@ -87,11 +102,11 @@ export default function OnayKuyrugu({ classic = false }) {
       <PageHeader
         icon="bi-ui-checks"
         title="Onay Kuyruğu"
-        badge={items.length > 0 ? <span className="badge rounded-pill text-bg-warning fs-6">{items.length}</span> : null}
+        badge={freshCount > 0 ? <span className="badge rounded-pill text-bg-warning fs-6">{freshCount}</span> : null}
         subtitle="Güven eşiğinin altında kalan veya TR plaka biçimine uymayan okumalar. Plakayı kontrol edip onaylayın ya da reddedin."
         actions={
           <>
-            <LotSelector value={lot} onChange={setLot} allowAll />
+            <AllLotsSwitch id="oq-all-lots" checked={allLots} onChange={setAllLots} />
             <LiveBadge status={status} />
             <button type="button" className="btn btn-outline-primary" onClick={load}>
               <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
@@ -103,11 +118,11 @@ export default function OnayKuyrugu({ classic = false }) {
 
       <ErrorAlert error={error} onRetry={load} className="mb-4" />
 
-      {lot && totalAll != null && totalAll > items.length && (
+      {lot && freshAll != null && freshAll > freshCount && (
         <div className="alert alert-warning d-flex align-items-center gap-2 py-2">
           <i aria-hidden="true" className="bi bi-info-circle" />
-          Diğer otoparklarda {totalAll - items.length} okuma daha onay bekliyor.
-          <button type="button" className="btn btn-sm btn-warning ms-auto" onClick={() => setLot('')}>
+          Diğer otoparklarda {freshAll - freshCount} okuma daha onay bekliyor.
+          <button type="button" className="btn btn-sm btn-warning ms-auto" onClick={() => setAllLots(true)}>
             Tümünü göster
           </button>
         </div>
@@ -115,25 +130,15 @@ export default function OnayKuyrugu({ classic = false }) {
 
       {loading ? (
         <Loading text="Kuyruk yükleniyor…" />
-      ) : items.length === 0 && !error ? (
+      ) : items.length === 0 && error ? null : (
         <div className="card">
-          <EmptyState icon="bi-check2-all" title="Bekleyen okuma yok">
-            Tüm plaka okumaları otomatik olarak işlendi. Yeni bir düşük güvenli okuma geldiğinde liste kendiliğinden
-            güncellenir.
-          </EmptyState>
-        </div>
-      ) : (
-        <div className="row g-3">
-          {items.map((item) => (
-            <div className="col-sm-6 col-lg-4 col-xxl-3" key={item.id}>
-              <ReviewCard
-                item={item}
-                onResolved={onResolved}
-                lotLabel={!lot && item.lotCode ? lotName(item.lotCode) : null}
-                onManual={openManual}
-              />
-            </div>
-          ))}
+          <ReviewQueueList
+            items={items}
+            now={now}
+            onResolved={onResolved}
+            lotLabelFor={!lot ? (item) => (item.lotCode ? lotName(item.lotCode) : null) : null}
+            onManual={openManual}
+          />
         </div>
       )}
     </div>

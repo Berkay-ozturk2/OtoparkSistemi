@@ -94,6 +94,8 @@ uvicorn app.main:app --port 8000
 | GET | `/agents/{id}/snapshot` | son işlenmiş kare (JPEG, yalnızca bellekte) |
 | POST | `/recognize?gate=Entry&forward=false[&cameraId=web-test]` | multipart `file` → plaka sonuçları + çizimli görüntü |
 | POST | `/agents/{id}/assign?lot=AVM` · `?layout=MERKEZ-K1` | kamerayı başka otoparka / krokiye bağlar (servis yeniden başlayana kadar) |
+| POST | `/agents/{id}/source?webcam=1` | kameranın kaynağını bir webcam numarasına çevirir (ör. Iriun Webcam; yalnızca numara kabul edilir, servis yeniden başlayana kadar) |
+| GET | `/cameras/webcams[?count=4]` | 0..count-1 webcam'leri tarar: `[{index, available, inUse, usedBy, width, height, previewBase64}]` (önizleme kaydedilmez) |
 | POST | `/occupancy/analyze?layout=AVM&detector=yolo&forward=false[&cameraId=web-test]` | multipart `file` → cep durumları + çizimli görüntü (`detector=color`: sentetik örnek) |
 | GET | `/occupancy/sample?layout=AVM&ratio=0.5[&seed=7]` | seçilen kroki için sentetik üstten görünüş görüntü (JPEG) |
 | GET | `/config/layouts[?lot=MERKEZ]` | tanımlı krokiler / kamera görüş alanları |
@@ -307,3 +309,12 @@ Aynı webcam'i kullanan **giriş ve çıkış aynı anda çalışmaz**: Kamera T
 diğerini durdurur. Böylece aynı basılı plakayı önce "giriş"te, sonra "çıkış"ta okutabilirsiniz.
 Doluluk kamerası webcam ile birlikte çalışabilir; ya da `source: "samples/otopark.jpg"` ile tek bir
 otopark fotoğrafından test edilebilir. Kamera numarasını bulmak için: `scripts\5_kamera_bul.bat`.
+
+### Telefon kamerası (Iriun Webcam) ile plaka okuma
+
+1. Telefona ve bilgisayara **Iriun Webcam** uygulamasını kurun, ikisini aynı Wi-Fi'ye bağlayın (ya da USB).
+   Iriun bilgisayara ek bir webcam olarak eklenir; numarası çoğunlukla dizüstü kamerasından sonra gelir (`1`).
+2. Görevli ekranında **Canlı Kamera** → *Kamera kaynağı* → **Kameraları tara**: her numaranın küçük önizlemesi
+   görünür; telefonun görüntüsünü veren numarayı seçin, ardından **Başlat**.
+3. Seçim servis yeniden başlayana kadar geçerlidir. Kalıcı yapmak için `config/cameras.yaml` içinde
+   `giris-1` / `cikis-1` → `source: "1"` yazın.

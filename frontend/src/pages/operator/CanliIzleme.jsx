@@ -11,7 +11,6 @@ import {
   useOverrideSlot,
   useViolations,
 } from '../../hooks/queries';
-import LotSelector from '../../components/LotSelector';
 import StaffLotPicker from '../../components/desktop/StaffLotPicker';
 import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import PermitCheckBox from '../../components/PermitCheckBox';
@@ -32,20 +31,17 @@ import { useToast } from '../../components/Toast';
 import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
 import LiveEventItem from '../../components/operator/LiveEventItem';
 import ViolationItem from '../../components/operator/ViolationItem';
+import GateFeedFilter from '../../components/operator/GateFeedFilter';
 import { formatTime, gateLabel, slotTypeLabel } from '../../utils/format';
+import { agentStatusInfo } from '../../utils/agentStatus';
+import { collapseGateEvents, matchesGateFilter } from '../../utils/gateFeed';
+import { splitStaleReviews } from '../../utils/reviewQueue';
+import styles from './CanliIzleme.module.css';
 
 const BARRIER_OPEN_MS = 8000;
 const GATE_EVENT_LIMIT = 30;
 const EMPTY = [];
 const CLOSED_BARRIERS = { Entry: { open: false, event: null }, Exit: { open: false, event: null } };
-
-function agentStatusVariant(status) {
-  const s = String(status || '').toLowerCase();
-  if (s === 'running' || s === 'ok') return 'success';
-  if (s === 'error' || s === 'failed') return 'danger';
-  if (s === 'stopped' || s === 'idle') return 'secondary';
-  return 'warning';
-}
 
 /** UC-08 (anlık doluluk), UC-01/UC-02 (giriş/çıkış olayları) — operatör canlı izleme ekranı */
 export default function CanliIzleme({ classic = false }) {
@@ -61,7 +57,8 @@ export default function CanliIzleme({ classic = false }) {
   const overrideM = useOverrideSlot();
   const events = eventsQ.data || EMPTY;
   const violations = violationsQ.data || EMPTY;
-  const pendingCount = queueQ.data?.length ?? 0;
+  // Kapıda bekleyen okumalar; eski okumalar sayılmaz (utils/reviewQueue.js)
+  const pendingCount = splitStaleReviews(queueQ.data || EMPTY).fresh.length;
   const agents = agentsQ.data || EMPTY;
 
   // Ekran durumu: bariyerin canlı açık/kapalı hâli (son olaydan gelir, 8 sn sonra kapanır)
@@ -74,6 +71,7 @@ export default function CanliIzleme({ classic = false }) {
   const [newBadge, setNewBadge] = useState(0);
   const [slotToEdit, setSlotToEdit] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [feedFilter, setFeedFilter] = useState('all');
   const [, setTick] = useState(0);
 
   const closeTimers = useRef({});
@@ -192,6 +190,8 @@ export default function CanliIzleme({ classic = false }) {
   };
 
   const rate = summary?.occupancyRate ?? 0;
+  // Son geçiş olayları: filtre + art arda gelen aynı olayların tek satırda toplanması
+  const feedRows = useMemo(() => collapseGateEvents(events.filter((e) => matchesGateFilter(e, feedFilter))), [events, feedFilter]);
 
   return (
     <div ref={screenRef} className={`live-screen ${isFullscreen ? 'fullscreen-mode' : ''} ${classic ? desktopStyles.workspace : ''}`}>
@@ -208,7 +208,8 @@ export default function CanliIzleme({ classic = false }) {
           </div>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
-          {classic ? <StaffLotPicker /> : <LotSelector label="Otopark" />}
+          {/* Webde otopark üst bardan seçilir; masaüstünde üst bar olmadığından burada */}
+          {classic && <StaffLotPicker />}
           <LiveBadge status={hubStatus} />
           <button type="button" className={classic ? desktopStyles.toolButton : `btn btn-sm ${soundOn ? 'btn-accent' : 'btn-outline-secondary'}`} onClick={toggleSound} title="Yeni olayda sesli uyarı">
             <i aria-hidden="true" className={`bi ${soundOn ? 'bi-volume-up-fill' : 'bi-volume-mute'} me-1`} />
@@ -247,16 +248,17 @@ export default function CanliIzleme({ classic = false }) {
           </BentoCell>
         ) : <>
         <BentoCell span={6} md={4} xl={2}>
-          <StatCard icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} variant="success" size="lg" loading={loading} />
+          <StatCard className={styles.stat} icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} variant="success" size="lg" loading={loading} />
         </BentoCell>
         <BentoCell span={6} md={4} xl={2}>
-          <StatCard icon="bi-car-front-fill" label="Dolu" value={summary?.occupied ?? '—'} variant="danger" size="lg" loading={loading} />
+          <StatCard className={styles.stat} icon="bi-car-front-fill" label="Dolu" value={summary?.occupied ?? '—'} variant="danger" size="lg" loading={loading} />
         </BentoCell>
         <BentoCell span={6} md={4} xl={2}>
-          <StatCard icon="bi-bookmark-star" label="Rezerve" value={summary?.reserved ?? '—'} variant="warning" size="lg" loading={loading} />
+          <StatCard className={styles.stat} icon="bi-bookmark-star" label="Rezerve" value={summary?.reserved ?? '—'} variant="warning" size="lg" loading={loading} />
         </BentoCell>
         <BentoCell span={6} md={4} xl={2}>
           <StatCard
+            className={styles.stat}
             icon="bi-person-wheelchair"
             label="Engelli boş"
             value={summary ? `${summary.disabledFree ?? 0}/${summary.disabledTotal ?? 0}` : '—'}
@@ -268,6 +270,7 @@ export default function CanliIzleme({ classic = false }) {
         </BentoCell>
         <BentoCell span={6} md={4} xl={2}>
           <StatCard
+            className={styles.stat}
             icon="bi-pie-chart"
             label="Doluluk"
             value={summary ? <AnimatedNumber value={rate * 100} format={(v) => `%${Math.round(v)}`} /> : '—'}
@@ -280,6 +283,7 @@ export default function CanliIzleme({ classic = false }) {
         <BentoCell span={6} md={4} xl={2}>
           <Link to="/operator/onay-kuyrugu" className="text-decoration-none d-block h-100">
             <StatCard
+              className={styles.stat}
               icon="bi-ui-checks"
               label="Onay bekleyen"
               value={
@@ -363,7 +367,7 @@ export default function CanliIzleme({ classic = false }) {
                 <div className="d-flex flex-wrap gap-2">
                   {agents.map((a) => (
                     <span key={a.id} className="border rounded-pill px-3 py-1 small d-inline-flex align-items-center gap-2" title={a.lastError || ''}>
-                      <span className={`badge rounded-pill text-bg-${agentStatusVariant(a.status)}`}>{a.status || '?'}</span>
+                      <span className={`badge rounded-pill text-bg-${agentStatusInfo(a.status).variant}`}>{agentStatusInfo(a.status).label}</span>
                       <strong>{a.id}</strong>
                       {a.fps != null && <span className="text-secondary">{Number(a.fps).toFixed(1)} fps</span>}
                       {a.lastError && <i aria-hidden="true" className="bi bi-exclamation-triangle text-danger" />}
@@ -424,7 +428,7 @@ export default function CanliIzleme({ classic = false }) {
 
         {/* Olay akışı */}
         <BentoCell span={12} xl={4} className={classic ? desktopStyles.panel : 'card'}>
-          <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex justify-content-between align-items-center'}>
+          <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex flex-wrap justify-content-between align-items-center gap-2'}>
             <span>
               <i aria-hidden="true" className="bi bi-activity me-2 text-accent" />
               Son Geçiş Olayları
@@ -438,6 +442,7 @@ export default function CanliIzleme({ classic = false }) {
               <i aria-hidden="true" className="bi bi-sign-turn-right me-1" />
               Manuel
             </Link>
+            <GateFeedFilter value={feedFilter} onChange={setFeedFilter} className="w-100" />
           </div>
           <div className="card-body event-feed" role="log" aria-live="polite" aria-relevant="additions" aria-label="Son geçiş olayları" onMouseEnter={() => setNewBadge(0)}>
             <ErrorAlert error={eventsQ.error} onRetry={() => eventsQ.refetch()} />
@@ -447,9 +452,12 @@ export default function CanliIzleme({ classic = false }) {
                 Henüz geçiş olayı yok. Kameralar plaka okudukça burada görünecek.
               </div>
             )}
+            {events.length > 0 && feedRows.length === 0 && (
+              <div className="text-center text-secondary small py-4">Bu filtreye uyan olay yok.</div>
+            )}
             <AnimatePresence initial={false}>
-              {events.map((ev) => (
-                <LiveEventItem key={ev._key || ev.id} ev={ev} isNew={!!ev._new} />
+              {feedRows.map(({ ev, repeat, oldest }) => (
+                <LiveEventItem key={ev._key || ev.id} ev={ev} isNew={!!ev._new} repeat={repeat} oldest={oldest} />
               ))}
             </AnimatePresence>
           </div>

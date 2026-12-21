@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Bar, Line } from 'react-chartjs-2';
 import { CHART_COLORS } from '../../utils/chartSetup';
 import useParkingLive from '../../realtime/useParkingLive';
-import { isDesktop } from '../../platform/bridge';
 import {
   queryKeys,
   useAdminDashboard,
@@ -29,25 +28,13 @@ import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import MeterBar from '../../components/MeterBar';
 import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
-import styles from './Dashboard.module.css';
 import { formatCurrency, formatDate, formatDuration, formatHour, formatPercent } from '../../utils/format';
 
-const QUICK_LINKS = [
-  { to: '/yonetim/raporlar/doluluk', icon: 'bi-bar-chart-line', label: 'Doluluk Raporu', uc: 'UC-10' },
-  { to: '/yonetim/raporlar/gelir', icon: 'bi-cash-coin', label: 'Gelir Raporu', uc: 'UC-11' },
-  { to: '/yonetim/tarifeler', icon: 'bi-tags', label: 'Tarifeler', uc: 'UC-12' },
-  { to: '/yonetim/kullanicilar', icon: 'bi-people', label: 'Kullanıcılar', uc: 'UC-13' },
-  { to: '/yonetim/terk-edilmis', icon: 'bi-exclamation-octagon', label: 'Terk Edilmiş', uc: 'UC-09' },
-  { to: '/operator', icon: 'bi-broadcast', label: 'Canlı İzleme', uc: 'UC-08' },
-  { to: '/yonetim/otoparklar', icon: 'bi-buildings', label: 'Otoparklar ve Kroki', uc: 'UC-14' },
-  { to: '/yonetim/engelli-izinleri', icon: 'bi-person-wheelchair', label: 'Engelli İzinleri', uc: 'UC-15' },
-  { to: '/yonetim/abonelikler', icon: 'bi-person-vcard', label: 'Abonelikler ve Raporlar', uc: 'UC-17' },
-  { to: '/operator/ihlaller', icon: 'bi-exclamation-diamond', label: 'Engelli Yeri İhlalleri', uc: 'UC-16' },
-];
-
-/** Yönetici özet paneli */
+/**
+ * Yönetici özet paneli. Otopark seçimi yalnızca başlıktaki "Panel filtresi"ndendir; sayfaların hepsi
+ * üst menüde olduğu için ayrı bir hızlı erişim listesi tutulmaz.
+ */
 export default function Dashboard() {
-  const desktop = isDesktop();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { lots, lotCode: ctxLot, lotName } = useLot();
@@ -180,10 +167,6 @@ export default function Dashboard() {
           <>
             <LotSelector value={dashLot} onChange={setDashLot} allowAll label="Panel filtresi" />
             <LiveBadge status={hubStatus} />
-            {!desktop && <button type="button" className="btn btn-outline-accent" onClick={() => setConfirmDemo(true)}>
-              <i aria-hidden="true" className="bi bi-magic me-1" />
-              Demo verisi üret
-            </button>}
             <button type="button" className="btn btn-outline-primary" onClick={refresh} disabled={dashQ.isFetching} aria-label="Yenile" title="Yenile">
               <i aria-hidden="true" className="bi bi-arrow-clockwise" />
             </button>
@@ -238,7 +221,7 @@ export default function Dashboard() {
           {[
             { to: '/yonetim/abonelikler', icon: 'bi-person-vcard', label: 'abonelik başvurusu', count: pendingSubs.length },
             { to: '/yonetim/engelli-izinleri', icon: 'bi-person-wheelchair', label: 'engelli izni başvurusu', count: stats.permits },
-            { to: '/operator/onay-kuyrugu', icon: 'bi-ui-checks', label: 'plaka okuması onay bekliyor', count: stats.pending },
+            { to: '/operator/canli-operasyon', icon: 'bi-ui-checks', label: 'plaka okuması onay bekliyor', count: stats.pending },
             { to: '/operator/ihlaller', icon: 'bi-exclamation-diamond', label: 'açık ihlal', count: stats.violations, danger: true },
             { to: '/yonetim/terk-edilmis', icon: 'bi-exclamation-octagon', label: 'terk edilmiş araç', count: stats.abandoned, danger: true },
           ].map((a) => (
@@ -258,14 +241,11 @@ export default function Dashboard() {
               Blok doluluğu
               <span className="section-sub">{lot?.name || lotName(dashLot || ctxLot)}</span>
             </h2>
-            <div className="d-flex align-items-center gap-2">
-              <span className="block-legend d-none d-md-inline-flex" aria-hidden="true">
-                <span className="bay bay-occupied" /> dolu
-                <span className="bay bay-free" /> boş
-                <span className="bay bay-reserved" /> rezerve
-              </span>
-              {!dashLot && <LotSelector />}
-            </div>
+            <span className="block-legend d-none d-md-inline-flex" aria-hidden="true">
+              <span className="bay bay-occupied" /> dolu
+              <span className="bay bay-free" /> boş
+              <span className="bay bay-reserved" /> rezerve
+            </span>
           </div>
           <div className="card-body">
             <BlockOccupancy
@@ -279,7 +259,10 @@ export default function Dashboard() {
                 return (lot?.floors || []).length > 1 ? fl?.name || `Kat ${f}` : null;
               }}
             />
-            <p className="block-hint">Bir bloğu seçince krokide vurgulanır.</p>
+            <p className="block-hint">
+              Bir bloğu seçince krokide vurgulanır.
+              {!dashLot && ' Başka bir otoparkı görmek için yukarıdaki Panel filtresinden seçin.'}
+            </p>
           </div>
         </BentoCell>
 
@@ -289,8 +272,8 @@ export default function Dashboard() {
               <i className="bi bi-arrow-left-right me-2 text-accent" aria-hidden="true" />
               Son giriş-çıkışlar
             </h2>
-            <Link to="/operator" className="btn btn-sm btn-link section-link">
-              Canlı izleme
+            <Link to="/operator/canli-operasyon" className="btn btn-sm btn-link section-link">
+              Canlı operasyon
             </Link>
           </div>
           <div className="card-body pt-1">
@@ -358,7 +341,7 @@ export default function Dashboard() {
             {series.length === 0 ? (
               <div className="text-center text-secondary py-5">
                 <i aria-hidden="true" className="bi bi-bar-chart fs-1 d-block mb-2" />
-                Bu dönem için gelir verisi yok. Rapor demosu için &quot;Demo verisi üret&quot; düğmesini kullanabilirsiniz.
+                Bu dönem için gelir verisi yok. Rapor demosu için sayfanın altındaki &quot;Demo verisi üret&quot; bağlantısını kullanabilirsiniz.
               </div>
             ) : (
               <div className="chart-box sm">
@@ -399,13 +382,10 @@ export default function Dashboard() {
           </div>
         </BentoCell>
 
-        <BentoCell span={12} xl={desktop ? 12 : 8} className="card" ref={mapRef}>
-          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>
-              <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
-              Anlık kroki — {lot?.name || lotName(dashLot || ctxLot)}
-            </span>
-            {!dashLot && <LotSelector />}
+        <BentoCell span={12} className="card" ref={mapRef}>
+          <div className="card-header">
+            <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
+            Anlık kroki — {lot?.name || lotName(dashLot || ctxLot)}
           </div>
           <div className="card-body">
             <ParkingMap lot={lot} slots={slots} zones={zones} recommendedZone={focusBlock ? undefined : recommendation?.zoneCode} highlightZone={focusBlock || undefined} />
@@ -440,34 +420,15 @@ export default function Dashboard() {
           </div>
         </BentoCell>
 
-        {!desktop && <BentoCell span={12} xl={4} className="card">
-          <div className="card-header">
-            <i aria-hidden="true" className="bi bi-lightning me-2 text-accent" />
-            Hızlı erişim
-          </div>
-          <div className={`list-group list-group-flush ${styles.quick}`}>
-            {QUICK_LINKS.map((q) => (
-              <Link key={q.to} to={q.to} className="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
-                <span className="quick-link-card">
-                  <span className="qi">
-                    <i aria-hidden="true" className={`bi ${q.icon}`} />
-                  </span>
-                </span>
-                <span className="flex-grow-1 fw-semibold">{q.label}</span>
-                <span className="badge text-bg-light border">{q.uc}</span>
-              </Link>
-            ))}
-          </div>
-        </BentoCell>}
       </BentoGrid>
 
-      {desktop && (
-        <div className="d-flex justify-content-end mt-3">
-          <button type="button" className="btn btn-sm btn-outline-accent" onClick={() => setConfirmDemo(true)}>
-            Demo verisi üret
-          </button>
-        </div>
-      )}
+      {/* Demo verisi: sunum/rapor denemesi içindir, günlük işte gerekmez — göze batmayan bir bağlantı */}
+      <div className="text-end mt-3">
+        <button type="button" className="btn btn-sm btn-link text-secondary" onClick={() => setConfirmDemo(true)}>
+          <i aria-hidden="true" className="bi bi-magic me-1" />
+          Demo verisi üret
+        </button>
+      </div>
 
       {review.modal}
 
@@ -482,7 +443,7 @@ export default function Dashboard() {
         onCancel={() => setConfirmDemo(false)}
       >
         <p className="mb-0">
-          Son 30 güne ait örnek park oturumları ve ödemeler üretilecek. Bu işlem rapor ekranlarını (UC-10, UC-11) göstermek
+          Son 30 güne ait örnek park oturumları ve ödemeler üretilecek. Bu işlem doluluk ve gelir raporlarını göstermek
           içindir; gerçek kayıtlarla karışabilir. Devam edilsin mi?
         </p>
       </ConfirmModal>

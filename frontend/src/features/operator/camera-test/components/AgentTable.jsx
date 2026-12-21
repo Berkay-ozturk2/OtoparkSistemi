@@ -1,6 +1,7 @@
 import PlateBadge from '../../../../components/PlateBadge';
 import EmptyState from '../../../../components/EmptyState';
 import { gateLabel } from '../../../../utils/format';
+import { agentStatusInfo } from '../../../../utils/agentStatus';
 import { isRunning, statusVariant } from '../utils';
 import AgentTarget from './AgentTarget';
 
@@ -106,7 +107,7 @@ export default function AgentTable({
                     </td>
                     <td>
                       <span className={`badge text-bg-${statusVariant(a.status)}`} title={a.lastError || ''}>
-                        {a.status || '—'}
+                        {a.status ? agentStatusInfo(a.status).label : '—'}
                       </span>
                       {a.lastError && (
                         <i aria-hidden="true" className="bi bi-exclamation-triangle text-danger ms-1" title={a.lastError} />

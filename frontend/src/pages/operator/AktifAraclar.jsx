@@ -11,7 +11,7 @@ import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import ConfirmModal from '../../components/ConfirmModal';
-import LotSelector from '../../components/LotSelector';
+import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import { useLot } from '../../lot/LotContext';
 import { useToast } from '../../components/Toast';
 import { normalizePlate } from '../../utils/plate';
@@ -23,8 +23,15 @@ import { decisionInfo, formatCurrency, formatDateTime, formatDuration, minutesSi
 /** Aktif oturumlar: arama, nakit ödeme (UC-03 gişe), manuel çıkış */
 export default function AktifAraclar({ classic = false }) {
   const toast = useToast();
-  const { lotCode: ctxLot, lotName } = useLot();
-  const [lot, setLot] = useState(ctxLot); // '' = tüm otoparklar
+  // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
+  const { lotCode: ctxLot, lotName, setLotCode } = useLot();
+  const [allLots, setAllLots] = useState(false);
+  const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -151,7 +158,7 @@ export default function AktifAraclar({ classic = false }) {
   const due = (s) => Math.max(0, (Number(s.fee) || 0) - (Number(s.paidAmount) || 0));
   const actions = (
     <>
-      {classic ? <StaffLotPicker value={lot} onChange={setLot} allowAll /> : <LotSelector value={lot} onChange={setLot} allowAll />}
+      {classic ? <StaffLotPicker value={lot} onChange={pickLot} allowAll /> : <AllLotsSwitch id="aa-all-lots" checked={allLots} onChange={setAllLots} />}
       <LiveBadge status={status} />
       <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={load}>
         <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />

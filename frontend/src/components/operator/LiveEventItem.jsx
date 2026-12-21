@@ -11,8 +11,10 @@ const FLASH_TONE = { Allowed: 'success', Denied: 'danger', PendingReview: 'warni
 /**
  * Canlı geçiş olayı satırı. AnimatePresence içinde kullanılır: yeni olay yukarıdan
  * kayarak girer (layout), diğerleri yer açar; isNew ise kısa süre karara göre vurgulanır.
+ * repeat > 1: art arda gelen aynı türden olaylar tek satırda toplanmıştır (utils/gateFeed.js);
+ * oldest grubun en eski olayının zamanıdır.
  */
-export default function LiveEventItem({ ev, isNew = false }) {
+export default function LiveEventItem({ ev, isNew = false, repeat = 1, oldest }) {
   const [flash] = useState(isNew); // ilk mount'taki değer; yeniden çizimde vurgu kesilmez
   const info = decisionInfo(ev.decision);
   return (
@@ -28,6 +30,14 @@ export default function LiveEventItem({ ev, isNew = false }) {
           <i aria-hidden="true" className={`bi ${info.icon} me-1`} />
           {info.label}
         </span>
+        {repeat > 1 && (
+          <span
+            className="badge rounded-pill text-bg-secondary"
+            title={`Art arda ${repeat} kez · ilki ${formatTime(oldest, true)}`}
+          >
+            ×{repeat}
+          </span>
+        )}
         {ev.isManual && <span className="badge text-bg-light border">Manuel</span>}
         {ev.isDisabledPermit && (
           <span className="badge badge-disabled" title="Engelli izinli araç">

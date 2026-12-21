@@ -6,7 +6,7 @@ import PageHeader from '../../components/PageHeader';
 import StaffToolbar from '../../components/desktop/StaffToolbar';
 import StaffLotPicker from '../../components/desktop/StaffLotPicker';
 import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
-import LotSelector from '../../components/LotSelector';
+import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -30,8 +30,15 @@ const STATUS_OPTIONS = [
 export default function Ihlaller({ classic = false }) {
   const toast = useToast();
   const navigate = useNavigate();
+  // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
   const { lotCode: ctxLot, setLotCode, lotName } = useLot();
-  const [lot, setLot] = useState(ctxLot);
+  const [allLots, setAllLots] = useState(false);
+  const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
   const [status, setStatus] = useState('Open');
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -135,9 +142,9 @@ export default function Ihlaller({ classic = false }) {
 
       <div className={classic ? desktopStyles.panel : 'card mb-3'}>
         <div className={classic ? desktopStyles.filters : 'card-body d-flex flex-wrap align-items-end gap-3'}>
-          {classic ? <StaffLotPicker value={lot} onChange={setLot} allowAll /> : <div>
+          {classic ? <StaffLotPicker value={lot} onChange={pickLot} allowAll /> : <div>
             <div className="form-label small fw-semibold mb-1">Otopark</div>
-            <LotSelector value={lot} onChange={setLot} allowAll align="start" />
+            <AllLotsSwitch id="ih-all-lots" checked={allLots} onChange={setAllLots} className="py-1" />
           </div>}
           <div>
             {!classic && <div className="form-label small fw-semibold mb-1">Durum</div>}

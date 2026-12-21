@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import logging
 import sys
+import base64
 import threading
 import time
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -160,6 +161,11 @@ class SharedWebcam:
                 return None, last_id
             return self._frame, self._frame_id
 
+    def latest(self) -> Optional[np.ndarray]:
+        """Son kare (yoksa None) — beklemeden."""
+        with self._cond:
+            return self._frame
+
 
 class SharedWebcamReader:
     """SharedWebcam için cv2.VideoCapture benzeri arayüz (ajan kodu değişmeden kullanır)."""
@@ -196,6 +202,67 @@ class SharedWebcamReader:
         if not self._released:
             self._released = True
             self.cam.release()
+
+
+_probe_lock = threading.Lock()
+
+
+def _preview_base64(frame: Optional[np.ndarray], width: int) -> Optional[str]:
+    """Kareyi küçültüp JPEG base64'e çevirir (yalnızca yanıtta döner, diske yazılmaz — KVKK)."""
+    if frame is None or frame.size == 0:
+        return None
+    if frame.shape[1] > width:
+        scale = width / frame.shape[1]
+        frame = cv2.resize(frame, (width, max(1, int(frame.shape[0] * scale))), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
+    return base64.b64encode(buf.tobytes()).decode("ascii") if ok else None
+
+
+def probe_webcams(count: int = 4, preview_width: int = 320) -> List[Dict[str, Any]]:
+    """0..count-1 numaralı webcam'leri dener; hangisinin görüntü verdiğini küçük bir önizlemeyle döndürür.
+
+    Telefon kamerası (Iriun Webcam, DroidCam) bilgisayara ek bir webcam olarak eklenir; numarası çoğu zaman
+    dizüstünün kendi kamerasından sonra gelir ("1"). Önizleme hangisinin telefon olduğunu görmeyi sağlar.
+    Bir ajanın şu an kullandığı webcam yeniden AÇILMAZ (Windows'ta tek açılır); son karesi gösterilir.
+    """
+    results: List[Dict[str, Any]] = []
+    with _probe_lock:
+        for index in range(max(1, count)):
+            with SharedWebcam._registry_lock:
+                shared = SharedWebcam._registry.get(index)
+            if shared is not None:
+                frame = shared.latest()
+                results.append(_probe_result(index, frame, preview_width, in_use=True,
+                                             error=None if frame is not None else shared.error))
+                continue
+            cap = open_webcam(index, tag=f"tarama-{index}")
+            if cap is None:
+                results.append(_probe_result(index, None, preview_width))
+                continue
+            try:
+                ok, frame = cap.read()
+            except Exception:
+                ok, frame = False, None
+            finally:
+                cap.release()
+            results.append(_probe_result(index, frame if ok else None, preview_width))
+    return results
+
+
+def _probe_result(index: int, frame: Optional[np.ndarray], preview_width: int, in_use: bool = False,
+                  error: Optional[str] = None) -> Dict[str, Any]:
+    available = frame is not None and frame.size > 0
+    h, w = (frame.shape[:2] if available else (None, None))
+    return {
+        "index": index,
+        "available": available,
+        "inUse": in_use,
+        "width": w,
+        "height": h,
+        "dark": bool(available and float(frame.mean()) < 8),
+        "previewBase64": _preview_base64(frame, preview_width) if available else None,
+        "error": error,
+    }
 
 
 class StillImageCapture:

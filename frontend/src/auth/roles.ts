@@ -12,12 +12,12 @@ export const ROLES = {
 type MaybeRole = UserRole | string | null | undefined;
 
 /** Giriş sonrası varsayılan sayfa */
-export function homePathForRole(role: MaybeRole, desktop = false): string {
+export function homePathForRole(role: MaybeRole): string {
   switch (role) {
     case ROLES.Admin:
       return '/yonetim';
     case ROLES.Operator:
-      return desktop ? '/operator/canli-operasyon' : '/operator';
+      return '/operator/canli-operasyon';
     case ROLES.Driver:
       return '/surucu';
     default:
