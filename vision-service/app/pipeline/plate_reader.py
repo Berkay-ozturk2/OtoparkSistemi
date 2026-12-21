@@ -15,6 +15,8 @@ Bu sınıf servisin geri kalanına eski tanıyıcıyla aynı arayüzü sunar:
 from __future__ import annotations
 
 import logging
+import os
+import shutil
 import threading
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -27,6 +29,24 @@ from app.pipeline.recognizer import PlateResult, crop_plate
 log = logging.getLogger(__name__)
 
 ENGINE_NAME = "yolo-char"   # /health -> models.ocr (sözleşme bölüm 9: easyocr | yolo-char | none)
+
+
+def limit_cpu_threads(requested: int = 0) -> int:
+    """İşlemcide çalışırken torch'un tüm çekirdekleri doldurmasını önler.
+    Aksi hâlde kamera okuma, canlı önizleme ve Iriun/tarayıcı takılır (bilgisayar "kasar").
+    requested <= 0: çekirdeklerin yarısı (en az 2)."""
+    try:
+        import torch
+        n = requested if requested > 0 else max(2, (os.cpu_count() or 4) // 2)
+        torch.set_num_threads(n)
+        return n
+    except Exception:
+        return 0
+
+
+def nvidia_gpu_present() -> bool:
+    """Bilgisayarda NVIDIA sürücüsü (nvidia-smi) var mı — torch CPU sürümüyse uyarı vermek için."""
+    return shutil.which("nvidia-smi") is not None
 
 
 def auto_device(configured: Optional[str]):
@@ -44,7 +64,8 @@ class PlateReader:
     name = ENGINE_NAME
 
     def __init__(self, plate_model: Path, char_model: Path, device: Optional[str] = None, imgsz: int = 640,
-                 plate_conf: float = 0.25, char_conf: float = 0.30, enhance: str = "auto", max_plates: int = 5):
+                 plate_conf: float = 0.25, char_conf: float = 0.30, enhance: str = "auto", max_plates: int = 5,
+                 cpu_threads: int = 0):
         self.plate_model_path = Path(plate_model)
         self.char_model_path = Path(char_model)
         self.configured_device = device
@@ -54,6 +75,8 @@ class PlateReader:
         self.char_conf = float(char_conf)
         self.enhance = enhance if enhance in ("auto", "on", "off") else "auto"
         self.max_plates = max_plates
+        self.cpu_threads = cpu_threads
+        self.device_name: Optional[str] = None   # ör. "NVIDIA GeForce RTX 4070" ya da "CPU (8 iş parçacığı)"
         self._plate_model = None
         self._char_model = None
         self.error: Optional[str] = None
@@ -86,6 +109,7 @@ class PlateReader:
             log.warning(self.error)
             return False
         self.device = auto_device(self.configured_device)
+        self.device_name = self._describe_device()
         for attr, path, label in (("_plate_model", self.plate_model_path, "plaka bulucu"),
                                   ("_char_model", self.char_model_path, "karakter modeli")):
             if not path.exists():
@@ -103,11 +127,23 @@ class PlateReader:
                 self._plate_model = self._char_model = None
         self.error = "; ".join(errors) or None
         if self.ready:
-            log.info("Plaka okuyucu hazır (cihaz: %s): %s + %s | karakter sınıfı: %d", self.device,
+            log.info("Plaka okuyucu hazır (cihaz: %s): %s + %s | karakter sınıfı: %d", self.device_name,
                      self.plate_model_path.name, self.char_model_path.name, len(self._char_model.names))
+            if self.device == "cpu" and nvidia_gpu_present():
+                log.warning("NVIDIA ekran kartı var ama PyTorch'un CPU sürümü kurulu: plaka okuma saniyede birkaç "
+                            "kareyle sınırlı kalır. GPU için scripts\\gpu_kur.bat çalıştırın.")
         else:
             log.warning("Plaka okuyucu yüklenemedi: %s", self.error)
         return self.ready
+
+    def _describe_device(self) -> str:
+        if self.device != "cpu":
+            try:
+                import torch
+                return torch.cuda.get_device_name(self.device if isinstance(self.device, int) else 0)
+            except Exception:
+                return f"GPU {self.device}"
+        return f"CPU ({limit_cpu_threads(self.cpu_threads)} iş parçacığı)"
 
     # ------------------------------------------------------------------
     def _run(self, image: np.ndarray, roi=None) -> Tuple[list, bool]:

@@ -27,7 +27,7 @@ class ModelRegistry:
         self.plate_reader = PlateReader(
             settings.model_path(settings.PLATE_MODEL), settings.model_path(settings.CHAR_MODEL),
             device=settings.device, imgsz=settings.PLATE_IMGSZ, plate_conf=settings.PLATE_CONFIDENCE,
-            char_conf=settings.CHAR_CONFIDENCE, enhance=settings.ENHANCE_MODE)
+            char_conf=settings.CHAR_CONFIDENCE, enhance=settings.ENHANCE_MODE, cpu_threads=settings.CPU_THREADS)
         # Ajanlar ve uç noktalar için ortak adlar: hazır mı? (plate_detector) / oku (recognizer)
         self.plate_detector = self.plate_reader
         self.recognizer = self.plate_reader
@@ -96,6 +96,7 @@ class ModelRegistry:
             "plateDetectorBackend": self.plate_reader.backend,
             "plateModels": [self.plate_reader.plate_model_path.name, self.plate_reader.char_model_path.name],
             "plateDevice": None if self.plate_reader.device is None else str(self.plate_reader.device),
+            "plateDeviceName": self.plate_reader.device_name,
             "vehicleDetectorBackend": self.vehicle_detector.model.backend,
             "errors": dict(self.errors),
         }
