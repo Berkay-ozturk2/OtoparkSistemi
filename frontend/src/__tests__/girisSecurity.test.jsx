@@ -48,7 +48,22 @@ describe('Giriş ekranı', () => {
     renderGiris();
     await userEvent.click(await screen.findByRole('button', { name: /Görevli/ }));
     expect(screen.getByLabelText('E-posta')).toHaveValue('operator@otopark.local');
-    expect(screen.getByLabelText('Parola')).toHaveValue(import.meta.env.VITE_DEV_QUICK_LOGIN_OPERATOR_PASSWORD || '');
+    // .env.development.local tanımlı değilse yerel tohum parolası (DbSeeder.cs) doldurulur
+    expect(screen.getByLabelText('Parola')).toHaveValue(import.meta.env.VITE_DEV_QUICK_LOGIN_OPERATOR_PASSWORD || 'Operator123!');
+    expect(screen.getByRole('heading', { name: 'Giriş Yap' })).toBeInTheDocument();
+  });
+
+  it('geliştirme kartları üç rolün e-posta ve parolasını doldurur', async () => {
+    renderGiris();
+    const cases = [
+      [/Yönetici/, 'admin@otopark.local', import.meta.env.VITE_DEV_QUICK_LOGIN_ADMIN_PASSWORD || 'Admin123!'],
+      [/Sürücü/, 'surucu@otopark.local', import.meta.env.VITE_DEV_QUICK_LOGIN_DRIVER_PASSWORD || 'Surucu123!'],
+    ];
+    for (const [name, email, password] of cases) {
+      await userEvent.click(await screen.findByRole('button', { name }));
+      expect(screen.getByLabelText('E-posta')).toHaveValue(email);
+      expect(screen.getByLabelText('Parola')).toHaveValue(password);
+    }
   });
 
   it('masaüstü + onay kutusu: giriş Rust üzerinden yapılır', async () => {

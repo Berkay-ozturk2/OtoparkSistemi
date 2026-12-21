@@ -113,16 +113,8 @@ export function setAgentWebcam(id, webcam) {
 }
 
 /**
- * Kameranın kaynağını adıyla bulunan Iriun Webcam telefon kamerasına çevirir (numara kaysa da doğru kamera).
- * Servis yeniden başlayana kadar geçerlidir. → AgentInfo
- */
-export function setAgentIriun(id) {
-  return request(`/agents/${encodeURIComponent(id)}/source${qs({ iriun: true })}`, { ...opts, method: 'POST' });
-}
-
-/**
  * Bilgisayardaki webcam'leri tarar (birkaç saniye sürebilir).
- * → [{ index, name, available, inUse, usedBy, width, height, dark, previewBase64, error }]
+ * → [{ index, available, inUse, usedBy, width, height, dark, previewBase64, error }]
  */
 export function getWebcams(count = 4) {
   return request(`/cameras/webcams${qs({ count })}`, opts);

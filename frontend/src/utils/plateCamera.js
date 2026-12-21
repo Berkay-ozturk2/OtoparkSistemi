@@ -36,11 +36,6 @@ export function plateCameraLabel(agent) {
   return [kind, agent?.id || '—', agent?.lotCode].filter(Boolean).join(' · ');
 }
 
-/** Kaynak, adıyla bulunan Iriun telefon kamerası mı ("iriun" / "iriun:2") */
-export function isIriunSource(agent) {
-  return /^iriun(:\d+)?$/i.test(String(agent?.source ?? '').trim());
-}
-
 /** Kaynak bir webcam numarasıysa o numara ("1" → 1); dosya / URL ise null */
 export function webcamIndexOf(agent) {
   const src = String(agent?.source ?? '').trim();
@@ -51,7 +46,6 @@ export function webcamIndexOf(agent) {
 export function sourceLabel(agent) {
   const idx = webcamIndexOf(agent);
   if (idx != null) return `Kamera ${idx}`;
-  if (isIriunSource(agent)) return 'Iriun Webcam (adıyla)';
   const src = String(agent?.source ?? '');
   if (!src) return '—';
   return src.includes('://') ? 'IP kamera' : 'Video / resim dosyası';
@@ -60,9 +54,9 @@ export function sourceLabel(agent) {
 /** Tarama sonucundaki bir webcam için kısa durum metni */
 export function webcamProbeText(probe) {
   if (!probe) return '';
-  if (!probe.available) return [probe.name, probe.inUse ? 'Açılıyor…' : 'Görüntü yok'].filter(Boolean).join(' · ');
+  if (!probe.available) return probe.inUse ? 'Açılıyor…' : 'Görüntü yok';
   const size = probe.width && probe.height ? `${probe.width}×${probe.height}` : '';
   const users = Array.isArray(probe.usedBy) && probe.usedBy.length ? `${probe.usedBy.join(', ')} kullanıyor` : '';
   const dark = probe.dark ? 'görüntü siyah' : '';
-  return [probe.name, size, users, dark].filter(Boolean).join(' · ');
+  return [size, users, dark].filter(Boolean).join(' · ');
 }

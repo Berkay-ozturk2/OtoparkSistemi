@@ -31,18 +31,4 @@ describe('WebcamPicker (Iriun / webcam seçimi)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Kameraları tara/ }));
     expect(onScan).toHaveBeenCalled();
   });
-
-  it('Iriun telefon kamerası adıyla seçilebilir; seçiliyse listede o görünür', async () => {
-    const onChoose = vi.fn();
-    const { rerender } = render(
-      <WebcamPicker camera={camera} webcams={null} onChoose={onChoose} onScan={vi.fn()} onCloseScan={vi.fn()} />,
-    );
-    await userEvent.selectOptions(screen.getByLabelText('Kamera kaynağı'), 'iriun');
-    expect(onChoose).toHaveBeenCalledWith('iriun');
-
-    rerender(
-      <WebcamPicker camera={{ ...camera, source: 'iriun' }} webcams={null} onChoose={onChoose} onScan={vi.fn()} onCloseScan={vi.fn()} />,
-    );
-    expect(screen.getByLabelText('Kamera kaynağı')).toHaveValue('iriun');
-  });
 });

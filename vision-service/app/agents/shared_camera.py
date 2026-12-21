@@ -243,26 +243,20 @@ def probe_webcams(count: int = 4, preview_width: int = 320) -> List[Dict[str, An
     Telefon kamerası (Iriun Webcam, DroidCam) bilgisayara ek bir webcam olarak eklenir; numarası çoğu zaman
     dizüstünün kendi kamerasından sonra gelir ("1"). Önizleme hangisinin telefon olduğunu görmeyi sağlar.
     Bir ajanın şu an kullandığı webcam yeniden AÇILMAZ (Windows'ta tek açılır); son karesi gösterilir.
-    Windows'ta aygıt adları (ör. "Iriun Webcam") DirectShow sırasıyla okunur ve her numaraya eklenir;
-    numaralar o sırayla eşleşsin diye kamera bu durumda yalnızca DirectShow ile açılır.
     """
-    from app.agents.camera_devices import list_video_devices  # isteğe bağlı: Windows'ta aygıt adları
-
-    names = list_video_devices()
     results: List[Dict[str, Any]] = []
     with _probe_lock:
-        for index in range(max(1, count, len(names))):
-            name = names[index] if index < len(names) else None
+        for index in range(max(1, count)):
             with SharedWebcam._registry_lock:
                 shared = SharedWebcam._registry.get(index)
             if shared is not None:
                 frame = shared.latest()
-                results.append(_probe_result(index, frame, preview_width, in_use=True, name=name,
+                results.append(_probe_result(index, frame, preview_width, in_use=True,
                                              error=None if frame is not None else shared.error))
                 continue
-            cap = open_webcam(index, tag=f"tarama-{index}", dshow_only=bool(names))
+            cap = open_webcam(index, tag=f"tarama-{index}")
             if cap is None:
-                results.append(_probe_result(index, None, preview_width, name=name))
+                results.append(_probe_result(index, None, preview_width))
                 continue
             try:
                 ok, frame = cap.read()
@@ -270,17 +264,16 @@ def probe_webcams(count: int = 4, preview_width: int = 320) -> List[Dict[str, An
                 ok, frame = False, None
             finally:
                 cap.release()
-            results.append(_probe_result(index, frame if ok else None, preview_width, name=name))
+            results.append(_probe_result(index, frame if ok else None, preview_width))
     return results
 
 
 def _probe_result(index: int, frame: Optional[np.ndarray], preview_width: int, in_use: bool = False,
-                  error: Optional[str] = None, name: Optional[str] = None) -> Dict[str, Any]:
+                  error: Optional[str] = None) -> Dict[str, Any]:
     available = frame is not None and frame.size > 0
     h, w = (frame.shape[:2] if available else (None, None))
     return {
         "index": index,
-        "name": name,
         "available": available,
         "inUse": in_use,
         "width": w,

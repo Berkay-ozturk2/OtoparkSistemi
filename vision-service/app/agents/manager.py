@@ -7,8 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.agents.base_agent import BaseCameraAgent, is_camera_source, parse_source
-from app.agents.camera_devices import NamedCamera
+from app.agents.base_agent import BaseCameraAgent, is_camera_source
 from app.agents.gate_agent import GateAgent
 from app.agents.occupancy_agent import OccupancyAgent
 from app.agents.voting import PlateTracker
@@ -197,38 +196,15 @@ class AgentManager:
             agent.stop()
         agent.source_raw = str(index)
         agent.source = index
-        agent.resolved_index = None
         agent.last_error = None
         log.info("[%s] kamera kaynağı: webcam %d", agent.id, index)
         if was_running:
             self.start(agent.id)
         return agent
 
-    def set_named_camera(self, agent_id: str, source: str = "iriun") -> Optional[BaseCameraAgent]:
-        """Ajanın kaynağını adıyla bulunan kameraya çevirir ("iriun" = Iriun Webcam telefon kamerası).
-        Numara kaysa da doğru kamera açılır. Yalnızca adlandırılmış kamera kabul edilir (dosya/URL değil)."""
-        agent = self.agents.get(agent_id)
-        if agent is None:
-            return None
-        parsed = parse_source(source)
-        if not isinstance(parsed, NamedCamera):
-            raise ValueError("Adıyla kamera bekleniyor (ör. iriun)")
-        was_running = agent.running
-        if was_running:
-            agent.stop()
-        agent.source_raw = str(source)
-        agent.source = parsed
-        agent.resolved_index = None
-        agent.last_error = None
-        log.info("[%s] kamera kaynağı: %s (adıyla)", agent.id, parsed)
-        if was_running:
-            self.start(agent.id)
-        return agent
-
     def webcam_users(self, index: int) -> List[str]:
-        """Bu webcam numarasını kullanan ve çalışan ajanlar (adıyla açılan kamera da bulunduğu numarayla)."""
-        return [a.id for a in self.agents.values()
-                if a.running and (a.source == index or getattr(a, "resolved_index", None) == index)]
+        """Bu webcam numarasını kullanan ve çalışan ajanlar."""
+        return [a.id for a in self.agents.values() if a.running and a.source == index]
 
     def stop(self, agent_id: str) -> Optional[BaseCameraAgent]:
         agent = self.agents.get(agent_id)

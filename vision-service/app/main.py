@@ -186,19 +186,13 @@ def assign_agent(
 @app.post("/agents/{agent_id}/source", response_model=AgentInfo, response_model_by_alias=True)
 def set_agent_source(
     agent_id: str,
-    webcam: Optional[int] = Query(None, ge=0, le=9, description="Bilgisayara bağlı webcam numarası"),
-    iriun: bool = Query(False, description="true: Iriun Webcam telefon kamerasını adıyla bul (numara kaysa da)"),
+    webcam: int = Query(..., ge=0, le=9, description="Bilgisayara bağlı webcam numarası (Iriun Webcam çoğunlukla 1)"),
 ):
-    """Kameranın görüntü kaynağını bir webcam numarasına ya da adıyla Iriun telefon kamerasına çevirir
-    (servis yeniden başlayana kadar). Güvenlik için dosya yolu ya da URL bu uçtan değiştirilemez.
-    Çalışan kamera yeni kaynakla yeniden başlatılır."""
+    """Kameranın görüntü kaynağını bir webcam numarasına çevirir (servis yeniden başlayana kadar).
+    Güvenlik için yalnızca webcam numarası kabul edilir; dosya yolu ya da URL bu uçtan değiştirilemez.
+    Çalışan kamera yeni webcam ile yeniden başlatılır."""
     agent = _agent_or_404(agent_id)
-    if iriun == (webcam is not None):
-        raise HTTPException(status_code=422, detail="webcam ya da iriun=true parametrelerinden yalnızca biri verilmeli")
-    if iriun:
-        manager.set_named_camera(agent_id, "iriun")
-    else:
-        manager.set_webcam(agent_id, webcam)
+    manager.set_webcam(agent_id, webcam)
     return agent.info()
 
 

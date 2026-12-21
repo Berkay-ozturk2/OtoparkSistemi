@@ -153,43 +153,6 @@ class SetWebcamTests(unittest.TestCase):
         self.assertEqual(mgr.webcam_users(2), [])
 
 
-class NamedCameraTests(unittest.TestCase):
-    def tearDown(self):
-        SharedWebcam._registry.clear()
-
-    def test_probe_adds_device_names_and_opens_with_directshow(self):
-        calls = []
-
-        def fake_open(index, *a, **k):
-            calls.append(k.get("dshow_only"))
-            return FakeCap() if index == 1 else None
-        with mock.patch("app.agents.camera_devices.list_video_devices", return_value=["Integrated Camera", "Iriun Webcam"]), \
-                mock.patch.object(shared_camera, "open_webcam", fake_open):
-            items = probe_webcams(2)
-        self.assertEqual([i["name"] for i in items], ["Integrated Camera", "Iriun Webcam"])
-        self.assertTrue(items[1]["available"])
-        self.assertTrue(all(calls))  # adlar biliniyorsa numara DirectShow sırasıyla eşleşsin
-
-    def test_set_named_camera_switches_to_iriun_and_rejects_paths(self):
-        mgr = AgentManager.__new__(AgentManager)
-        mgr.agents = {}
-        registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=False), unavailable_reason=lambda n: "x")
-        agent = GateAgent("giris-1", "1", gate="Entry", registry=registry, backend=None, voter=PlateTracker())
-        mgr.agents[agent.id] = agent
-        agent.start = mock.MagicMock()
-        mgr.set_named_camera("giris-1", "iriun")
-        self.assertEqual(agent.info()["source"], "iriun")
-        self.assertEqual(str(agent.source), "Iriun")
-        agent.start.assert_not_called()
-        with self.assertRaises(ValueError):
-            mgr.set_named_camera("giris-1", "C:/gizli/video.mp4")
-        self.assertIsNone(mgr.set_named_camera("yok", "iriun"))
-
-        agent._thread = SimpleNamespace(is_alive=lambda: True)
-        agent.resolved_index = 1
-        self.assertEqual(mgr.webcam_users(1), ["giris-1"])  # adıyla açılan kamera da bulunduğu numarayla
-
-
 class GateSwitchTests(unittest.TestCase):
     def test_starting_exit_stops_entry_on_same_webcam(self):
         mgr = AgentManager.__new__(AgentManager)  # ayar/yükleme olmadan
