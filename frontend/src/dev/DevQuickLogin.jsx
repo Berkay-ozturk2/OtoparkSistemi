@@ -4,45 +4,29 @@
 // derlemesinde (web `npm run build`, masaüstü `build:desktop` ve paketlenmiş sürüm) koşul derleme anında
 // false olur ve modül pakete hiç girmez. `npm run check:dist-secrets` bunu derleme çıktısında doğrular.
 //
-// Parola: frontend/.env.development.local dosyasında (git'e girmez) VITE_DEV_QUICK_LOGIN_* tanımlıysa o kullanılır
-// (ör. ortak bulut testinin parolaları; şablon: frontend/dev-quick-login.example). Tanımlı değilse yerel
-// veritabanının tohum parolaları kullanılır (backend/.../Data/DbSeeder.cs ve README'deki varsayılanlar).
-// Bu değerler yalnızca bu geliştirme modülündedir; Giris.jsx'e yazılmaz, üretim paketine girmez.
-
-// Yerel SQLite / PostgreSQL tohum hesaplarının varsayılan parolaları (DbSeeder.cs ile aynı)
-const LOCAL_SEED_PASSWORDS = {
-  admin: 'Admin123!',
-  operator: 'Operator123!',
-  driver: 'Surucu123!',
-};
+// Parolalar koda yazılmaz: frontend/.env.development.local dosyasından (git'e girmez) okunur.
+// Şablon: frontend/dev-quick-login.example (".env.development.local" adıyla kopyalayın). Parola tanımlı değilse kart yalnızca e-postayı doldurur.
 
 const ACCOUNTS = [
   {
     role: 'Yönetici',
     icon: 'bi-person-gear',
     email: import.meta.env.VITE_DEV_QUICK_LOGIN_ADMIN_EMAIL || 'admin@otopark.local',
-    envPassword: import.meta.env.VITE_DEV_QUICK_LOGIN_ADMIN_PASSWORD,
-    seedPassword: LOCAL_SEED_PASSWORDS.admin,
+    password: import.meta.env.VITE_DEV_QUICK_LOGIN_ADMIN_PASSWORD || '',
   },
   {
     role: 'Görevli',
     icon: 'bi-person-badge',
     email: import.meta.env.VITE_DEV_QUICK_LOGIN_OPERATOR_EMAIL || 'operator@otopark.local',
-    envPassword: import.meta.env.VITE_DEV_QUICK_LOGIN_OPERATOR_PASSWORD,
-    seedPassword: LOCAL_SEED_PASSWORDS.operator,
+    password: import.meta.env.VITE_DEV_QUICK_LOGIN_OPERATOR_PASSWORD || '',
   },
   {
     role: 'Sürücü',
     icon: 'bi-person',
     email: import.meta.env.VITE_DEV_QUICK_LOGIN_DRIVER_EMAIL || 'surucu@otopark.local',
-    envPassword: import.meta.env.VITE_DEV_QUICK_LOGIN_DRIVER_PASSWORD,
-    seedPassword: LOCAL_SEED_PASSWORDS.driver,
+    password: import.meta.env.VITE_DEV_QUICK_LOGIN_DRIVER_PASSWORD || '',
   },
-].map(({ envPassword, seedPassword, ...a }) => ({
-  ...a,
-  password: envPassword || seedPassword,
-  passwordSource: envPassword ? '.env.development.local' : 'yerel test parolası',
-}));
+];
 
 /** onPick(email, password) — formu doldurur, göndermez */
 export default function DevQuickLogin({ onPick }) {
@@ -65,7 +49,7 @@ export default function DevQuickLogin({ onPick }) {
             <span className="flex-grow-1">
               <span className="d-block fw-semibold small">{a.role}</span>
               <span className="d-block small text-secondary">
-                {a.email} · {a.passwordSource}
+                {a.email} · {a.password ? 'parola .env.development.local dosyasından' : 'parolayı elle girin'}
               </span>
             </span>
           </button>
