@@ -6,7 +6,7 @@
   parlayan logo, üzerine gelince 3B eğim + parlama, basınca koçan kayar). Uyarlamalar:
   - Bilet iki modda da koyu "komuta" yüzeyi (--ap-chrome-*); mor vurgu yerine Powder Blue (palet).
   - Durum etiketi rengi duruma göre (data-tone): onaylı/aktif Powder Blue, ödeme bekliyor amber, kapanmış soluk.
-  - CLAUDE.md hareket kuralı: yalnızca transform/opacity canlandırılır. Kayan ızgara background-position yerine
+  - frontend/AGENTS.md hareket kuralı: yalnızca transform/opacity canlandırılır. Kayan ızgara background-position yerine
     translate, logo nabzı filter yerine opacity, parlama background-position yerine translateX, hover gölgesi
     box-shadow geçişi yerine opaklığı değişen gölge katmanıyla yapılır (görünüm aynı).
   - Yazı tipi projenin yazı tipi (Space Grotesk yüklü değil).
