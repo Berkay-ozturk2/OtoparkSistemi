@@ -84,6 +84,15 @@ class GateAgentTests(unittest.TestCase):
         agent.process_frame(np.zeros((50, 50, 3), np.uint8), 0.0)
         self.assertIn("yükleniyor", agent.last_error)
 
+        # Model hazır olunca uyarı kalkar; araya giren başka bir hata silinmez
+        registry.plate_detector.ready = True
+        registry.recognizer = SimpleNamespace(recognize=lambda frame, fast=True: [], last_enhanced=False)
+        agent.process_frame(np.zeros((50, 50, 3), np.uint8), 1.0)
+        self.assertIsNone(agent.last_error)
+        agent.last_error = "Kamera koptu"
+        agent.process_frame(np.zeros((50, 50, 3), np.uint8), 2.0)
+        self.assertEqual(agent.last_error, "Kamera koptu")
+
     def test_invalid_gate(self):
         with self.assertRaises(ValueError):
             GateAgent("x", "0", gate="Side", registry=None, backend=None, voter=PlateTracker())
@@ -131,7 +140,7 @@ class ManagerTests(unittest.TestCase):
         self.assertEqual(info["doluluk-1"]["type"], "Occupancy")
         self.assertTrue(all(a["status"] == "Stopped" and not a["enabled"] for a in info.values()))
         hb = mgr.heartbeat_payload()
-        self.assertEqual(set(hb[0]), {"id", "type", "lotCode", "status", "fps", "lastError"})
+        self.assertEqual(set(hb[0]), {"id", "type", "lotCode", "status", "fps", "lastError", "gate"})
 
 
 class VideoLoopTests(unittest.TestCase):

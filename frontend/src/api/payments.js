@@ -13,3 +13,8 @@ export function getPaymentQuote(plate) {
 export function pay({ sessionId = null, reservationId = null, card }) {
   return api.post('/api/payments/pay', { sessionId, reservationId, card });
 }
+
+/** Onaylanmış aboneliğin ücretini öder; yanıt `pay` ile aynıdır. */
+export function paySubscription(subscriptionId, card) {
+  return api.post('/api/payments/pay', { sessionId: null, reservationId: null, subscriptionId, card });
+}

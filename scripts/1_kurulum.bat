@@ -70,6 +70,7 @@ echo.
 echo [4/6] Backend paketleri indiriliyor...
 cd /d "%ROOT%\backend"
 dotnet restore || goto :hata
+call "%ROOT%\scripts\hmac_anahtari.bat"
 
 echo.
 echo [5/6] Arayuz paketleri indiriliyor...

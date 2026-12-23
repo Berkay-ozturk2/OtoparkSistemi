@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useLot } from '../../../lot/LotContext';
 import LotSelector from '../../../components/LotSelector';
 import Stepper from '../../../components/flow/Stepper';
 import { RES_STEPS } from '../constants';
@@ -17,6 +18,7 @@ import QuoteSummary from './QuoteSummary';
  */
 export default function SelectionStep({ selection: s, flowStep }) {
   const noVehicle = s.vehicles.length === 0;
+  const { lots } = useLot();
   return (
     <div className="card">
       <div className="card-header">
@@ -48,6 +50,7 @@ export default function SelectionStep({ selection: s, flowStep }) {
 
           <ZonePicker
             zones={s.zones}
+            floors={lots.find((l) => l.code === s.lotCode)?.floors}
             loading={s.zonesLoading}
             zoneCode={s.zoneCode}
             slotType={s.slotType}

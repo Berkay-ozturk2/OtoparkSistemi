@@ -19,7 +19,7 @@ public class AgentStatusStore
             var id = b.Id.Trim();
             // Ajan lotCode göndermezse varsayılan otopark (GAZI) kabul edilir
             _agents[id] = new AgentStatusDto(id, b.Type, b.Status, b.Fps, b.LastError, nowUtc, true,
-                LotDefaults.Normalize(b.LotCode));
+                LotDefaults.Normalize(b.LotCode), b.Gate);
         }
     }
 

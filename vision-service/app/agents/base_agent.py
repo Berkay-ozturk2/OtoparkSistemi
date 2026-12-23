@@ -88,6 +88,7 @@ class BaseCameraAgent:
         self.status = STATUS_STOPPED
         self.fps = 0.0
         self.last_error: Optional[str] = None
+        self._model_wait: Optional[str] = None  # model yüklenirken gösterilen geçici uyarı
         self.frames_processed = 0
 
         self._thread: Optional[threading.Thread] = None
@@ -245,6 +246,17 @@ class BaseCameraAgent:
             log.warning("[%s] %s", self.id, message)
         self.last_error = message
         self.status = STATUS_ERROR
+
+    def _model_waiting(self, reason: str) -> None:
+        self._model_wait = self.last_error = reason
+
+    def _model_ready(self) -> None:
+        """Model hazır: yalnızca model bekleme uyarısını siler, başka bir hatanın üzerine yazmaz."""
+        if self._model_wait is None:
+            return
+        if self.last_error == self._model_wait:
+            self.last_error = None
+        self._model_wait = None
 
     def _release(self) -> None:
         if self._cap is not None:

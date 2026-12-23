@@ -269,6 +269,10 @@ export default function AktifAraclar() {
                       <td>
                         {s.isPaid ? (
                           <span className="badge text-bg-success">Ödendi</span>
+                        ) : s.isSubscriber ? (
+                          <span className="badge text-bg-success">Abone</span>
+                        ) : due(s) <= 0 ? (
+                          <span className="badge text-bg-info">Ücret yok</span>
                         ) : (
                           <span className="badge text-bg-warning">Ödenmedi</span>
                         )}

@@ -261,7 +261,7 @@ export default function GelirRaporu() {
       ) : report && !hasData ? (
         <div className="card">
           <EmptyState icon="bi-cash" title="Bu aralıkta gelir yok">
-            Seçilen tarihlerde ödeme alınmamış. Başka bir aralık seçin ya da Yönetim Paneli&apos;nden demo verisi üretin.
+            Seçilen tarihlerde ödeme alınmamış. Başka bir aralık seçin.
           </EmptyState>
         </div>
       ) : report ? (

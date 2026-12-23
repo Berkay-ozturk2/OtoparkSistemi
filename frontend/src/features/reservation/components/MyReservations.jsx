@@ -31,7 +31,7 @@ export default function MyReservations({ reservations, lotName, onReload, onPay,
               const showRoute = ROUTABLE.includes(r.status) && r.lotCode;
               return (
                 <div className="col" key={r.id}>
-                  <ReservationTicket reservation={r} lotLabel={r.lotName || lotName(r.lotCode)} statusLabel={st.label}>
+                  <ReservationTicket reservation={r} lotLabel={r.lotName || lotName(r.lotCode)} statusLabel={r.refundedAt ? 'İade edildi' : st.label}>
                     {r.status === 'PendingPayment' && (
                       <button type="button" className="btn btn-sm btn-accent" onClick={() => onPay(r)}>
                         Öde

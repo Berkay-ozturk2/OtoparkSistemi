@@ -20,15 +20,11 @@ import { createLatest } from '../../utils/latest';
 import { findActiveSession } from '../../utils/manualPrefill';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { splitStaleReviews } from '../../utils/reviewQueue';
+import { cameraKind } from '../../utils/agentStatus';
 import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel } from '../../utils/format';
 
 const EMPTY = [];
 const QUEUE_PREVIEW = 6;
-
-function cameraKind(agent) {
-  const type = String(agent?.type || '').toLowerCase();
-  return type === 'occupancy' ? 'Doluluk' : type === 'exit' ? 'Çıkış' : type === 'entry' ? 'Giriş' : agent?.type || 'Kamera';
-}
 
 /**
  * Canlı Operasyon: görevlinin açılış ekranı ve tek ekranda çalıştığı yer — seçili otoparkın kamerası ve

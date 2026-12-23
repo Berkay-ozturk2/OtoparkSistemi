@@ -23,7 +23,7 @@ export type GateDecision = 'Allowed' | 'Denied' | 'PendingReview';
 export type SessionStatus = 'Active' | 'Completed';
 export type ReservationStatus = 'PendingPayment' | 'Confirmed' | 'CheckedIn' | 'Completed' | 'Cancelled' | 'Expired';
 export type PaymentMethod = 'Card' | 'Cash';
-export type PaymentStatus = 'Success' | 'Failed';
+export type PaymentStatus = 'Success' | 'Failed' | 'Refunded';
 export type ReviewStatus = 'Pending' | 'Approved' | 'Rejected';
 export type PrivacyRequestType = 'Delete' | 'Objection' | 'Info';
 export type PrivacyRequestStatus = 'Open' | 'Resolved' | 'Rejected';
@@ -44,6 +44,8 @@ export interface ErrorResponse {
 export interface LoginRequest {
   email: string | null;
   password: string | null;
+  /** Yalnızca masaüstü personel oturumu */
+  useRefreshToken?: boolean;
 }
 
 export interface RegisterRequest {
@@ -144,6 +146,9 @@ export interface LocateDto {
   isPaid: boolean;
   lotCode: string | null;
   lotName: string | null;
+  /** Aracın cebi biliniyorsa (rezervasyon ya da görevli ataması) */
+  slotCode?: string | null;
+  isSubscriber?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -291,6 +296,8 @@ export interface AgentHeartbeat {
   fps: number | null;
   lastError: string | null;
   lotCode: string | null;
+  /** Kapı kamerası: Entry | Exit */
+  gate?: string | null;
 }
 
 export interface HeartbeatRequest {
@@ -306,6 +313,7 @@ export interface AgentStatusDto {
   lastSeen: IsoDateTime;
   isOnline: boolean;
   lotCode: string | null;
+  gate?: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -339,6 +347,9 @@ export interface ReservationDto {
   slotCode: string | null;
   slotChosen: boolean;
   slotSelectionFee: number;
+  paidAt?: IsoDateTime | null;
+  /** Başlamadan iptalde ön ödemenin iade anı */
+  refundedAt?: IsoDateTime | null;
 }
 
 export interface ReservationQuoteRequest {
@@ -398,9 +409,12 @@ export interface SessionDto {
   isPaid: boolean;
   status: SessionStatus;
   isDisabledPermit: boolean;
+  slotCode?: string | null;
+  /** İçerideki aracın bu otoparkta geçerli aboneliği var */
+  isSubscriber?: boolean;
 }
 
-export interface AbandonedSessionDto extends SessionDto {
+export interface AbandonedSessionDto extends Omit<SessionDto, 'slotCode' | 'isSubscriber'> {
   overdueHours: number;
 }
 
@@ -411,6 +425,7 @@ export interface PaymentQuoteDto {
   durationMinutes: number;
   amount: number;
   isPaid: boolean;
+  isSubscriber?: boolean;
 }
 
 export interface CardDto {
@@ -425,6 +440,7 @@ export interface PayRequest {
   sessionId: number | null;
   reservationId: number | null;
   card: CardDto | null;
+  subscriptionId?: number | null;
 }
 
 export interface PaymentResultDto {
@@ -769,6 +785,9 @@ export interface SubscriptionDto {
   reviewedBy: string | null;
   isCurrent: boolean;
   isExpired: boolean;
+  paidAt?: IsoDateTime | null;
+  /** Onaylandı, ücreti henüz ödenmedi */
+  awaitingPayment?: boolean;
 }
 
 export interface CreateSubscriptionRequest {

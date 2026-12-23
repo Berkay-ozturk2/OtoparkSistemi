@@ -14,7 +14,7 @@ import { pay } from '../../../api/payments';
 import { useLot } from '../../../lot/LotContext';
 import { useToast } from '../../../components/Toast';
 import { normalizePlate } from '../../../utils/plate';
-import { fromDateTimeInput, isPermitValid, nextRoundHour, toDateTimeInput } from '../../../utils/format';
+import { formatCurrency, fromDateTimeInput, isPermitValid, nextRoundHour, toDateTimeInput } from '../../../utils/format';
 import { FLOW_STEP, MAX_DURATION_MIN, MIN_DURATION_MIN, QUOTE_DEBOUNCE_MS, SLOTS_DEBOUNCE_MS } from '../constants';
 
 /**
@@ -272,9 +272,11 @@ export function useReservationFlow() {
   const onCancel = async () => {
     setCancelling(true);
     try {
-      await cancelReservation(toCancel.id);
-      setReservations((list) => list.map((r) => (r.id === toCancel.id ? { ...r, status: 'Cancelled' } : r)));
-      toast.success('Rezervasyon iptal edildi.');
+      const updated = await cancelReservation(toCancel.id);
+      setReservations((list) => list.map((r) => (r.id === toCancel.id ? { ...r, ...updated, status: 'Cancelled' } : r)));
+      toast.success(
+        updated?.refundedAt ? `Rezervasyon iptal edildi, ${formatCurrency(updated.amount)} kartınıza iade edildi.` : 'Rezervasyon iptal edildi.',
+      );
       setToCancel(null);
     } catch (err) {
       toast.error(err);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addVehicle, applyPermit, deleteVehicle, getMyPermits, getMyReservations, getMySessions, getMyVehicles } from '../../api/driver';
+import { getMySubscriptions } from '../../api/subscriptions';
 import { useAuth } from '../../auth/AuthContext';
 import useParkingHub from '../../realtime/useParkingHub';
 import LiveBadge from '../../components/LiveBadge';
@@ -17,6 +18,7 @@ import PermitCard from '../../components/driver/PermitCard';
 import VehiclesCard from '../../components/driver/VehiclesCard';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { formatCurrency, isPermitValid } from '../../utils/format';
+import { totalPaid } from '../../utils/driverTotals';
 
 /** Canlı olaydan sonra panel en çok bu aralıkta bir tazelenir (yoğun otoparkta istek yağmuru olmasın) */
 const LIVE_RELOAD_MS = 2000;
@@ -27,6 +29,7 @@ export default function SurucuPanel() {
   const [vehicles, setVehicles] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [reservations, setReservations] = useState([]);
+  const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -47,16 +50,18 @@ export default function SurucuPanel() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [v, s, r, p] = await Promise.all([
+      const [v, s, r, p, subs] = await Promise.all([
         getMyVehicles(),
         getMySessions(),
         getMyReservations(),
         getMyPermits().catch(() => []),
+        getMySubscriptions().catch(() => []),
       ]);
       setVehicles(Array.isArray(v) ? v : []);
       setSessions(Array.isArray(s) ? s : []);
       setReservations(Array.isArray(r) ? r : []);
       setPermits(Array.isArray(p) ? p : []);
+      setSubscriptions(Array.isArray(subs) ? subs : []);
     } catch (err) {
       setError(err);
     } finally {
@@ -93,7 +98,7 @@ export default function SurucuPanel() {
     .filter((s) => s.status !== 'Active')
     .sort((a, b) => new Date(b.entryTime) - new Date(a.entryTime));
   const upcoming = reservations.filter((r) => ['PendingPayment', 'Confirmed', 'CheckedIn'].includes(r.status));
-  const totalSpent = sessions.reduce((sum, s) => sum + (Number(s.paidAmount) || 0), 0);
+  const totalSpent = totalPaid({ sessions, reservations, subscriptions });
 
   const onAdd = async (e) => {
     e.preventDefault();

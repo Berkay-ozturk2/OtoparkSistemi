@@ -304,19 +304,27 @@ const SUBSCRIPTION_STATUS: Record<Exclude<SubscriptionStatus, 'Active'>, StatusI
   Cancelled: { label: 'İptal edildi', variant: 'secondary', icon: 'bi-slash-circle' },
 };
 
-/** Abonelik durumu: onaylı ama süresi dolmuşsa "Sona erdi", henüz başlamadıysa "Başlayacak". */
+/** Abonelik durumu: onaylı ama süresi dolmuşsa "Sona erdi", ücreti ödenmediyse "Ödeme bekliyor", başlamadıysa "Başlayacak". */
 export function subscriptionStatus(
-  s: { status: Key<SubscriptionStatus>; isExpired?: boolean; isCurrent?: boolean } | null | undefined,
+  s: { status: Key<SubscriptionStatus>; isExpired?: boolean; isCurrent?: boolean; awaitingPayment?: boolean } | null | undefined,
 ): StatusInfoWithIcon {
   if (!s) return { label: '—', variant: 'secondary', icon: 'bi-question-circle' };
   if (s.status === 'Active') {
     if (s.isExpired) return { label: 'Sona erdi', variant: 'secondary', icon: 'bi-hourglass-bottom' };
+    if (s.awaitingPayment) return { label: 'Ödeme bekliyor', variant: 'warning', icon: 'bi-credit-card' };
     if (!s.isCurrent) return { label: 'Başlayacak', variant: 'info', icon: 'bi-calendar-event' };
     return { label: 'Aktif', variant: 'success', icon: 'bi-check-circle-fill' };
   }
   return (
     lookup(SUBSCRIPTION_STATUS, s.status) || { label: s.status ?? '', variant: 'secondary', icon: 'bi-question-circle' }
   );
+}
+
+/** Kat adı: önce otoparkın kendi kat adları (ör. "B1 (Kat -1)"), yoksa 0 → "Zemin". Kat bilinmiyorsa boş metin. */
+export function floorLabel(floor: number | null | undefined, floors?: { floor: number; name: string }[] | null): string {
+  if (floor == null) return '';
+  const named = floors?.find((f) => Number(f.floor) === Number(floor))?.name;
+  return named || (Number(floor) === 0 ? 'Zemin' : `Kat ${floor}`);
 }
 
 /** Kalan gün (bitiş tarihi yoksa null). */

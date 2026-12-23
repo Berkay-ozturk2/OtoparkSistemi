@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { useLot } from '../../lot/LotContext';
 import { getMyVehicles } from '../../api/driver';
 import { applySubscription, getMySubscriptions, getSubscriptionPlans, withdrawSubscription } from '../../api/subscriptions';
+import { paySubscription } from '../../api/payments';
 import PageHeader from '../../components/PageHeader';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -12,6 +13,7 @@ import { useToast } from '../../components/Toast';
 import { addDays, daysUntil, formatCurrency, formatDate, planLabel, subscriptionStatus, toDateInput } from '../../utils/format';
 import { formatPlate } from '../../utils/plate';
 import PlanCard from '../../components/PlanCard';
+import SubscriptionPayModal from '../../components/driver/SubscriptionPayModal';
 
 const MAX_START_DAYS = 60;
 
@@ -68,6 +70,9 @@ export default function Abonelik() {
   const [busy, setBusy] = useState(false);
   const [withdrawing, setWithdrawing] = useState(null);
   const [justCreated, setJustCreated] = useState(null);
+  const [payFor, setPayFor] = useState(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState(null);
   const summaryRef = useRef(null);
   const historyRef = useRef(null);
 
@@ -129,7 +134,7 @@ export default function Abonelik() {
         phone: form.phone.trim() || null,
         startDate: form.startDate,
       });
-      toast.success('Başvurunuz alındı. Onaylanınca bu ekranda görürsünüz.');
+      toast.success('Başvurunuz alındı. Onaylanınca ücretini bu ekrandan ödeyebilirsiniz.');
       setJustCreated(created.id);
       setMine((m) => [created, ...m]);
       setForm((f) => ({ ...f, plan: '', startDate: today }));
@@ -153,6 +158,26 @@ export default function Abonelik() {
       toast.error(err);
     } finally {
       setWithdrawing(null);
+    }
+  };
+
+  const onPay = async (card) => {
+    setPaying(true);
+    setPayError(null);
+    try {
+      const res = await paySubscription(payFor.id, card);
+      if (res?.status !== 'Success') {
+        setPayError(res?.message || 'Ödeme başarısız oldu.');
+        return;
+      }
+      toast.success(`${formatPlate(payFor.plate)} aboneliği ödendi.`);
+      setPayFor(null);
+      const list = await getMySubscriptions();
+      setMine(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setPayError(err);
+    } finally {
+      setPaying(false);
     }
   };
 
@@ -310,7 +335,7 @@ export default function Abonelik() {
                     aria-describedby={desc('startDate', true)}
                   />
                   <div id={`${uid}-startDate-help`} className="form-text">
-                    Onay bu tarihten sonra gelirse abonelik onay günü başlar.
+                    Onay ya da ödeme bu tarihten sonra olursa abonelik ödeme günü başlar.
                   </div>
                   <Err k="startDate" />
                 </div>
@@ -362,7 +387,7 @@ export default function Abonelik() {
             </div>
 
             <div className="sub-form-foot">
-              <p className="mb-0 small text-secondary">Başvurunuzu otopark yönetimi değerlendirir; sonucu bu ekranda görürsünüz.</p>
+              <p className="mb-0 small text-secondary">Başvurunuzu otopark yönetimi değerlendirir. Onaylanınca ücreti bu ekrandan kartla öder, aboneliği başlatırsınız.</p>
               <button type="submit" className="btn btn-accent btn-lg" disabled={busy || vehicles.length === 0}>
                 {busy ? <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" /> : <i className="bi bi-send me-2" aria-hidden="true" />}
                 Başvuruyu gönder
@@ -448,7 +473,13 @@ export default function Abonelik() {
                       <i className={`bi ${st.icon} me-1`} aria-hidden="true" />
                       {st.label}
                     </span>
-                    {s.status === 'Pending' && (
+                    {s.awaitingPayment && (
+                      <button type="button" className="btn btn-sm btn-accent" onClick={() => { setPayError(null); setPayFor(s); }}>
+                        <i className="bi bi-credit-card me-1" aria-hidden="true" />
+                        {formatCurrency(s.price)} öde
+                      </button>
+                    )}
+                    {(s.status === 'Pending' || s.awaitingPayment) && (
                       <button type="button" className="btn btn-sm btn-light" onClick={() => withdraw(s)} disabled={withdrawing === s.id}>
                         {withdrawing === s.id && <span className="spinner-border spinner-border-sm me-1" aria-hidden="true" />}
                         Başvuruyu geri çek
@@ -461,6 +492,15 @@ export default function Abonelik() {
           </ul>
         )}
       </section>
+
+      <SubscriptionPayModal
+        subscription={payFor}
+        busy={paying}
+        error={payError}
+        onPay={onPay}
+        onClose={() => setPayFor(null)}
+        onClearError={() => setPayError(null)}
+      />
     </div>
   );
 }

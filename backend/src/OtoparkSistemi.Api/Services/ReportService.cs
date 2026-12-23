@@ -112,11 +112,13 @@ public class ReportService(AppDbContext db, TimeProvider clock)
             .Where(p => p.Status == PaymentStatus.Success && p.CreatedAt >= fromUtc && p.CreatedAt < toUtc);
         if (lotId.HasValue)
         {
-            // Oturum ödemesi oturumun otoparkına, rezervasyon ön ödemesi rezervasyonun bölgesinin otoparkına sayılır
+            // Oturum ödemesi oturumun otoparkına, rezervasyon ön ödemesi rezervasyonun bölgesinin,
+            // abonelik ücreti aboneliğin otoparkına sayılır
             var id = lotId.Value;
             paymentQuery = paymentQuery.Where(p =>
                 (p.Session != null && p.Session.LotId == id)
-                || (p.Reservation != null && p.Reservation.Zone != null && p.Reservation.Zone.LotId == id));
+                || (p.Reservation != null && p.Reservation.Zone != null && p.Reservation.Zone.LotId == id)
+                || (p.Subscription != null && p.Subscription.LotId == id));
         }
         var payments = await paymentQuery
             .Select(p => new { p.Amount, p.Method, p.CreatedAt })

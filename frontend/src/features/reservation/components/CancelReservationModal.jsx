@@ -1,5 +1,5 @@
 import ConfirmModal from '../../../components/ConfirmModal';
-import { formatDateTime } from '../../../utils/format';
+import { formatCurrency, formatDateTime } from '../../../utils/format';
 
 /** Rezervasyon iptal onayı */
 export default function CancelReservationModal({ reservation: r, busy, onConfirm, onDismiss }) {
@@ -18,7 +18,10 @@ export default function CancelReservationModal({ reservation: r, busy, onConfirm
       {r && (
         <p className="mb-0">
           #{r.id} numaralı ({r.zoneCode} bölgesi, {formatDateTime(r.startTime)}) rezervasyon iptal edilecek.
-          {r.status === 'Confirmed' && ' İade koşulları işletme politikasına bağlıdır.'}
+          {r.status === 'Confirmed' &&
+            (new Date(r.startTime) > new Date()
+              ? ` Ödediğiniz ${formatCurrency(r.amount)} kartınıza iade edilecek.`
+              : ' Rezervasyon saati başladığı için ön ödeme iade edilmez.')}
         </p>
       )}
     </ConfirmModal>

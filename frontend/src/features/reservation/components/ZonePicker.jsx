@@ -1,7 +1,8 @@
 import Loading from '../../../components/Loading';
+import { floorLabel } from '../../../utils/format';
 
 /** Bölge seçimi: her bölgenin boş/toplam (engelli modunda ♿ boş/toplam) cep sayısıyla */
-export default function ZonePicker({ zones, loading, zoneCode, slotType, onChange }) {
+export default function ZonePicker({ zones, floors, loading, zoneCode, slotType, onChange }) {
   const disabledMode = slotType === 'Disabled';
   return (
     <div className="mb-3">
@@ -28,7 +29,7 @@ export default function ZonePicker({ zones, loading, zoneCode, slotType, onChang
               <span className="badge text-bg-primary fs-6">{z.code}</span>
               <span className="flex-grow-1 min-w-0">
                 <span className="d-block fw-semibold">{z.name}</span>
-                <span className="d-block small text-secondary">Kat {z.floor}</span>
+                <span className="d-block small text-secondary">{floorLabel(z.floor, floors)}</span>
               </span>
               <span className="small text-nowrap text-end">
                 {disabledMode ? (

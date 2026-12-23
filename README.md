@@ -134,6 +134,9 @@ amogusstrikesback2 (CC BY 4.0, atıf vitrinin sağ alt köşesinde). Dosyalar we
 `scripts\2_baslat.bat` → dört pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
 Giriş bilgileri yukarıdaki tabloda.
 
+**Sunum için** `scripts\12_sunum_baslat.bat` kullanın: aynı servisler açılır, arayüz derlenmiş (hızlı) sürümle gelir;
+geliştirici simgesi, hızlı giriş kutusu ve demo verisi düğmesi görünmez. Önce açık SharkPark pencerelerini kapatın.
+
 Aynı programları ekibin ortak bulut veritabanıyla (Render + Neon) çalıştırmak için `scripts\9_bulut_test_baslat.bat`
 kullanın. Tek fark veritabanıdır; betik bulut API'nin yereldeki kodla aynı sürümde olup olmadığını da denetler.
 Ayrıntılar: [docs/BULUT.md](docs/BULUT.md).
@@ -214,9 +217,8 @@ mahremiyet** ile korunur: korunan birim araç-gün, katkı sınırı k = 2, ayr�
 2026–2028 öncelikli konusu ile eşleme ve ε–hata deneyi: [docs/MAHREMIYET.md](docs/MAHREMIYET.md).
 
 ```powershell
-# Kalıcı HMAC anahtarı (geliştirme): user-secrets
-cd backend\src\OtoparkSistemi.Api
-dotnet user-secrets set "Privacy:PlateHmacKey" "base64:$([Convert]::ToBase64String((1..32|%{Get-Random -Max 256})))"
+# Kalıcı HMAC anahtarı (geliştirme): user-secrets'a bir kez yazılır (1_kurulum.bat ve 12_sunum_baslat.bat da çağırır)
+scripts\hmac_anahtari.bat
 # ε–hata deneyi
 pip install -r analytics\requirements.txt
 python analytics\dp_deney.py --sentetik

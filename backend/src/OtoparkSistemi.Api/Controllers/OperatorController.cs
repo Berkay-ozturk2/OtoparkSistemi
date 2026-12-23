@@ -61,6 +61,7 @@ public class OperatorController(
         var query = db.ParkingSessions.AsNoTracking()
             .Include(s => s.Zone)
             .Include(s => s.Lot)
+            .Include(s => s.Slot)
             .Include(s => s.Reservation)
             .Where(s => s.Status == SessionStatus.Active);
         if (lotFilter != null)

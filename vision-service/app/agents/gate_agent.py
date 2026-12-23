@@ -52,6 +52,9 @@ class GateAgent(BaseCameraAgent):
         self._last_results_time = 0.0
         self._night = False
 
+    def heartbeat_info(self) -> Dict[str, Any]:
+        return {**super().heartbeat_info(), "gate": self.gate}  # backend giriş/çıkış kamerasını ayırt etsin
+
     def info(self) -> Dict[str, Any]:
         d = super().info()
         d["gate"] = self.gate
@@ -64,8 +67,9 @@ class GateAgent(BaseCameraAgent):
     def process_frame(self, frame: np.ndarray, now: float) -> Optional[np.ndarray]:
         if not self.registry.plate_detector.ready:
             reason = self.registry.unavailable_reason(["plate"]) or "Plaka modeli hazır değil"
-            self.last_error = reason
+            self._model_waiting(reason)
             return _banner(frame, "Model bekleniyor...", (0, 140, 255))
+        self._model_ready()
 
         work = frame
         ox, oy = 0, 0

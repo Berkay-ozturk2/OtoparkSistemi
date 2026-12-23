@@ -21,8 +21,9 @@ import { LotProvider } from './lot/LotContext';
 import { APP_TARGET, initPlatform } from './platform/bridge';
 import { queryClient } from './queryClient';
 
-// React Query geliştirici araçları yalnızca geliştirmede yüklenir (üretim paketine girmez)
-const QueryDevtools = import.meta.env.DEV
+// React Query geliştirici araçları yalnızca geliştirmede ve istenirse yüklenir
+// (frontend/.env.development.local → VITE_QUERY_DEVTOOLS=true); üretim paketine girmez
+const QueryDevtools = import.meta.env.DEV && import.meta.env.VITE_QUERY_DEVTOOLS === 'true'
   ? lazy(() => import('@tanstack/react-query-devtools').then((m) => ({ default: m.ReactQueryDevtools })))
   : null;
 

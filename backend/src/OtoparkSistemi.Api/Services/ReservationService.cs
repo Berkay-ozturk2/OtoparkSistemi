@@ -11,7 +11,7 @@ namespace OtoparkSistemi.Api.Services;
 /// Kapasite kuralı korunur: bölgedeki uygun cep sayısı − çakışan rezervasyon sayısı &gt; 0 olmalı
 /// (bu özellikten önceki, cebi olmayan eski rezervasyonlar da kapasiteden düşer).
 /// </summary>
-public class ReservationService(AppDbContext db, ParkingService parking, TimeProvider clock)
+public class ReservationService(AppDbContext db, ParkingService parking, IPaymentProvider provider, TimeProvider clock)
 {
     public const int MaxDurationHours = 24;
     public const int MaxDaysAhead = 30;
@@ -192,6 +192,24 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
         if (r.Status != ReservationStatus.PendingPayment && r.Status != ReservationStatus.Confirmed)
             throw AppException.BadRequest("Bu rezervasyon iptal edilemez (durum: " + r.Status + ").");
 
+        // Başlangıç saatinden önce iptal → ön ödemenin tamamı karta iade edilir; başladıktan sonra iade yoktur
+        var now = Now;
+        if (r.PaidAt.HasValue && now < r.StartTime)
+        {
+            var paid = await db.Payments
+                .Where(p => p.ReservationId == r.Id && p.Status == PaymentStatus.Success)
+                .ToListAsync(ct);
+            foreach (var payment in paid)
+            {
+                var refund = await provider.RefundAsync(payment.TransactionId, payment.Amount, ct);
+                if (!refund.Success)
+                    throw AppException.BadRequest("İade yapılamadı, rezervasyon iptal edilmedi: " + refund.Message);
+                payment.Status = PaymentStatus.Refunded;
+                payment.Message = refund.Message;
+            }
+            if (paid.Count > 0) r.RefundedAt = now;
+        }
+
         r.Status = ReservationStatus.Cancelled;
         await db.SaveChangesAsync(ct);
         return ToDto(r);
@@ -201,7 +219,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, TimePro
     public static ReservationDto ToDto(Reservation r) =>
         new(r.Id, r.Plate, r.Zone?.Lot?.Code, r.Zone?.Lot?.Name, r.Zone?.Code ?? string.Empty, r.Zone?.Name ?? string.Empty,
             r.SlotType, r.StartTime, r.EndTime, r.Amount, r.Status, r.CreatedAt,
-            r.Slot?.Code, r.SlotChosen, r.SlotSelectionFee);
+            r.Slot?.Code, r.SlotChosen, r.SlotSelectionFee, r.PaidAt, r.RefundedAt);
 
     // ---------------- yardımcılar ----------------
 
