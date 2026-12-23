@@ -148,8 +148,6 @@ Seçenekler (`python tools\simulator.py --scenario full-demo ...`):
 - `--lot HASTANE`: başka bir otoparkta çalıştır. Demo videosu GAZI'yi değiştirirken senaryonun cep kontrolleri karışmasın diye önerilir.
 - `--step-delay 0`: beklemeden, test gibi hızlı çalıştır.
 
-Sürekli rastgele trafik için eski mod: `scripts\3_simulator.bat`.
-
 ---
 
 ## 5. Testler
