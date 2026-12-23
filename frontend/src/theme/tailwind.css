@@ -29,7 +29,7 @@
 @source '../';
 
 /* `tw:dark:` uygulamanın tema anahtarını izler (sistem tercihini değil). Yine de renk farkını
-   token'da çözmek esastır (CLAUDE.md §3); bu varyant yalnız yerleşim farkları içindir. */
+   token'da çözmek esastır (frontend/AGENTS.md §3); bu varyant yalnız yerleşim farkları içindir. */
 @custom-variant dark (&:where([data-bs-theme='dark'], [data-bs-theme='dark'] *));
 
 @theme inline {
@@ -148,7 +148,7 @@
   --breakpoint-xl: 75rem; /* 1200px */
   --breakpoint-2xl: 87.5rem; /* 1400px */
 
-  /* ---- Hareket (CLAUDE.md: CSS geçişleri --ap-dur-* / --ap-ease kullanır) ---- */
+  /* ---- Hareket (frontend/AGENTS.md: CSS geçişleri --ap-dur-* / --ap-ease kullanır) ---- */
   --default-transition-duration: var(--ap-dur-2);
   --default-transition-timing-function: var(--ap-ease);
   --ease-out: var(--ap-ease-out);

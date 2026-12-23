@@ -34,5 +34,8 @@
         ]
       }
     ]
+  },
+  "skillOverrides": {
+    "graphify": "user-invocable-only"
   }
 }

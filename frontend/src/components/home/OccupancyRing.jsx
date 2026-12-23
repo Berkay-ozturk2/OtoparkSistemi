@@ -7,7 +7,7 @@ const pctFormat = (v) => `%${Math.round(v)}`;
 
 /**
  * Doluluk halkası. Yay, iki yarım dairenin döndürülmesiyle çizilir (yalnızca transform;
- * stroke-dashoffset canlandırılmaz — CLAUDE.md hareket kuralı). Değer değişince GSAP ile
+ * stroke-dashoffset canlandırılmaz — frontend/AGENTS.md hareket kuralı). Değer değişince GSAP ile
  * eski açıdan yenisine döner; hareket azaltmada anında ayarlanır (dur()).
  *  value : 0..1
  *  label : ekran okuyucu için ad

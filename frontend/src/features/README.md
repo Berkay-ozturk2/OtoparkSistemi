@@ -31,7 +31,7 @@ features/<alan>/<özellik>/
 1. **Rota yolu değişmez.** Eski `pages/...jsx` dosyası tek satırlık yönlendirmeye dönüşür:
    `export { default } from '../../features/<özellik>';` — `App.jsx`'teki `lazy()` import'u ve
    kod bölme (chunk) aynı kalır.
-2. **Veri hook'ta, görünüm bileşende** (CLAUDE.md §4). Bileşenler `api/*`, `useLot`, `useToast`
+2. **Veri hook'ta, görünüm bileşende** (frontend/AGENTS.md §4). Bileşenler `api/*`, `useLot`, `useToast`
    çağırmaz; istisna: bağımsız bir test/alt panel kendi küçük hook'unu kullanabilir
    (örn. `RecognizeTestCard` → `useRecognizeTest`).
 3. Hook dönüş değeri **adım/alan bazında gruplanır** (`selection`, `payment`, `cancel` …) ki sayfa
