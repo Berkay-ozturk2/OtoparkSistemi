@@ -48,7 +48,10 @@ public enum PaymentMethod
 public enum PaymentStatus
 {
     Success,
-    Failed
+    Failed,
+
+    /// <summary>İade edildi (ör. başlamadan iptal edilen rezervasyon); gelir raporuna girmez.</summary>
+    Refunded
 }
 
 /// <summary>Operatör onay kuyruğundaki kaydın durumu.</summary>

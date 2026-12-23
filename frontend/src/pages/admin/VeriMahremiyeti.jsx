@@ -163,7 +163,7 @@ export default function VeriMahremiyeti() {
       <PageHeader
         icon="bi-incognito"
         title="Veri Mahremiyeti"
-        subtitle="Plaka anonimleştirme durumu ve diferansiyel mahremiyetle gürültülenmiş açık veri yayını."
+        subtitle="Plakaların gizlenme (anonimleştirme) durumu ve kişisel veri içermeyen açık veri yayını (diferansiyel mahremiyet)."
         actions={
           <button
             type="button"

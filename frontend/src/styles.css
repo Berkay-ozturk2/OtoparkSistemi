@@ -83,7 +83,7 @@ body {
   border-color: var(--ap-accent);
 }
 .progress-bar { background-color: var(--ap-accent); }
-.nav-pills .nav-link.active { background-color: var(--ap-brand); }
+.nav-pills .nav-link.active { color: var(--ap-on-brand); background-color: var(--ap-brand); }
 .nav-pills .nav-link { color: var(--ap-brand); }
 
 /* ---------- Gezinme çubuğu ---------- */
@@ -707,9 +707,9 @@ body {
   padding: 0.5rem 0.5rem 0.75rem;
   transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.office-desk:hover { background: rgba(255, 255, 255, 0.55); transform: translateY(-2px); }
+.office-desk:hover { background: var(--ap-surface-hover); transform: translateY(-2px); }
 .office-desk:focus-visible { outline: 3px solid var(--ap-accent); outline-offset: 2px; }
-.office-selected { background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 3px var(--ap-accent), var(--ap-card-shadow-hover); }
+.office-selected { background: var(--ap-surface); box-shadow: 0 0 0 3px var(--ap-accent), var(--ap-card-shadow-hover); }
 .office-desk-chief .office-nameplate strong { color: var(--ap-accent-strong); }
 .office-bubble {
   position: relative;

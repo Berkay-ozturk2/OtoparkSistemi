@@ -50,6 +50,20 @@ class AgentInfo(CamelModel):
     last_error: Optional[str] = None
 
 
+class WebcamProbe(CamelModel):
+    """GET /cameras/webcams: bilgisayardaki bir webcam numarasının durumu."""
+    index: int
+    name: Optional[str] = None   # Windows'ta aygıt adı (ör. "Iriun Webcam")
+    available: bool
+    in_use: bool = False
+    used_by: List[str] = []
+    width: Optional[int] = None
+    height: Optional[int] = None
+    dark: bool = False
+    preview_base64: Optional[str] = None
+    error: Optional[str] = None
+
+
 class PlateItem(CamelModel):
     plate: str
     raw_text: str

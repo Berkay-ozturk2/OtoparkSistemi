@@ -18,7 +18,8 @@ const SETTING_FIELDS = [
   { key: 'gracePeriodMinutes', label: 'Ödeme sonrası çıkış süresi', help: 'Ödemeden sonra bu süre içinde çıkış serbesttir.', min: 0, max: 240, step: 1, suffix: 'dk' },
   { key: 'dailyMaxFee', label: 'Günlük azami ücret', help: '24 saatlik dilim için tavan ücret.', min: 0, max: 100000, step: 0.5, suffix: '₺' },
   { key: 'reservationHourlyPrice', label: 'Rezervasyon saatlik ücreti', help: 'Rezervasyon ön ödemesi saat başı.', min: 0, max: 10000, step: 0.5, suffix: '₺' },
-  { key: 'abandonedThresholdHours', label: 'Terk edilmiş araç eşiği', help: 'Bu süreyi aşan açık oturumlar terk edilmiş sayılır (UC-09).', min: 1, max: 2000, step: 1, suffix: 'sa' },
+  { key: 'reservationSlotSelectionFee', label: 'Yer seçim ücreti', help: 'Sürücü rezervasyonda park yerini kendisi seçerse eklenir (0 = ücretsiz).', min: 0, max: 10000, step: 0.5, suffix: '₺' },
+  { key: 'abandonedThresholdHours', label: 'Terk edilmiş araç eşiği', help: 'Bu süreyi aşan açık oturumlar terk edilmiş sayılır.', min: 1, max: 2000, step: 1, suffix: 'sa' },
   { key: 'dataRetentionDays', label: 'Veri saklama süresi (KVKK)', help: 'Bu süre sonunda plakalar anonimleştirilir.', min: 1, max: 3650, step: 1, suffix: 'gün' },
 ];
 

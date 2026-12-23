@@ -1,0 +1,44 @@
+/* Manuel Geçiş yan paneli: sağdan kayan çekmece (hareket utils/motion.js → drawerSlide, modalSpring) */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ap-z-drawer);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ap-scrim);
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(94vw, 28rem);
+  display: flex;
+  flex-direction: column;
+  color: var(--ap-text);
+  background: var(--ap-bg);
+  border-left: 1px solid var(--ap-border);
+  box-shadow: var(--ap-shadow-lg);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  outline: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ap-space-3);
+  padding: var(--ap-space-4);
+  border-bottom: 1px solid var(--ap-border);
+}
+
+.body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--ap-space-4);
+}

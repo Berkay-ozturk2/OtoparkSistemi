@@ -34,7 +34,8 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         string? SuggestedSlot = null,
         bool IsDisabledPermit = false,
         ParkingLot? StateLot = null,
-        SlotType? SlotType = null);
+        SlotType? SlotType = null,
+        (string Code, bool Occupied)? SlotChange = null);
 
     public async Task<GateDecisionResponse> ProcessAsync(GateInput input, CancellationToken ct = default)
     {
@@ -66,7 +67,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         }
         else
         {
-            outcome = await DecideExitAsync(plate, input.IsManual, now, ct);
+            outcome = await DecideExitAsync(lot, plate, input.IsManual, now, ct);
         }
 
         var storedPlate = plate.Length > 0 ? Truncate(plate, 32) : Truncate((input.Plate ?? string.Empty).Trim(), 32);
@@ -121,7 +122,17 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         {
             // Çıkışta oturumun bulunduğu otoparkın özeti güncellenir
             var stateLot = outcome.StateLot ?? lot;
-            await notifier.SummaryUpdatedAsync((await parking.GetLotSnapshotAsync(stateLot, ct)).ToSummary());
+            if (outcome.SlotChange is { } change)
+            {
+                // Cebi bilinen araç girdi/çıktı → kroki ve özet birlikte güncellenir
+                var update = await parking.ApplySlotStatesAsync(stateLot,
+                    new[] { (change.Code, change.Occupied, (double?)null) }, input.OperatorEmail, ct);
+                await parking.PublishSlotUpdateAsync(notifier, stateLot, update, ct);
+            }
+            else
+            {
+                await notifier.SummaryUpdatedAsync((await parking.GetLotSnapshotAsync(stateLot, ct)).ToSummary());
+            }
         }
 
         return new GateDecisionResponse(ev.Id, ev.Decision, ev.Message, ev.SessionId, ev.SuggestedZone, ev.Fee,
@@ -242,13 +253,18 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                           .Select(x => x.Code)
                           .FirstOrDefault();
             }
+            // Ayrılan cep oturuma yazılır: krokide dolu görünür, "Aracım Nerede?" gerçek yeri söyler
+            if (reservation.Slot != null
+                && !await db.ParkingSessions.AnyAsync(s => s.Status == SessionStatus.Active && s.SlotId == reservation.SlotId, ct))
+                reservedSession.SlotId = reservation.SlotId;
             var reservedMessage = reservedSlot == null
                 ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}"
                 : reservation.SlotType == SlotType.Disabled
                     ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, engelli park yeri: {reservedSlot}"
                     : $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, park yeriniz: {reservedSlot}";
             return new Outcome(GateDecision.Allowed, reservedMessage, reservedSession, code, 0m, true,
-                reservedSlot, hasPermit, SlotType: reservedSlot != null ? (SlotType?)reservation.SlotType : null);
+                reservedSlot, hasPermit, SlotType: reservedSlot != null ? (SlotType?)reservation.SlotType : null,
+                SlotChange: reservedSession.SlotId.HasValue ? (reservation.Slot!.Code, true) : null);
         }
 
         var snapshot = await parking.GetLotSnapshotAsync(lot, ct);
@@ -285,13 +301,15 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         // suggestedSlot: önerilen bölgedeki ilk boş cep (izinli araçta engelli cep), slotType: o cebin türü
         var suggestedSlot = rec?.SlotCode;
         SlotType? suggestedType = rec?.SlotType;
+        var isSubscriber = (await parking.GetFeeContextAsync(ct)).IsSubscriber(plate, lotId, now);
+        var welcome = isSubscriber ? "Hoş geldiniz. Aboneliğiniz geçerli." : "Hoş geldiniz.";
         string message;
         if (rec == null)
-            message = "Hoş geldiniz.";
+            message = welcome;
         else if (rec.SlotType == SlotType.Disabled && suggestedSlot != null)
-            message = $"Hoş geldiniz. Önerilen bölge: {zoneCode} (engelli park yeri {suggestedSlot})";
+            message = $"{welcome} Önerilen bölge: {zoneCode} (engelli park yeri {suggestedSlot})";
         else
-            message = $"Hoş geldiniz. Önerilen bölge: {zoneCode}";
+            message = $"{welcome} Önerilen bölge: {zoneCode}";
 
         return new Outcome(GateDecision.Allowed, message, session, zoneCode, 0m, true, suggestedSlot, hasPermit,
             SlotType: suggestedType);
@@ -299,13 +317,13 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
 
     // ---------------- Çıkış ----------------
 
-    private async Task<Outcome> DecideExitAsync(string plate, bool isManual, DateTime now, CancellationToken ct)
+    private async Task<Outcome> DecideExitAsync(ParkingLot lot, string plate, bool isManual, DateTime now, CancellationToken ct)
     {
-        // Plakanın açık oturumu hangi otoparktaysa o kapanır (bir araç tek otoparkta olabilir)
         var session = await db.ParkingSessions
             .Include(s => s.Reservation)
             .Include(s => s.Zone)
             .Include(s => s.Lot)
+            .Include(s => s.Slot)
             .Where(s => s.Plate == plate && s.Status == SessionStatus.Active)
             .OrderByDescending(s => s.EntryTime)
             .FirstOrDefaultAsync(ct);
@@ -315,6 +333,13 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             return isManual
                 ? new Outcome(GateDecision.Denied, "Araç içeride bulunamadı.")
                 : new Outcome(GateDecision.PendingReview, "Bu plakaya ait açık kayıt yok; görevli kontrolü gerekli.");
+        }
+
+        // Araç yalnızca girdiği otoparktan çıkabilir (LotId boşsa eski kayıttır, denetlenmez)
+        if (session.LotId.HasValue && session.LotId != lot.Id)
+        {
+            var where = $"Araç {session.Lot?.Name ?? "başka bir otopark"} içinde kayıtlı; çıkış o otoparktan yapılmalı.";
+            return new Outcome(isManual ? GateDecision.Denied : GateDecision.PendingReview, where);
         }
 
         var ctx = await parking.GetFeeContextAsync(ct);
@@ -335,8 +360,12 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         if (session.Reservation != null && session.Reservation.Status == ReservationStatus.CheckedIn)
             session.Reservation.Status = ReservationStatus.Completed;
 
-        return new Outcome(GateDecision.Allowed, "Çıkış onaylandı. İyi yolculuklar.", session, session.Zone?.Code, 0m, true,
-            IsDisabledPermit: session.IsDisabledPermit, StateLot: session.Lot);
+        var bye = ctx.IsSubscriber(plate, session.LotId, now)
+            ? "Abone çıkışı onaylandı. İyi yolculuklar."
+            : "Çıkış onaylandı. İyi yolculuklar.";
+        return new Outcome(GateDecision.Allowed, bye, session, session.Zone?.Code, 0m, true,
+            IsDisabledPermit: session.IsDisabledPermit, StateLot: session.Lot,
+            SlotChange: session.Slot != null ? (session.Slot.Code, false) : null);
     }
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value.Substring(0, max);

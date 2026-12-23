@@ -32,8 +32,8 @@ Parola güvenliği:
 
 - Parolalar veritabanında yalnızca bcrypt özeti olarak saklanır (`Users.PasswordHash`, iş faktörü 11, parolaya özel tuz).
 - Yeni parola en az **8 karakter** olmalıdır (kayıt ve yöneticinin hesap açması). Kısa parola → 400.
-- **IP başına sınır:** `login` ve `register` istemci IP'si başına dakikada 10 istek (`RateLimiting:Login`). Aşılınca 429 ve `Retry-After` başlığı.
-- **Hesap başına sınır:** aynı e-postaya 15 dakikada 5 başarısız denemeden sonra hesap pencere bitene kadar kilitlenir; doğru parola da 429 döner (`RateLimiting:LoginAccount`). Başarılı giriş sayacı sıfırlar. Kilit kayıtlı olmayan e-postalara da aynı şekilde uygulanır.
+- **IP başına sınır:** `login` ve `register` istemci IP'si başına dakikada 10 istek (`RateLimiting:Login`; geliştirme ortamında 60, `appsettings.Development.json`). Aşılınca 429 ve `Retry-After` başlığı.
+- **Hesap başına sınır:** aynı e-postaya 15 dakikada 5 başarısız denemeden sonra hesap pencere bitene kadar kilitlenir; doğru parola da 429 döner (`RateLimiting:LoginAccount`; geliştirme ortamında 1 dakikada 10 deneme). Başarılı giriş sayacı sıfırlar. Kilit kayıtlı olmayan e-postalara da aynı şekilde uygulanır.
 - Kayıtlı olmayan e-postada da bcrypt çalıştırılır; yanıt süresinden e-postanın kayıtlı olup olmadığı anlaşılmaz.
 - Yalnızca Cloudflare üzerinden genel trafik alan Render Free web servisinde `ForwardedHeaders__RenderFreePublicIngress=true` ayarlanır. API, Cloudflare'ın `CF-Connecting-IP` başlığını kullanır. Özel ağ üzerinden trafik almaya başlamadan önce bu seçenek kaldırılır.
 - Diğer ters vekillerde `ForwardedHeaders__Enabled=true` ve `ForwardedHeaders__KnownProxies__0` gibi sıralı ayarlarla bilinen vekil IP'leri belirtilir.
@@ -103,9 +103,10 @@ Backend son durumu bellekte tutar; `GET /api/operator/agents` ile operatöre sun
 | GET | /api/parking/zones | `[{id, code, name, floor, totalSlots, freeSlots}]` |
 | GET | /api/parking/slots | `[{id, code, zoneCode, isOccupied, isReserved, updatedAt, mapX, mapY, mapW, mapH}]` (kroki koordinatları 0..1000 × 0..600 tuval) |
 | GET | /api/parking/recommendation | `{zoneCode, zoneName, freeSlots, slotCode}` (en çok boş yeri olan bölge, içinden ilk boş cep) |
-| GET | /api/parking/locate/{plate} | `{plate, zoneCode, zoneName, floor, entryTime, durationMinutes, currentFee, isPaid}`; 404 "Araç içeride bulunamadı" (UC-06). IP başına istek sınırı (varsayılan 10 istek/60 sn, `RateLimiting:PlateLookup`); aşılırsa 429 + `Retry-After` |
+| GET | /api/parking/locate/{plate} | `{plate, zoneCode, zoneName, floor, entryTime, durationMinutes, currentFee, isPaid, slotCode, isSubscriber}`; `slotCode` yalnızca cep biliniyorsa dolu. 404 "Araç içeride bulunamadı" (UC-06). IP başına istek sınırı (varsayılan 10 istek/60 sn, geliştirmede 60, `RateLimiting:PlateLookup`); aşılırsa 429 + `Retry-After` |
 | GET | /api/parking/tariffs | aktif tarife listesi (aşağıdaki Tariff nesnesi) |
-| GET | /api/payments/quote/{plate} | `{sessionId, plate, entryTime, durationMinutes, amount, isPaid}`; 404 (UC-03, girişsiz ödeme) |
+| GET | /api/parking/fee-rules | `{freeMinutes, gracePeriodMinutes, dailyMaxFee}` (yönetici ayarlarından; ana sayfadaki ücretsiz süre metni) |
+| GET | /api/payments/quote/{plate} | `{sessionId, plate, entryTime, durationMinutes, amount, isPaid, isSubscriber}`; 404 (UC-03, girişsiz ödeme) |
 | POST | /api/payments/pay | aşağıya bakın — girişsiz de çalışır |
 | POST | /api/privacy/requests | `{fullName, email, plate, type:"Delete"|"Objection"|"Info", message}` → 201 (KVKK ilgili kişi talebi) |
 
@@ -117,6 +118,7 @@ Backend son durumu bellekte tutar; `GET /api/operator/agents` ile operatöre sun
 Yanıt: `{paymentId, status:"Success"|"Failed", amount, message, transactionId}`.
 - Kart bilgisi **hiçbir zaman veritabanına yazılmaz ve loglanmaz** (yalnızca son 4 hane).
 - Varsayılan sağlayıcı `Mock` (iyzico sandbox davranışını taklit eder): `5528790000000008` ve `4766620000000001` başarılı, `4111111111111129` "Yetersiz bakiye" ile başarısız, diğerleri Luhn kontrolü geçerse başarılı.
+- `sessionId`, `reservationId` ve `subscriptionId` alanlarından yalnızca biri gönderilir. `subscriptionId`: onaylanmış, ödenmemiş abonelik.
 - `Payment:Provider = Iyzico` yapılandırması için arayüz (`IPaymentProvider`) hazırdır.
 
 ## 5. Sürücü (rol: Driver)
@@ -129,7 +131,7 @@ Yanıt: `{paymentId, status:"Success"|"Failed", amount, message, transactionId}`
 | GET | /api/reservations/my | `[Reservation]` |
 | POST | /api/reservations/quote | `{zoneCode, startTime, endTime}` → `{amount, available:bool, message}` |
 | POST | /api/reservations | `{plate, zoneCode, startTime, endTime}` → `Reservation` (Status `PendingPayment`) |
-| DELETE | /api/reservations/{id} | iptal (`Cancelled`) |
+| DELETE | /api/reservations/{id} | iptal (`Cancelled`). Ödenmişse ve başlangıç saati gelmediyse ön ödemenin tamamı iade edilir (`refundedAt` dolar, ödeme `Refunded` olur ve gelirden çıkar); başladıktan sonra iade yoktur |
 | GET | /api/sessions/my | sürücünün plakalarına ait oturum geçmişi `[Session]` |
 
 `Reservation`: `{id, plate, zoneCode, zoneName, startTime, endTime, amount, status, createdAt}`;
@@ -137,6 +139,13 @@ status: `PendingPayment | Confirmed | CheckedIn | Completed | Cancelled | Expire
 Rezervasyon ön ödemesi `/api/payments/pay` ile `reservationId` verilerek yapılır → `Confirmed`.
 Rezervasyon sırasında bölgede çakışan rezervasyon sayısı bölge kapasitesini aşamaz.
 Ön ödenen tutar çıkışta oturum ücretinden düşülür.
+Rezervasyonla giren aracın cebi oturuma yazılır; araç çıkana kadar krokide boş görünmez.
+Araç yalnızca girdiği otoparktan çıkabilir: başka otoparkta manuel çıkış `Denied`, kamera okuması `PendingReview` olur.
+
+**Abonelik:** başvuru (`Pending`) → yönetici onayı (`Active`, `awaitingPayment: true`) → sürücünün ödemesi (`paidAt`).
+Ödenen abonelik `startDate`–`endDate` arasında kendi otoparkında geçerlidir (`isCurrent`) ve park ücreti alınmaz; park
+sırasında biterse yalnızca sonraki süre ücretlenir. Ödeme başlangıç gününden sonraysa süre ödeme gününden başlar.
+Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri çekebilir.
 
 ## 6. Operatör (rol: Operator veya Admin)
 

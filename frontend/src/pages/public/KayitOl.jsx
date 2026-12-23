@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { homePathForRole } from '../../auth/roles';
 import ErrorAlert from '../../components/ErrorAlert';
 import { useToast } from '../../components/Toast';
+import { passwordError } from '../../utils/password';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,9 +14,8 @@ function validate(f) {
   if (!EMAIL_RE.test(f.email.trim())) e.email = 'Geçerli bir e-posta adresi girin.';
   const phone = f.phone.replace(/\D/g, '');
   if (phone.length < 10 || phone.length > 12) e.phone = 'Geçerli bir telefon numarası girin (ör. 0532 123 45 67).';
-  if (f.password.length < 8) e.password = 'Parola en az 8 karakter olmalıdır.';
-  else if (!/[A-ZÇĞİÖŞÜ]/.test(f.password) || !/\d/.test(f.password))
-    e.password = 'Parola en az bir büyük harf ve bir rakam içermelidir.';
+  const pw = passwordError(f.password);
+  if (pw) e.password = pw;
   if (f.password !== f.password2) e.password2 = 'Parolalar eşleşmiyor.';
   if (!f.kvkkAccepted) e.kvkkAccepted = 'Devam etmek için aydınlatma metnini okuduğunuzu onaylamalısınız.';
   return e;

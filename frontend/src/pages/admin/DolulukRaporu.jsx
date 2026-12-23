@@ -169,7 +169,7 @@ export default function DolulukRaporu() {
       <PageHeader
         icon="bi-bar-chart-line"
         title="Doluluk Raporu"
-        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen tarih aralığında saatlik giriş yoğunluğu, ortalama doluluk ve günlük özet (UC-10).`}
+        subtitle={`${lot ? lotName(lot) : 'Tüm otoparklar'} · seçilen tarih aralığında saatlik giriş yoğunluğu, ortalama doluluk ve günlük özet.`}
         actions={
           <>
             <ReportExportButtons
@@ -211,7 +211,7 @@ export default function DolulukRaporu() {
       ) : report && !hasData ? (
         <div className="card">
           <EmptyState icon="bi-bar-chart" title="Bu aralıkta veri yok">
-            Seçilen tarihlerde giriş kaydı yok. Başka bir aralık seçin ya da Yönetim Paneli&apos;nden demo verisi üretin.
+            Seçilen tarihlerde giriş kaydı yok. Başka bir aralık seçin.
           </EmptyState>
         </div>
       ) : report ? (

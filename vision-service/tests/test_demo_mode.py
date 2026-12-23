@@ -13,7 +13,7 @@ import numpy as np
 from app.agents.gate_agent import GateAgent
 from app.agents.manager import AgentManager, load_camera_config
 from app.agents.occupancy_agent import OccupancyAgent
-from app.agents.voting import PlateVoter
+from app.agents.voting import PlateTracker
 from app.config import BASE_DIR, Settings
 from app.pipeline.demo_detector import ColorVehicleDetector
 from app.pipeline.occupancy import evaluate_slots, load_layout
@@ -100,7 +100,7 @@ class VideoLoopTests(unittest.TestCase):
                                        recognizer=SimpleNamespace(recognize=lambda *a, **k: []),
                                        unavailable_reason=lambda n: None)
             agent = GateAgent("giris-demo", path, gate="Entry", registry=registry, backend=None,
-                              voter=PlateVoter(), target_fps=0)
+                              voter=PlateTracker(), target_fps=0)
             agent.start()
             try:
                 end = time.time() + 5

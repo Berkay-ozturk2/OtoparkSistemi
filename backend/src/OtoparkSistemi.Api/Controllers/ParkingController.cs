@@ -56,6 +56,11 @@ public class ParkingController(ParkingService parking) : ControllerBase
     public async Task<ActionResult<List<TariffDto>>> Tariffs(CancellationToken ct) =>
         Ok(await parking.GetActiveTariffsAsync(ct));
 
+    /// <summary>Ücretsiz süre, ödeme sonrası çıkış süresi ve günlük tavan (yönetici ayarlarından).</summary>
+    [HttpGet("fee-rules")]
+    public async Task<ActionResult<FeeRulesDto>> FeeRules(CancellationToken ct) =>
+        Ok(await parking.GetFeeRulesAsync(ct));
+
     /// <summary>
     /// Konu 1: varış anındaki boş yer tahmini (minutes: 0–180, varsayılan 30). Tahmin servisi kapalıysa anlık boş
     /// sayısı döner (method = "anlik"). predictedFree normal araçlar içindir; predictedFreeLow/High %80 aralık.

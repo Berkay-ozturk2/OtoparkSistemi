@@ -107,13 +107,13 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         return await GetDtoAsync(sub.Id, ct);
     }
 
-    /// <summary>Sürücü yalnızca kendi BEKLEYEN başvurusunu geri çekebilir.</summary>
+    /// <summary>Sürücü yalnızca kendi bekleyen başvurusunu ya da onaylanmış ama ödenmemiş aboneliğini geri çekebilir.</summary>
     public async Task<SubscriptionDto> CancelOwnAsync(int userId, int id, CancellationToken ct = default)
     {
         var sub = await db.Subscriptions.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId, ct)
                   ?? throw AppException.NotFound("Abonelik başvurusu bulunamadı.");
-        if (sub.Status != SubscriptionStatus.Pending)
-            throw AppException.BadRequest("Yalnızca değerlendirme bekleyen başvurular geri çekilebilir.");
+        if (sub.Status != SubscriptionStatus.Pending && !IsAwaitingPayment(sub, Now))
+            throw AppException.BadRequest("Yalnızca değerlendirme veya ödeme bekleyen başvurular geri çekilebilir.");
         sub.Status = SubscriptionStatus.Cancelled;
         sub.ReviewedAt = Now;
         await db.SaveChangesAsync(ct);
@@ -165,6 +165,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
                         throw AppException.BadRequest("Yalnızca bekleyen başvurular onaylanabilir.");
                     await EnsureNoOpenSubscriptionAsync(sub.Plate, sub.LotId, now, excludeId: sub.Id, ct);
                     if (sub.StartDate < now.Date) sub.StartDate = now.Date;
+                    // Onay ücreti tahsil etmez: abonelik, sürücü ödeyince (MarkPaid) geçerli olur
                     sub.EndDate = sub.StartDate.AddMonths(SubscriptionPricing.MonthsOf(sub.Plan));
                     break;
                 case SubscriptionStatus.Rejected:
@@ -192,8 +193,8 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     }
 
     /// <summary>
-    /// Yıllık rapor: onaylanan (Active ya da sonradan iptal edilen) abonelikler onay ayına göre sayılır; gelir paket
-    /// ücretlerinin toplamıdır. Anlık sayılar (aktif, bekleyen, yakında bitecek) yıl filtresinden bağımsızdır.
+    /// Yıllık rapor: onaylanan (Active ya da sonradan iptal edilen) abonelikler onay ayına göre sayılır; gelir yalnızca
+    /// ödenmiş aboneliklerin paket ücretleridir ve ödeme ayına yazılır. Anlık sayılar (aktif, bekleyen, yakında bitecek) yıl filtresinden bağımsızdır.
     /// </summary>
     public async Task<SubscriptionReportDto> GetReportAsync(int? year, string? lotCode, CancellationToken ct = default)
     {
@@ -214,6 +215,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
             .Where(s => s.EndDate.HasValue && s.ReviewedAt.HasValue && s.ReviewedAt.Value.Year == y &&
                         s.Status is SubscriptionStatus.Active or SubscriptionStatus.Cancelled)
             .ToList();
+        var paid = all.Where(s => s.PaidAt.HasValue && s.PaidAt.Value.Year == y).ToList();
         var months = Enumerable.Range(1, 12).Select(m =>
         {
             var inMonth = approved.Where(s => s.ReviewedAt!.Value.Month == m).ToList();
@@ -221,7 +223,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
                 m,
                 inMonth.Count(s => s.Plan == SubscriptionPlan.Monthly),
                 inMonth.Count(s => s.Plan == SubscriptionPlan.Yearly),
-                inMonth.Sum(s => s.Price));
+                paid.Where(s => s.PaidAt!.Value.Month == m).Sum(s => s.Price));
         }).ToList();
 
         var current = all.Where(s => IsCurrent(s, now)).ToList();
@@ -230,7 +232,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
             y,
             approved.Count(s => s.Plan == SubscriptionPlan.Monthly),
             approved.Count(s => s.Plan == SubscriptionPlan.Yearly),
-            approved.Sum(s => s.Price),
+            paid.Sum(s => s.Price),
             current.Count,
             current.Count(s => s.Plan == SubscriptionPlan.Monthly),
             current.Count(s => s.Plan == SubscriptionPlan.Yearly),
@@ -241,11 +243,25 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
 
     // ---------------- yardımcılar ----------------
 
+    /// <summary>Geçerli abonelik: onaylı, ödenmiş ve başlangıç–bitiş aralığında.</summary>
     public static bool IsCurrent(Subscription s, DateTime now) =>
-        s.Status == SubscriptionStatus.Active && s.EndDate.HasValue && s.StartDate <= now && s.EndDate.Value > now;
+        s.Status == SubscriptionStatus.Active && s.PaidAt.HasValue && s.EndDate.HasValue && s.StartDate <= now && s.EndDate.Value > now;
 
     public static bool IsExpired(Subscription s, DateTime now) =>
         s.Status == SubscriptionStatus.Active && s.EndDate.HasValue && s.EndDate.Value <= now;
+
+    /// <summary>Onaylandı ama ücreti ödenmedi (süresi de geçmedi).</summary>
+    public static bool IsAwaitingPayment(Subscription s, DateTime now) =>
+        s.Status == SubscriptionStatus.Active && !s.PaidAt.HasValue && !IsExpired(s, now);
+
+    /// <summary>Ödeme alındı: başlangıç geçmişte kaldıysa süre ödeme gününden başlar (abone gün kaybetmez).</summary>
+    public static void MarkPaid(Subscription s, DateTime now)
+    {
+        s.PaidAt = now;
+        if (s.StartDate >= now.Date) return;
+        s.StartDate = now.Date;
+        s.EndDate = s.StartDate.AddMonths(SubscriptionPricing.MonthsOf(s.Plan));
+    }
 
     private IQueryable<Subscription> Query() =>
         db.Subscriptions.AsNoTracking().Include(s => s.User).Include(s => s.Lot);
@@ -259,7 +275,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     private static SubscriptionDto ToDto(Subscription s, DateTime now) =>
         new(s.Id, s.Plate, s.HolderName, s.Phone, s.UserId, s.User?.Email, s.Lot?.Code ?? string.Empty, s.Lot?.Name ?? string.Empty,
             s.Plan, s.Price, s.Status, s.StartDate, s.EndDate, s.Note, s.CreatedAt, s.ReviewedAt, s.ReviewedBy,
-            IsCurrent(s, now), IsExpired(s, now));
+            IsCurrent(s, now), IsExpired(s, now), s.PaidAt, IsAwaitingPayment(s, now));
 
     /// <summary>Aynı otoparkta aynı plakanın bekleyen veya süresi dolmamış onaylı aboneliği varsa 409.</summary>
     private async Task EnsureNoOpenSubscriptionAsync(string plate, int lotId, DateTime now, int? excludeId, CancellationToken ct)

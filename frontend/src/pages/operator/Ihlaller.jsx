@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getViolations } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
-import LotSelector from '../../components/LotSelector';
+import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -14,7 +14,7 @@ import { useToast } from '../../components/Toast';
 import { useLot } from '../../lot/LotContext';
 import { playAlertSound as playAlert } from '../../platform/bridge';
 import { downloadCsv } from '../../utils/csv';
-import { VIOLATION_STATUS, formatDateTime, timeAgo, violationStatus } from '../../utils/format';
+import { VIOLATION_STATUS, floorLabel, formatDateTime, timeAgo, violationStatus } from '../../utils/format';
 
 const STATUS_OPTIONS = [
   { value: 'Open', label: 'Açık' },
@@ -27,8 +27,10 @@ const STATUS_OPTIONS = [
 export default function Ihlaller() {
   const toast = useToast();
   const navigate = useNavigate();
+  // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
   const { lotCode: ctxLot, setLotCode, lotName } = useLot();
-  const [lot, setLot] = useState(ctxLot);
+  const [allLots, setAllLots] = useState(false);
+  const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
   const [status, setStatus] = useState('Open');
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +129,7 @@ export default function Ihlaller() {
         <div className="card-body d-flex flex-wrap align-items-end gap-3">
           <div>
             <div className="form-label small fw-semibold mb-1">Otopark</div>
-            <LotSelector value={lot} onChange={setLot} allowAll align="start" />
+            <AllLotsSwitch id="ih-all-lots" checked={allLots} onChange={setAllLots} className="py-1" />
           </div>
           <div>
             <div className="form-label small fw-semibold mb-1">Durum</div>
@@ -193,7 +195,7 @@ export default function Ihlaller() {
                           </span>
                           <div className="small text-secondary">
                             {v.zoneCode && <>{v.zoneCode} bölgesi</>}
-                            {v.floor != null && <> · Kat {v.floor}</>}
+                            {v.floor != null && <> · {floorLabel(v.floor)}</>}
                           </div>
                         </td>
                         <td className="small text-nowrap">

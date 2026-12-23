@@ -52,8 +52,9 @@ public sealed class TestDb : IDisposable
         Gate = new GateService(Db, Parking, new NullRealtimeNotifier(), Clock);
         var audit = new AuditService(Db, new HttpContextAccessor(), Clock);
         Audit = audit;
-        Payments = new PaymentService(Db, Parking, new MockPaymentProvider(Clock), audit, Clock);
-        Reservations = new ReservationService(Db, Parking, Clock);
+        var provider = new MockPaymentProvider(Clock);
+        Payments = new PaymentService(Db, Parking, provider, audit, Clock);
+        Reservations = new ReservationService(Db, Parking, provider, Clock);
         Permits = new PermitService(Db, new NullRealtimeNotifier(), Clock);
     }
 

@@ -130,4 +130,58 @@ public class ReservationSlotTests : IDisposable
         var charge = _t.Parking.ComputeCharge(session, ctx, _t.Now);
         Assert.Equal(40m, charge.Prepaid); // yalnızca rezervasyon ücreti düşülür
     }
+
+    [Fact]
+    public async Task Giren_rezervasyonlu_aracin_cebi_cikisa_kadar_bos_gorunmez()
+    {
+        var r = await PaidReservationAsync("B05", _t.Now.AddMinutes(10));
+        await _t.Gate.ProcessAsync(new GateInput("giris-1", GateType.Entry, "06ABC123", 0.95, true, IsManual: false));
+
+        Assert.Equal("B05", (await _t.Parking.LocateAsync("06ABC123")).SlotCode);
+        Assert.True((await _t.Parking.GetSlotsAsync("GAZI")).Single(s => s.Code == "B05").IsOccupied);
+
+        // Kamera cebi yanlışlıkla boş bildirse de başkasına önerilmez
+        var lot = await _t.Parking.ResolveLotAsync("GAZI");
+        await _t.Parking.ApplySlotStatesAsync(lot, new[] { ("B05", false, (double?)0.9) });
+        Assert.True((await _t.Parking.GetSlotsAsync("GAZI")).Single(s => s.Code == "B05").IsReserved);
+
+        _t.Clock.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal(GateDecision.Allowed,
+            (await _t.Gate.ProcessAsync(new GateInput("cikis-1", GateType.Exit, "06ABC123", 0.95, true, IsManual: false))).Decision);
+        var slot = (await _t.Parking.GetSlotsAsync("GAZI")).Single(s => s.Code == "B05");
+        Assert.False(slot.IsOccupied || slot.IsReserved);
+        Assert.Equal(ReservationStatus.Completed, (await _t.Db.Reservations.SingleAsync(x => x.Id == r)).Status);
+    }
+
+    [Fact]
+    public async Task Baslamadan_iptal_edilen_odenmis_rezervasyon_iade_edilir_ve_gelirden_cikar()
+    {
+        var driverId = await DriverIdAsync();
+        var reports = new ReportService(_t.Db, _t.Clock);
+        var id = await PaidReservationAsync("B05", _t.Now.AddHours(3));
+        Assert.Equal(55m, (await reports.GetRevenueAsync(_t.Now.AddDays(-1), _t.Now.AddDays(1), null)).Total);
+
+        var cancelled = await _t.Reservations.CancelAsync(driverId, id);
+        Assert.Equal(ReservationStatus.Cancelled, cancelled.Status);
+        Assert.NotNull(cancelled.RefundedAt);
+        Assert.Equal(PaymentStatus.Refunded, (await _t.Db.Payments.SingleAsync()).Status);
+        Assert.Equal(0m, (await reports.GetRevenueAsync(_t.Now.AddDays(-1), _t.Now.AddDays(1), null)).Total);
+    }
+
+    [Fact]
+    public async Task Baslangictan_sonra_iptalde_iade_yapilmaz()
+    {
+        var id = await PaidReservationAsync("B05", _t.Now.AddMinutes(10));
+        _t.Clock.Advance(TimeSpan.FromMinutes(20));
+        Assert.Null((await _t.Reservations.CancelAsync(await DriverIdAsync(), id)).RefundedAt);
+        Assert.Equal(PaymentStatus.Success, (await _t.Db.Payments.SingleAsync()).Status);
+    }
+
+    private async Task<int> PaidReservationAsync(string slot, DateTime start)
+    {
+        var r = await _t.Reservations.CreateAsync(await DriverIdAsync(),
+            new CreateReservationRequest("06 ABC 123", "GAZI", "B", null, start, start.AddHours(2), slot));
+        Assert.Equal(PaymentStatus.Success, (await _t.Payments.PayAsync(new PayRequest(null, r.Id, GoodCard))).Status);
+        return r.Id;
+    }
 }

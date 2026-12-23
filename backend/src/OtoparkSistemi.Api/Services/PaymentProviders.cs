@@ -12,6 +12,9 @@ public interface IPaymentProvider
 {
     string Name { get; }
     Task<PaymentProviderResult> ChargeAsync(PaymentChargeRequest request, CancellationToken ct = default);
+
+    /// <summary>Başarılı bir tahsilatın tamamını iade eder.</summary>
+    Task<PaymentProviderResult> RefundAsync(string? transactionId, decimal amount, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -54,6 +57,11 @@ public class MockPaymentProvider(TimeProvider clock) : IPaymentProvider
 
         return Fail("Kart numarası geçersiz (Luhn kontrolü başarısız).");
     }
+
+    public Task<PaymentProviderResult> RefundAsync(string? transactionId, decimal amount, CancellationToken ct = default) =>
+        string.IsNullOrWhiteSpace(transactionId) || amount <= 0m
+            ? Fail("İade edilecek işlem bulunamadı.")
+            : Task.FromResult(new PaymentProviderResult(true, transactionId, "İade edildi."));
 
     private bool IsExpiryValid(string? monthText, string? yearText)
     {

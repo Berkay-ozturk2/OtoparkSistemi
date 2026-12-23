@@ -8,7 +8,7 @@ import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import ParkingMap from '../../components/ParkingMap';
 import ErrorAlert from '../../components/ErrorAlert';
 import { normalizePlate, plateError } from '../../utils/plate';
-import { formatCurrency, formatDateTime, formatDuration } from '../../utils/format';
+import { floorLabel, formatCurrency, formatDateTime, formatDuration } from '../../utils/format';
 
 /** UC-06: Araç park konumunu sorgula */
 export default function AracimNerede() {
@@ -140,6 +140,16 @@ export default function AracimNerede() {
                         <i aria-hidden="true" className="bi bi-check-circle me-1" />
                         Ödendi
                       </span>
+                    ) : result.isSubscriber ? (
+                      <span className="badge text-bg-success fs-6">
+                        <i aria-hidden="true" className="bi bi-person-vcard me-1" />
+                        Abone, ücretsiz
+                      </span>
+                    ) : !(Number(result.currentFee) > 0) ? (
+                      <span className="badge text-bg-info fs-6">
+                        <i aria-hidden="true" className="bi bi-gift me-1" />
+                        Şu an ödeme gerekmiyor
+                      </span>
                     ) : (
                       <span className="badge text-bg-warning fs-6">
                         <i aria-hidden="true" className="bi bi-hourglass-split me-1" />
@@ -161,7 +171,12 @@ export default function AracimNerede() {
                       <div className="text-secondary small text-uppercase fw-semibold">Aracınızın bölgesi</div>
                       <div className="fs-4 fw-bold">{result.zoneName}</div>
                       <div className="text-secondary">
-                        {lot?.floors?.find((f) => Number(f.floor) === Number(result.floor))?.name || `Kat ${result.floor}`}
+                        {result.slotCode && (
+                          <>
+                            Park yeri <strong>{result.slotCode}</strong> ·{' '}
+                          </>
+                        )}
+                        {floorLabel(result.floor, lot?.floors)}
                       </div>
                     </div>
                   </div>
@@ -203,7 +218,7 @@ export default function AracimNerede() {
                 Krokide konum{result.lotName ? ` — ${result.lotName}` : ''}
               </div>
               <div className="card-body">
-                <ParkingMap lot={lot} slots={slots} zones={zones} highlightZone={result.zoneCode} />
+                <ParkingMap lot={lot} slots={slots} zones={zones} highlightZone={result.zoneCode} highlightSlot={result.slotCode} />
               </div>
             </RevealItem>
           )}

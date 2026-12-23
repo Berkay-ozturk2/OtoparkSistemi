@@ -7,10 +7,11 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from app.agents.base_agent import BaseCameraAgent
+from app.agents.base_agent import BaseCameraAgent, is_camera_source, parse_source
+from app.agents.camera_devices import NamedCamera
 from app.agents.gate_agent import GateAgent
 from app.agents.occupancy_agent import OccupancyAgent
-from app.agents.voting import PlateVoter
+from app.agents.voting import PlateTracker
 from app.backend_client import BackendClient
 from app.config import Settings
 from app.model_registry import ModelRegistry
@@ -56,13 +57,18 @@ class AgentManager:
             enabled=bool(cfg.get("enabled", False)),
             name=cfg.get("name"),
             lot_code=str(cfg.get("lotCode", "GAZI")),
+            camera_width=int(cfg.get("width", s.CAMERA_WIDTH) or 0) or None,
+            camera_height=int(cfg.get("height", s.CAMERA_HEIGHT) or 0) or None,
+            iriun_autostart=s.IRIUN_AUTOSTART,
+            iriun_path=s.IRIUN_PATH,
         )
         if agent_type == "Gate":
-            voter = PlateVoter(
-                window_seconds=float(cfg.get("voteWindowSeconds", s.VOTE_WINDOW_SECONDS)),
-                min_reads=int(cfg.get("voteMinReads", s.VOTE_MIN_READS)),
+            voter = PlateTracker(
+                min_reads=int(cfg.get("minReads", s.PLATE_MIN_READS)),
+                min_agreement=float(cfg.get("minAgreement", s.PLATE_MIN_AGREEMENT)),
+                track_timeout=float(cfg.get("trackTimeoutSeconds", s.PLATE_TRACK_TIMEOUT)),
                 cooldown_seconds=float(cfg.get("cooldownSeconds", s.PLATE_COOLDOWN_SECONDS)),
-                invalid_cooldown_seconds=float(cfg.get("invalidCooldownSeconds", s.INVALID_COOLDOWN_SECONDS)),
+                similar_cooldown_seconds=float(cfg.get("similarCooldownSeconds", s.SIMILAR_PLATE_SECONDS)),
             )
             return GateAgent(
                 str(cfg["id"]), gate=str(cfg.get("gate", "Entry")), registry=self.registry, backend=self.backend,
@@ -102,7 +108,7 @@ class AgentManager:
         for agent in self.agents.values():
             if not agent.enabled:
                 continue
-            if agent.agent_type == "Gate" and isinstance(agent.source, int):
+            if agent.agent_type == "Gate" and is_camera_source(agent.source):
                 if agent.source in started_webcam_gates:
                     log.warning("[%s] aynı webcam'i (%s) kullanan başka bir giriş/çıkış ajanı zaten açık; "
                                 "bu ajan otomatik başlatılmadı (Kamera Testi'nden geçiş yapın)", agent.id, agent.source)
@@ -144,7 +150,7 @@ class AgentManager:
     def _stop_conflicting_gates(self, agent: BaseCameraAgent) -> None:
         """Aynı webcam'i kullanan giriş ve çıkış ajanı aynı anda çalışırsa her plaka hem giriş hem çıkış
         sayılır. Bu yüzden tek kamerayla test ederken birini başlatmak diğerini durdurur."""
-        if agent.agent_type != "Gate" or not isinstance(agent.source, int):
+        if agent.agent_type != "Gate" or not is_camera_source(agent.source):
             return
         for other in self.agents.values():
             if other is agent or other.agent_type != "Gate" or other.source != agent.source:
@@ -175,6 +181,54 @@ class AgentManager:
         if was_running:
             self.start(agent.id)
         return agent
+
+    def set_webcam(self, agent_id: str, index: int) -> Optional[BaseCameraAgent]:
+        """Ajanın görüntü kaynağını bilgisayara bağlı bir webcam numarasına çevirir (ör. telefonla
+        kullanılan Iriun Webcam "1"). Çalışan ajan yeni kamerayla yeniden başlatılır. Değişiklik servis
+        yeniden başlayana kadar geçerlidir (kalıcı ayar için cameras.yaml: source)."""
+        agent = self.agents.get(agent_id)
+        if agent is None:
+            return None
+        index = int(index)
+        if index < 0:
+            raise ValueError("Webcam numarası 0 ya da daha büyük olmalı")
+        was_running = agent.running
+        if was_running:
+            agent.stop()
+        agent.source_raw = str(index)
+        agent.source = index
+        agent.resolved_index = None
+        agent.last_error = None
+        log.info("[%s] kamera kaynağı: webcam %d", agent.id, index)
+        if was_running:
+            self.start(agent.id)
+        return agent
+
+    def set_named_camera(self, agent_id: str, source: str = "iriun") -> Optional[BaseCameraAgent]:
+        """Ajanın kaynağını adıyla bulunan kameraya çevirir ("iriun" = Iriun Webcam telefon kamerası).
+        Numara kaysa da doğru kamera açılır. Yalnızca adlandırılmış kamera kabul edilir (dosya/URL değil)."""
+        agent = self.agents.get(agent_id)
+        if agent is None:
+            return None
+        parsed = parse_source(source)
+        if not isinstance(parsed, NamedCamera):
+            raise ValueError("Adıyla kamera bekleniyor (ör. iriun)")
+        was_running = agent.running
+        if was_running:
+            agent.stop()
+        agent.source_raw = str(source)
+        agent.source = parsed
+        agent.resolved_index = None
+        agent.last_error = None
+        log.info("[%s] kamera kaynağı: %s (adıyla)", agent.id, parsed)
+        if was_running:
+            self.start(agent.id)
+        return agent
+
+    def webcam_users(self, index: int) -> List[str]:
+        """Bu webcam numarasını kullanan ve çalışan ajanlar (adıyla açılan kamera da bulunduğu numarayla)."""
+        return [a.id for a in self.agents.values()
+                if a.running and (a.source == index or getattr(a, "resolved_index", None) == index)]
 
     def stop(self, agent_id: str) -> Optional[BaseCameraAgent]:
         agent = self.agents.get(agent_id)

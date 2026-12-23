@@ -1,92 +1,106 @@
-"""Çok kareli oylama ve tekrar önleme testleri."""
+"""Çok kareli oylama (PlateTracker / PlakaTakipci) ve tekrar önleme testleri."""
 import unittest
 
-from app.agents.voting import PlateVoter, Reading
+from app.agents.voting import PlateTracker
+from app.pipeline.recognizer import PlateResult
 
 
-def R(text, t, valid=True, conf=0.8):
-    return Reading(text=text, valid=valid, confidence=conf, timestamp=t, crop=None, raw_text=text)
+def R(text, box=(100, 100, 220, 130), valid=True, conf=0.9, char_confs=None, truncated=False):
+    return PlateResult(plate=text, raw_text=text, confidence=conf, format_valid=valid, bbox=list(box),
+                       detection_confidence=0.95, ocr_confidence=conf, ocr_engine="test",
+                       char_confidences=list(char_confs) if char_confs else [conf] * len(text),
+                       suspect_truncated=truncated)
 
 
-class VotingTests(unittest.TestCase):
+class TrackerTests(unittest.TestCase):
     def test_needs_min_reads(self):
-        v = PlateVoter(window_seconds=1.5, min_reads=3)
-        self.assertIsNone(v.add(R("34ABC123", 0.0)))
-        self.assertIsNone(v.add(R("34ABC123", 0.2)))
-        res = v.add(R("34ABC123", 0.4))
-        self.assertIsNotNone(res)
-        self.assertEqual(res.plate, "34ABC123")
-        self.assertTrue(res.valid)
-        self.assertEqual(res.votes, 3)
+        t = PlateTracker(min_reads=4)
+        for i in range(3):
+            self.assertEqual(t.update([R("34ABC123")], 10.0 + i * 0.2), [])
+        out = t.update([R("34ABC123")], 10.6)
+        self.assertEqual(len(out), 1)
+        self.assertEqual((out[0].plate, out[0].valid, out[0].votes), ("34ABC123", True, 4))
+        self.assertAlmostEqual(out[0].confidence, 0.95)    # 0.5 × 1.0 uzlaşma + 0.5 × 0.9 karakter
 
-    def test_majority_wins_and_mean_confidence(self):
-        v = PlateVoter(min_reads=3)
-        v.add(R("34ABC123", 0.0, conf=0.9))
-        v.add(R("34ABC128", 0.1, conf=0.95))
-        res = v.add(R("34ABC123", 0.2, conf=0.7))
-        self.assertEqual(res.plate, "34ABC123")
-        self.assertAlmostEqual(res.confidence, 0.8, places=3)
-        self.assertEqual((res.votes, res.total), (2, 3))
+    def test_character_voting_fixes_single_frame_error(self):
+        t = PlateTracker(min_reads=4, min_agreement=0.6)
+        reads = ["06ZGV89", "06ZCV89", "06ZGV89", "06ZGV89", "06ZGV89"]
+        decided = []
+        for i, text in enumerate(reads):
+            decided += t.update([R(text)], i * 0.2)
+        self.assertEqual([d.plate for d in decided], ["06ZGV89"])
 
-    def test_tie_broken_by_confidence(self):
-        v = PlateVoter(min_reads=2)
-        v.add(R("34ABC123", 0.0, conf=0.6))
-        res = v.add(R("34ABC128", 0.1, conf=0.9))
-        self.assertEqual(res.plate, "34ABC128")
+    def test_low_agreement_waits(self):
+        t = PlateTracker(min_reads=4, min_agreement=0.75)
+        out = []
+        for i, text in enumerate(["06ZGV89", "06ZCV89", "06ZGV89", "06ZCV89"]):
+            out += t.update([R(text)], i * 0.2)
+        self.assertEqual(out, [])                          # G/C yarı yarıya: onay yok
 
-    def test_valid_preferred_over_invalid(self):
-        v = PlateVoter(min_reads=3)
-        v.add(R("34ABC12X", 0.0, valid=False))
-        v.add(R("34ABC12X", 0.1, valid=False))
-        res = v.add(R("34ABC123", 0.2))
-        self.assertEqual(res.plate, "34ABC123")
-        self.assertTrue(res.valid)
+    def test_invalid_reads_never_confirmed(self):
+        t = PlateTracker(min_reads=2)
+        out = []
+        for i in range(6):
+            out += t.update([R("ABC", valid=False)], i * 0.2)
+        self.assertEqual(out, [])
+        self.assertEqual(len(t.tracks), 1)                 # okunamayan plaka da izi canlı tutar
 
-    def test_window_expires_old_reads(self):
-        v = PlateVoter(window_seconds=1.5, min_reads=3)
-        v.add(R("34ABC123", 0.0))
-        v.add(R("34ABC123", 0.5))
-        self.assertIsNone(v.add(R("34ABC123", 2.5)))  # ilk ikisi pencere dışında
-        self.assertEqual(v.pending, 1)
+    def test_sent_once_per_track_and_cooldown(self):
+        t = PlateTracker(min_reads=2, cooldown_seconds=30, track_timeout=1.0)
+        out = []
+        for i in range(10):
+            out += t.update([R("34ABC123")], i * 0.2)
+        self.assertEqual(len(out), 1)
+        # Araç gitti: boş kareler izi kapatır (ajan her karede update çağırır)
+        t.update([], 5.0)
+        self.assertEqual(t.tracks, [])
+        # Aynı araç yeniden görünse de cooldown içinde gönderilmez
+        out2 = []
+        for i in range(4):
+            out2 += t.update([R("34ABC123")], 10.0 + i * 0.2)
+        self.assertEqual(out2, [])
+        t.update([], 45.0)
+        out3 = []
+        for i in range(4):
+            out3 += t.update([R("34ABC123")], 50.0 + i * 0.2)
+        self.assertEqual(len(out3), 1)                     # cooldown bitti
 
-    def test_cooldown_blocks_repeat(self):
-        v = PlateVoter(min_reads=1, cooldown_seconds=30)
-        self.assertIsNotNone(v.add(R("34ABC123", 0.0)))
-        self.assertIsNone(v.add(R("34ABC123", 5.0)))
-        self.assertIsNone(v.add(R("34ABC128", 6.0)))   # 1 karakter farklı okuma da engellenir
-        self.assertIsNotNone(v.add(R("06AB123", 7.0)))   # başka araç hemen geçebilir
-        self.assertIsNotNone(v.add(R("34ABC123", 31.0)))  # süre doldu
+    def test_one_char_different_reading_suppressed(self):
+        t = PlateTracker(min_reads=2, cooldown_seconds=60, similar_cooldown_seconds=30, track_timeout=1.0)
+        out = []
+        for i in range(3):
+            out += t.update([R("34MM1171")], i * 0.2)
+        t.update([], 3.0)
+        for i in range(3):
+            out += t.update([R("34MM171")], 5.0 + i * 0.2)   # aynı araç, yeni iz, 1 karakter eksik
+        self.assertEqual([d.plate for d in out], ["34MM1171"])
 
-    def test_invalid_requires_agreement_and_is_rate_limited(self):
-        v = PlateVoter(min_reads=3, invalid_cooldown_seconds=15, cooldown_seconds=30)
-        v.add(R("ABCD", 0.0, valid=False))
-        v.add(R("EFGH", 0.1, valid=False))
-        self.assertIsNone(v.add(R("IJKL", 0.2, valid=False)))  # hepsi farklı — gönderme
-        v.reset()
-        v.add(R("34ABX12", 1.0, valid=False))
-        v.add(R("34ABX12", 1.1, valid=False))
-        res = v.add(R("ZZZZ", 1.2, valid=False))
-        self.assertIsNotNone(res)
-        self.assertFalse(res.valid)
-        self.assertEqual(res.plate, "34ABX12")
-        v.add(R("99QQQ1", 2.0, valid=False))
-        v.add(R("99QQQ1", 2.1, valid=False))
-        self.assertIsNone(v.add(R("99QQQ1", 2.2, valid=False)))  # geçersiz gönderim seyreltilir
+    def test_two_plates_in_same_frame(self):
+        t = PlateTracker(min_reads=3)
+        a, b = (50, 300, 170, 330), (600, 320, 720, 350)
+        out = []
+        for i in range(3):
+            out += t.update([R("34ABC123", a), R("06YZ1234", b)], i * 0.2)
+        self.assertEqual(sorted(d.plate for d in out), ["06YZ1234", "34ABC123"])
 
-    def test_send_invalid_disabled(self):
-        v = PlateVoter(min_reads=2, send_invalid=False)
-        v.add(R("XXXX1", 0.0, valid=False))
-        self.assertIsNone(v.add(R("XXXX1", 0.1, valid=False)))
+    def test_longer_reading_wins_over_dropped_edge_char(self):
+        """Model kenardaki karakteri sık düşürür (66AAV714 -> 66AAV71); kısa okumalar kesik şüpheli."""
+        t = PlateTracker(min_reads=3, min_agreement=0.6)
+        reads = [("66AAV714", False), ("66AAV71", True), ("66AAV714", False), ("66AAV71", True),
+                 ("66AAV714", False), ("66AAV714", False)]
+        out = []
+        for i, (text, trunc) in enumerate(reads):
+            out += t.update([R(text, truncated=trunc)], i * 0.2)
+        self.assertEqual([d.plate for d in out], ["66AAV714"])
 
-    def test_short_text_ignored(self):
-        v = PlateVoter(min_reads=1)
-        self.assertIsNone(v.add(R("34", 0.0, valid=False)))
-
-    def test_best_crop_selected(self):
-        v = PlateVoter(min_reads=2)
-        v.add(Reading("34ABC123", True, 0.5, 0.0, crop="dusuk"))
-        res = v.add(Reading("34ABC123", True, 0.9, 0.1, crop="yuksek"))
-        self.assertEqual(res.crop, "yuksek")
+    def test_crop_kept_for_backend(self):
+        import numpy as np
+        t = PlateTracker(min_reads=2)
+        r1, r2 = R("34ABC123", conf=0.6), R("34ABC123", conf=0.95)
+        r1.crop, r2.crop = np.zeros((10, 30, 3), np.uint8), np.ones((10, 30, 3), np.uint8)
+        t.update([r1], 0.0)
+        out = t.update([r2], 0.2)
+        self.assertEqual(int(out[0].crop.max()), 1)         # en net okumanın kırpıntısı
 
 
 if __name__ == "__main__":

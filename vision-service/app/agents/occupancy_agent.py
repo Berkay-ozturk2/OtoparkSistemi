@@ -92,8 +92,9 @@ class OccupancyAgent(BaseCameraAgent):
             self.on_start()
         vd = self._demo_detector or self.registry.vehicle_detector
         if not vd.ready:
-            self.last_error = self.registry.unavailable_reason(["vehicle"]) or "Araç modeli hazır değil"
+            self._model_waiting(self.registry.unavailable_reason(["vehicle"]) or "Araç modeli hazır değil")
             return frame
+        self._model_ready()
         h, w = frame.shape[:2]
         layout = self.layout.scaled(w, h)
         vehicles = vd.detect(frame, conf=self.vehicle_conf)

@@ -38,6 +38,11 @@ export function locateVehicle(plate) {
   return api.get(`/api/parking/locate/${encodeURIComponent(plate)}`, { auth: false });
 }
 
+/** { freeMinutes, gracePeriodMinutes, dailyMaxFee } — yönetici ayarlarından */
+export function getFeeRules() {
+  return api.get('/api/parking/fee-rules', { auth: false });
+}
+
 /** Aktif tarifeler: [{ id, name, minMinutes, maxMinutes, price, isActive }] */
 export function getPublicTariffs() {
   return api.get('/api/parking/tariffs', { auth: false });

@@ -15,8 +15,6 @@ namespace OtoparkSistemi.Api.Controllers;
 public class AuthController(AppDbContext db, TokenService tokens, AuditService audit, TimeProvider clock, LoginThrottle throttle)
     : ControllerBase
 {
-    public const int MinPasswordLength = 8;
-
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Login)]
@@ -75,8 +73,8 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
             throw AppException.BadRequest("Ad soyad zorunludur.");
         if (string.IsNullOrWhiteSpace(request.Email) || !request.Email.Contains('@'))
             throw AppException.BadRequest("Geçerli bir e-posta adresi giriniz.");
-        if (string.IsNullOrEmpty(request.Password) || request.Password.Length < MinPasswordLength)
-            throw AppException.BadRequest($"Parola en az {MinPasswordLength} karakter olmalıdır.");
+        if (Passwords.PolicyError(request.Password) is { } passwordError)
+            throw AppException.BadRequest(passwordError);
         if (!request.KvkkAccepted)
             throw AppException.BadRequest("Kayıt için KVKK aydınlatma metnini onaylamanız gerekir.");
 
@@ -90,7 +88,7 @@ public class AuthController(AppDbContext db, TokenService tokens, AuditService a
             FullName = request.FullName.Trim(),
             Email = email,
             Phone = (request.Phone ?? string.Empty).Trim(),
-            PasswordHash = Passwords.Hash(request.Password),
+            PasswordHash = Passwords.Hash(request.Password!),
             Role = UserRole.Driver,
             IsActive = true,
             KvkkAccepted = true,

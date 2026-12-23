@@ -178,6 +178,9 @@ public class Reservation
     public ReservationStatus Status { get; set; } = ReservationStatus.PendingPayment;
     public DateTime CreatedAt { get; set; }
     public DateTime? PaidAt { get; set; }
+
+    /// <summary>Ön ödemenin iade edildiği an (başlamadan iptal edilen ödenmiş rezervasyon).</summary>
+    public DateTime? RefundedAt { get; set; }
 }
 
 public class Payment
@@ -187,6 +190,8 @@ public class Payment
     public ParkingSession? Session { get; set; }
     public int? ReservationId { get; set; }
     public Reservation? Reservation { get; set; }
+    public int? SubscriptionId { get; set; }
+    public Subscription? Subscription { get; set; }
     public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; }
     public PaymentStatus Status { get; set; }
@@ -352,8 +357,9 @@ public class Violation
 }
 
 /// <summary>
-/// Aylık / yıllık abonelik. Sürücü başvurur (Pending), yönetici onaylar (Active) veya reddeder.
-/// Başlangıç ve bitiş tarihleri onay anında kesinleşir; bitiş geçince abonelik kendiliğinden sona ermiş sayılır.
+/// Aylık / yıllık abonelik. Sürücü başvurur (Pending), yönetici onaylar (Active) veya reddeder; onaydan sonra sürücü
+/// ücreti öder (PaidAt). Ödenmemiş abonelik geçerli sayılmaz: araç normal tarifeden ücretlendirilir.
+/// Bitiş geçince abonelik kendiliğinden sona ermiş sayılır.
 /// </summary>
 public class Subscription
 {
@@ -371,9 +377,12 @@ public class Subscription
     public decimal Price { get; set; }
     public SubscriptionStatus Status { get; set; } = SubscriptionStatus.Pending;
 
-    /// <summary>Başvuruda istenen başlangıç; onayda bugünden önceyse bugüne çekilir.</summary>
+    /// <summary>Başvuruda istenen başlangıç; onayda ya da ödemede bugünden önceyse bugüne çekilir.</summary>
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
+
+    /// <summary>Abonelik ücretinin ödendiği an. Boşsa abonelik onaylı olsa bile henüz geçerli değildir.</summary>
+    public DateTime? PaidAt { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }

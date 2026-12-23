@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents.manager import AgentManager
+from app.agents.shared_camera import probe_webcams
 from app.backend_client import BackendClient, utc_now_iso
 from app.config import get_settings
 from app.model_registry import ModelRegistry
@@ -30,7 +31,8 @@ from app.pipeline.layouts import LayoutNotFound, LayoutRegistry
 from app.pipeline.occupancy import draw_layout, evaluate_slots
 from app.pipeline.sample_scene import render_sample
 from app.pipeline.recognizer import annotate_plates, best_result, decode_image, to_base64_jpeg
-from app.schemas import (AgentInfo, HealthResponse, LayoutSummary, OccupancyAnalyzeResponse, RecognizeResponse)
+from app.schemas import (AgentInfo, HealthResponse, LayoutSummary, OccupancyAnalyzeResponse, RecognizeResponse,
+                         WebcamProbe)
 
 settings = get_settings()
 logging.basicConfig(
@@ -64,7 +66,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="Akıllı Otopark — Görüntü İşleme Servisi",
     version="1.0.0",
-    description="Plaka tanıma (YOLOv8 + OCR) ve cep doluluk analizi. BMT-315 dönem projesi.",
+    description="Plaka tanıma (YOLOv8 plaka bulucu + YOLOv8 karakter modeli) ve cep doluluk analizi. BMT-315 dönem projesi.",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -181,6 +183,35 @@ def assign_agent(
     return agent.info()
 
 
+@app.post("/agents/{agent_id}/source", response_model=AgentInfo, response_model_by_alias=True)
+def set_agent_source(
+    agent_id: str,
+    webcam: Optional[int] = Query(None, ge=0, le=9, description="Bilgisayara bağlı webcam numarası"),
+    iriun: bool = Query(False, description="true: Iriun Webcam telefon kamerasını adıyla bul (numara kaysa da)"),
+):
+    """Kameranın görüntü kaynağını bir webcam numarasına ya da adıyla Iriun telefon kamerasına çevirir
+    (servis yeniden başlayana kadar). Güvenlik için dosya yolu ya da URL bu uçtan değiştirilemez.
+    Çalışan kamera yeni kaynakla yeniden başlatılır."""
+    agent = _agent_or_404(agent_id)
+    if iriun == (webcam is not None):
+        raise HTTPException(status_code=422, detail="webcam ya da iriun=true parametrelerinden yalnızca biri verilmeli")
+    if iriun:
+        manager.set_named_camera(agent_id, "iriun")
+    else:
+        manager.set_webcam(agent_id, webcam)
+    return agent.info()
+
+
+@app.get("/cameras/webcams", response_model=list[WebcamProbe], response_model_by_alias=True)
+def list_webcams(count: int = Query(4, ge=1, le=8, description="Denenecek webcam sayısı (0..count-1)")):
+    """Bilgisayardaki webcam'leri tarar ve küçük birer önizleme döndürür (telefon kamerasını bulmak için).
+    Önizlemeler yalnızca yanıtta döner, kaydedilmez. Tarama birkaç saniye sürebilir."""
+    items = probe_webcams(count)
+    for item in items:
+        item["usedBy"] = manager.webcam_users(item["index"])
+    return items
+
+
 @app.get("/agents/{agent_id}/snapshot", responses={200: {"content": {"image/jpeg": {}}}})
 def agent_snapshot(agent_id: str):
     agent = _agent_or_404(agent_id)
@@ -204,6 +235,7 @@ async def agent_stream(agent_id: str, request: Request,
     """
     agent = _agent_or_404(agent_id)
     interval = 1.0 / fps
+    poll = min(0.01, interval)  # yeni kareyi sık yokla; yalnızca interval aralıkla gönder (kare atlamasın)
 
     async def frames():
         last = None
@@ -222,11 +254,12 @@ async def agent_stream(agent_id: str, request: Request,
                 else:
                     stopped_since = None
                 data = agent.snapshot()
-                if data is not None and (data is not last or now - last_sent >= 1.0):
+                due = now - last_sent >= interval * 0.9
+                if data is not None and ((data is not last and due) or now - last_sent >= 1.0):
                     last, last_sent = data, now
                     yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
                            + str(len(data)).encode() + b"\r\n\r\n" + data + b"\r\n")
-                await asyncio.sleep(interval)
+                await asyncio.sleep(poll)
         except (asyncio.CancelledError, ConnectionError):  # tarayıcı bağlantıyı kapattı
             return
 
@@ -255,8 +288,8 @@ def recognize(
     message = None
     if not results:
         message = "Görüntüde plaka bulunamadı"
-    elif registry.ocr.name == "none":
-        message = "OCR motoru yüklü değil; yalnızca plaka konumu bulundu (easyocr kurun ya da char_reader.pt ekleyin)"
+    elif not any(r.plate for r in results):
+        message = "Plaka bulundu ama karakterler okunamadı (plaka çok küçük, bulanık ya da açılı olabilir)"
     if forward:
         best = best_result(results)
         if best is None:
@@ -273,7 +306,7 @@ def recognize(
         "backendResponse": backend_response,
         "elapsedMs": round(elapsed, 1),
         "annotatedImageBase64": to_base64_jpeg(annotated, 85, 1280),
-        "ocr": registry.ocr.name,
+        "ocr": registry.ocr_name,
         "message": message,
     }
 

@@ -70,7 +70,11 @@ public class SubscriptionTests : IDisposable
         var approved = await _svc.AdminUpdateAsync(created.Id, new UpdateSubscriptionRequest(SubscriptionStatus.Active, null), "admin@otopark.local");
         Assert.Equal(SubscriptionStatus.Active, approved.Status);
         Assert.Equal(approved.StartDate.AddMonths(12), approved.EndDate);
-        Assert.True(approved.IsCurrent);
+        // Onay tek başına yetmez: ücret ödenince geçerli olur
+        Assert.True(approved.AwaitingPayment);
+        Assert.False(approved.IsCurrent);
+        await PayAsync(created.Id);
+        Assert.True((await _svc.GetMyAsync(_driverId)).Single().IsCurrent);
 
         // Devam eden abonelik varken aynı otoparkta yeni başvuru olmaz
         var again = await Assert.ThrowsAsync<AppException>(() => _svc.CreateAsync(_driverId, Req()));
@@ -115,6 +119,11 @@ public class SubscriptionTests : IDisposable
         await _svc.AdminUpdateAsync(b.Id, new UpdateSubscriptionRequest(SubscriptionStatus.Active, null), "admin");
         await _svc.CreateAsync(_driverId, Req(plate: "34KLM456", lot: _t.Db.ParkingLots.AsNoTracking().First(l => l.Code != "GAZI").Code));
 
+        // Ödenmeden gelir yazılmaz
+        Assert.Equal(0m, (await _svc.GetReportAsync(_t.Now.Year, null)).Revenue);
+        await PayAsync(a.Id);
+        await PayAsync(b.Id);
+
         var report = await _svc.GetReportAsync(_t.Now.Year, null);
         Assert.Equal(1, report.NewMonthly);
         Assert.Equal(1, report.NewYearly);
@@ -129,4 +138,96 @@ public class SubscriptionTests : IDisposable
         _t.Clock.Advance(TimeSpan.FromDays(20));
         Assert.Equal(1, (await _svc.GetReportAsync(null, null)).ExpiringSoon);
     }
+
+    [Fact]
+    public async Task Paid_subscriber_enters_and_leaves_without_fee()
+    {
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        // Ödenmemiş abonelik: 3 saat normal tarifeden ücretlidir ve çıkış açılmaz
+        Assert.Equal(GateDecision.Allowed, (await GateAsync(GateType.Entry)).Decision);
+        _t.Clock.Advance(TimeSpan.FromHours(3));
+        Assert.Equal(GateDecision.Denied, (await GateAsync(GateType.Exit)).Decision);
+        await _t.Payments.CashPaymentAsync(_t.Db.ParkingSessions.Single(s => s.Plate == Plate && s.Status == SessionStatus.Active).Id, null);
+        Assert.Equal(GateDecision.Allowed, (await GateAsync(GateType.Exit)).Decision);
+
+        await PayAsync((await _svc.GetMyAsync(_driverId)).Single().Id);
+        var entry = await GateAsync(GateType.Entry);
+        Assert.Contains("Aboneliğiniz geçerli", entry.Message);
+        _t.Clock.Advance(TimeSpan.FromHours(3));
+        var quote = await _t.Payments.QuoteAsync(Plate);
+        Assert.Equal(0m, quote.Amount);
+        Assert.True(quote.IsSubscriber);
+        Assert.True((await _t.Parking.LocateAsync(Plate)).IsSubscriber);
+        var exit = await GateAsync(GateType.Exit);
+        Assert.Equal(GateDecision.Allowed, exit.Decision);
+        Assert.Contains("Abone", exit.Message);
+    }
+
+    [Fact]
+    public async Task Subscription_is_valid_only_in_its_own_lot_and_period()
+    {
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        await PayAsync((await _svc.GetMyAsync(_driverId)).Single().Id);
+
+        // Başka otoparkta normal tarife
+        await GateAsync(GateType.Entry, "AVM");
+        _t.Clock.Advance(TimeSpan.FromHours(3));
+        Assert.True((await _t.Payments.QuoteAsync(Plate)).Amount > 0m);
+        await _t.Payments.CashPaymentAsync(_t.Db.ParkingSessions.Single(s => s.Plate == Plate && s.Status == SessionStatus.Active).Id, null);
+        await GateAsync(GateType.Exit, "AVM");
+
+        // Abonelik park sırasında biterse yalnızca sonraki süre ücretlenir
+        var end = _t.Db.Subscriptions.Single().EndDate!.Value;
+        _t.Clock.Advance(end - _t.Now - TimeSpan.FromHours(5));
+        await GateAsync(GateType.Entry);
+        _t.Clock.Advance(TimeSpan.FromHours(6));
+        var ctx = await _t.Parking.GetFeeContextAsync();
+        var expected = FeeCalculator.Calculate(TimeSpan.FromHours(1), ctx.Tariffs, ctx.Settings.FreeMinutes, ctx.Settings.DailyMaxFee);
+        Assert.Equal(expected, (await _t.Payments.QuoteAsync(Plate)).Amount);
+    }
+
+    [Fact]
+    public async Task Payment_is_reported_as_revenue_and_unpaid_approval_can_be_withdrawn()
+    {
+        await ApproveAsync(SubscriptionPlan.Yearly);
+        var id = (await _svc.GetMyAsync(_driverId)).Single().Id;
+        await PayAsync(id);
+        await Assert.ThrowsAsync<AppException>(() => PayAsync(id)); // ikinci kez ödenmez
+        await Assert.ThrowsAsync<AppException>(() => _svc.CancelOwnAsync(_driverId, id));
+
+        var reports = new ReportService(_t.Db, _t.Clock);
+        Assert.Equal(15000m, (await reports.GetRevenueAsync(_t.Now.AddDays(-1), _t.Now.AddDays(1), null, "GAZI")).Total);
+        Assert.Equal(0m, (await reports.GetRevenueAsync(_t.Now.AddDays(-1), _t.Now.AddDays(1), null, "AVM")).Total);
+
+        var other = await _svc.CreateAsync(_driverId, Req(lot: "AVM"));
+        await _svc.AdminUpdateAsync(other.Id, new UpdateSubscriptionRequest(SubscriptionStatus.Active, null), "admin");
+        Assert.Equal(SubscriptionStatus.Cancelled, (await _svc.CancelOwnAsync(_driverId, other.Id)).Status);
+    }
+
+    [Fact]
+    public async Task Late_payment_starts_the_period_on_payment_day()
+    {
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        _t.Clock.Advance(TimeSpan.FromDays(5));
+        await PayAsync((await _svc.GetMyAsync(_driverId)).Single().Id);
+        var sub = (await _svc.GetMyAsync(_driverId)).Single();
+        Assert.Equal(_t.Now.Date, sub.StartDate);
+        Assert.Equal(_t.Now.Date.AddMonths(1), sub.EndDate);
+    }
+
+    private async Task ApproveAsync(SubscriptionPlan plan)
+    {
+        var created = await _svc.CreateAsync(_driverId, Req(plan));
+        await _svc.AdminUpdateAsync(created.Id, new UpdateSubscriptionRequest(SubscriptionStatus.Active, null), "admin");
+    }
+
+    private async Task PayAsync(int subscriptionId)
+    {
+        var result = await _t.Payments.PayAsync(new PayRequest(null, null,
+            new CardDto("Test Kullanıcı", "5528790000000008", "12", "2030", "123"), subscriptionId));
+        Assert.Equal(PaymentStatus.Success, result.Status);
+    }
+
+    private Task<GateDecisionResponse> GateAsync(GateType gate, string lot = "GAZI") =>
+        _t.Gate.ProcessAsync(new GateInput("manuel", gate, Plate, 1.0, true, IsManual: true, LotCode: lot));
 }
