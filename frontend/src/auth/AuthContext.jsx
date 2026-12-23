@@ -1,13 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { USER_KEY, setUnauthorizedHandler } from '../api/client';
 import * as authApi from '../api/auth';
-import { secureStorage } from '../platform/bridge';
+import { isDesktop, secureStorage } from '../platform/bridge';
+import { ROLES } from './roles';
 import { queryClient } from '../queryClient';
 import { queryKeys } from '../hooks/queries/keys';
 
 const PRIVATE_QUERY_ROOTS = [queryKeys.operator.all, queryKeys.admin.all, queryKeys.driver.all, queryKeys.subscriptions.all];
 
 const AuthContext = createContext(null);
+
+const DESKTOP_ROLE_ERROR = 'Masaüstü uygulamasına yalnızca Görevli ve Yönetici hesaplarıyla giriş yapılabilir.';
+
+function canUseSession(user) {
+  return !isDesktop() || user?.role === ROLES.Operator || user?.role === ROLES.Admin;
+}
 
 /** JWT'nin exp alanını okur (imza doğrulaması yapılmaz; yalnızca süre kontrolü) */
 function isTokenExpired(token) {
@@ -26,12 +33,13 @@ function loadStored() {
   try {
     const token = secureStorage.getToken();
     const userRaw = localStorage.getItem(USER_KEY);
-    if (!token || !userRaw || isTokenExpired(token)) {
+    const user = userRaw ? JSON.parse(userRaw) : null;
+    if (!token || !user || isTokenExpired(token) || !canUseSession(user)) {
       secureStorage.clearToken();
       localStorage.removeItem(USER_KEY);
       return { token: null, user: null };
     }
-    return { token, user: JSON.parse(userRaw) };
+    return { token, user };
   } catch {
     return { token: null, user: null };
   }
@@ -42,6 +50,7 @@ export function AuthProvider({ children }) {
   const [sessionExpired, setSessionExpired] = useState(false);
 
   const persist = useCallback((token, user) => {
+    if (!canUseSession(user)) throw new Error(DESKTOP_ROLE_ERROR);
     secureStorage.setToken(token);
     try {
       localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -81,6 +90,10 @@ export function AuthProvider({ children }) {
       .getMe()
       .then((user) => {
         if (!cancelled && user && user.role) {
+          if (!canUseSession(user)) {
+            logout();
+            return;
+          }
           try {
             localStorage.setItem(USER_KEY, JSON.stringify(user));
           } catch {
@@ -96,7 +109,7 @@ export function AuthProvider({ children }) {
       cancelled = true;
     };
     // Yalnızca ilk yüklemede / token değiştiğinde
-  }, [state.token]);
+  }, [state.token, logout]);
 
   const login = useCallback(
     async (email, password) => {
@@ -124,6 +137,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(
     async (data) => {
+      if (isDesktop()) throw new Error(DESKTOP_ROLE_ERROR);
       const res = await authApi.register(data);
       persist(res.token, res.user);
       return res.user;
