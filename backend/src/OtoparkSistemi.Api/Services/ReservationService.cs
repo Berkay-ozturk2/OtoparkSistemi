@@ -11,7 +11,7 @@ namespace OtoparkSistemi.Api.Services;
 /// Kapasite kuralı korunur: bölgedeki uygun cep sayısı − çakışan rezervasyon sayısı &gt; 0 olmalı
 /// (bu özellikten önceki, cebi olmayan eski rezervasyonlar da kapasiteden düşer).
 /// </summary>
-public class ReservationService(AppDbContext db, ParkingService parking, IPaymentProvider provider, TimeProvider clock)
+public class ReservationService(AppDbContext db, ParkingService parking, IPaymentProvider provider, EmailNotifier emails, TimeProvider clock)
 {
     public const int MaxDurationHours = 24;
     public const int MaxDaysAhead = 30;
@@ -137,6 +137,8 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
         };
         db.Reservations.Add(reservation);
         await db.SaveChangesAsync(ct);
+        // Ücretli rezervasyonun onayı ödemeyle gelir (PaymentService)
+        if (reservation.Status == ReservationStatus.Confirmed) await emails.ReservationConfirmedAsync(reservation.Id);
         return ToDto(reservation);
     }
 
@@ -212,6 +214,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
 
         r.Status = ReservationStatus.Cancelled;
         await db.SaveChangesAsync(ct);
+        await emails.ReservationCancelledAsync(r.Id);
         return ToDto(r);
     }
 

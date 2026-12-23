@@ -14,7 +14,7 @@ public class SubscriptionTests : IDisposable
 
     public SubscriptionTests()
     {
-        _svc = new SubscriptionService(_t.Db, new SubscriptionPricing { MonthlyPrice = 1500m, YearlyPrice = 15000m }, _t.Clock);
+        _svc = new SubscriptionService(_t.Db, new SubscriptionPricing { MonthlyPrice = 1500m, YearlyPrice = 15000m }, _t.Emails, _t.Clock);
         var driver = _t.Db.Users.First(u => u.Role == UserRole.Driver);
         _driverId = driver.Id;
         if (!_t.Db.Vehicles.Any(v => v.UserId == _driverId && v.Plate == Plate))

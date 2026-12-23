@@ -54,6 +54,8 @@ Mevcut değişkenler aynen kalır (`Database__Provider=PostgreSQL`, `ConnectionS
 |---|---|---|
 | `Privacy__PlateHmacKey` | `base64:` + en az 32 baytlık rastgele anahtar | Anahtar yoksa sunucu her açılışta geçici anahtar üretir ve plaka takma adları eşleşmez (MAHREMIYET.md §3.3) |
 | `Forecast__BaseUrl` | `https://sharkpark-forecast.onrender.com` (3. adımdaki servisin adresi) | Doluluk tahmini. Yoksa tahminler `method: "anlik"` olarak döner |
+| `Email__ApiKey` | Brevo API anahtarı | E-posta bildirimi. Yoksa e-posta gönderilmez, sistem çalışmaya devam eder |
+| `Email__FromAddress` | Brevo'da doğrulanmış gönderen adresi | E-posta bildirimi için zorunludur |
 
 Anahtar üretmek için (PowerShell):
 

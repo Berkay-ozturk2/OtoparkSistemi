@@ -273,6 +273,16 @@ builder.Services.AddHttpClient<ForecastService>((sp, client) =>
 builder.Services.AddScoped<MobilityImpactService>();
 builder.Services.AddHostedService<OccupancyRecorderWorker>();
 
+// ---------------- E-posta bildirimi (Brevo HTTP API) ----------------
+// Anahtar depoda tutulmaz: ortam değişkeni Email__ApiKey veya dotnet user-secrets. Boşsa e-posta kapalıdır.
+builder.Services.AddSingleton(config.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions());
+builder.Services.AddHttpClient(BrevoEmailSender.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<BrevoEmailSender>();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddSingleton<IEmailQueue>(sp => sp.GetRequiredService<EmailQueue>());
+builder.Services.AddScoped<EmailNotifier>();
+builder.Services.AddHostedService<EmailWorker>();
+
 // ---------------- Uygulama servisleri ----------------
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpContextAccessor();

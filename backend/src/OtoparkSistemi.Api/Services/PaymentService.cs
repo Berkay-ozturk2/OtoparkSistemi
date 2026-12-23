@@ -10,6 +10,7 @@ public class PaymentService(
     ParkingService parking,
     IPaymentProvider provider,
     AuditService audit,
+    EmailNotifier emails,
     TimeProvider clock)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -130,6 +131,7 @@ public class PaymentService(
             : $"rezervasyon #{reservation?.Id}";
         await audit.LogAsync(result.Success ? "Kartla ödeme" : "Başarısız kart ödemesi",
             $"Ödeme #{payment.Id}, {target}, tutar {Money.Format(amount)} TL, kart **** {payment.CardLast4}", ct: ct);
+        if (result.Success && reservation != null) await emails.ReservationConfirmedAsync(reservation.Id);
 
         return new PaymentResultDto(payment.Id, payment.Status, amount, result.Message, result.TransactionId);
     }

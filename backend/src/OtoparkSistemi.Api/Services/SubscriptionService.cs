@@ -18,7 +18,7 @@ public sealed class SubscriptionPricing
 }
 
 /// <summary>Abonelik başvurusu (sürücü), onay / ret / iptal ve raporlar (yönetici).</summary>
-public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, TimeProvider clock)
+public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, EmailNotifier emails, TimeProvider clock)
 {
     /// <summary>İstenen başlangıç tarihi en fazla bu kadar gün ileride olabilir.</summary>
     public const int MaxStartDaysAhead = 60;
@@ -156,9 +156,10 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         var now = Now;
         var note = string.IsNullOrWhiteSpace(req.Note) ? null : Truncate(req.Note.Trim(), 500);
 
-        if (req.Status.HasValue && req.Status.Value != sub.Status)
+        var statusChanged = req.Status.HasValue && req.Status.Value != sub.Status;
+        if (statusChanged)
         {
-            switch (req.Status.Value)
+            switch (req.Status!.Value)
             {
                 case SubscriptionStatus.Active:
                     if (sub.Status != SubscriptionStatus.Pending)
@@ -189,6 +190,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         if (req.Note != null) sub.Note = note;
 
         await db.SaveChangesAsync(ct);
+        if (statusChanged) await emails.SubscriptionReviewedAsync(sub.Id);
         return await GetDtoAsync(sub.Id, ct);
     }
 
