@@ -12,7 +12,7 @@ Bu sınır görsel işler içindir. Bu dosyalarda gerçekten değişiklik gereki
 - İki katman vardır. Sayfa, liste, modal, çekmece gibi arayüz geçişleri Motion (`motion/react`) ile ve `motion.js`'teki hazır preset'lerle (`pageTransition`, `modalSpring`, `fadeUpItem` …) yapılır. Sayaç, çizgi ve 3D/tanıtım akışları GSAP kullanır: süre `DUR` / `dur()`, eğri `EASE`, kütüphane oradan dışa aktarılan `gsap`.
 - Bileşende ham süre/eğri sayısı yazılmaz; yeni bir hareket kalıbı gerekiyorsa önce `motion.js`'e adlandırılmış bir preset olarak eklenir.
 - CSS geçişleri `tokens.css`'teki `--ap-dur-*` ve `--ap-ease*` değişkenlerini kullanır. JS ve CSS süreleri eş kalır: `--ap-dur-1..5` = `DUR.micro`, `ui`, `color`, `page`, `slow`.
-- Yalnızca `transform` ve `opacity` canlandırılır; yerleşim veya boyama tetikleyen özellikler yeni animasyonlarda kullanılmaz. Mevcut istisnalar (`i3d-scan` → `top`, `ap-new-row` → `background`, `ap-shimmer` → `background-position`, `pm-flash` → `stroke-width`) örnek alınmaz; dokunulursa `transform`/`opacity` karşılığına çevrilir.
+- Yalnızca `transform` ve `opacity` canlandırılır; yerleşim veya boyama tetikleyen özellikler yeni animasyonlarda kullanılmaz. Eski kodda buna uymayan `@keyframes` örnek alınmaz; dokunulursa `transform`/`opacity` karşılığına çevrilir.
 - `prefers-reduced-motion` zorunludur: Motion'da `App.jsx`'teki `MotionConfig` bunu karşılar; GSAP'te süre `dur()` ile verilir veya animasyon `prefersReducedMotion()` ile atlanır; her yeni `@keyframes` / `transition` için aynı dosyada `@media (prefers-reduced-motion: reduce)` bloğu yazılır.
 - `will-change` yalnızca animasyon süresince ve dar kapsamda kullanılır; GSAP animasyonları bileşen kaldırılınca temizlenir (`useGSAP` kapsamı veya `ctx.revert()`).
 
@@ -33,15 +33,13 @@ Bu sınır görsel işler içindir. Bu dosyalarda gerçekten değişiklik gereki
 - Mevcut bir global sınıfı modüle taşırken eski kural, kullanıldığı her yer güncellendikten sonra `styles.css`'ten silinir.
 
 #### Tailwind CSS v4 (`src/theme/tailwind.css`)
-- Sınıflar yalnızca `tw:` önekiyle yazılır (`tw:flex tw:gap-3 tw:bg-surface`); öneksiz sınıf üretilmez. Böylece Bootstrap'in `table`, `border`, `collapse` gibi sınıflarıyla ad çakışması olmaz.
-- Preflight yüklenmez (temel sıfırlamayı Bootstrap reboot yapar); geri eklenmez.
-- Tema değerleri yalnızca `--ap-*` token'larından gelir: renkler (`tw:bg-surface`, `tw:text-text-secondary`, `tw:border-border`, `tw:bg-slot-free` …), boşluk (`--spacing` = `--ap-space-1`), yazı ölçeği, köşe, gölge, geçiş süresi/eğrisi. Varsayılan palet kapalıdır (`tw:bg-red-500` çalışmaz) ve keyfi renk (`tw:bg-[#123456]`) yazılmaz. Yeni renk için önce `tokens.css`'e (iki moda da) token, sonra `tailwind.css`'teki `@theme inline` bloğuna eşlemesi eklenir.
-- Kırılım noktaları Bootstrap ile aynıdır (`tw:md:` ≡ `col-md-*`). `tw:dark:` uygulamanın `data-bs-theme` anahtarını izler ve yalnız yerleşim farkı için kullanılır; renk farkı token'da çözülür.
-- Tailwind kuralları `@layer` içinde olduğundan katmansız CSS'e (Bootstrap, `styles.css`, `*.module.css`) her zaman yenilir. Bu yüzden bir blokta ya Bootstrap yardımcıları ya Tailwind kullanılır; Bootstrap bileşen sınıfları (`.btn`, `.card`, `.form-control` …) `tw:` ile ezilmez.
+- Kurulum ve gerekçeleri dosyanın başındaki açıklamadadır. Sınıflar `tw:` önekiyle yazılır, preflight geri eklenmez, bir blokta ya Bootstrap yardımcıları ya Tailwind kullanılır; Bootstrap bileşen sınıfları (`.btn`, `.card` …) `tw:` ile ezilmez.
+- Keyfi renk (`tw:bg-[#123456]`) yazılmaz. Yeni renk için önce `tokens.css`'e (iki moda da) token, sonra `tailwind.css`'teki `@theme inline` bloğuna eşlemesi eklenir.
+- Kırılım noktaları Bootstrap ile aynıdır. `tw:dark:` yalnız yerleşim farkı için kullanılır; renk farkı token'da çözülür.
 - §2 Tailwind için de geçerlidir: yalnızca `tw:transition-transform` / `tw:transition-opacity` ve `tw:motion-reduce:` varyantı.
 
 ### 5. Özellik bazlı modüller (`src/features/`)
-500 satırı aşan sayfalar `src/features/<alan>/<özellik>/` altına bölünür; rota yolu ve JSX işaretlemesi değişmez. Şablon, kurallar ve adımlar: `src/features/README.md`. Doğrulama: sayfanın `main` HTML'i bölmeden önce ve sonra karşılaştırılır, ardından iki temada bakılır.
+Bir sayfayı bölmek ayrı bir iştir ve yalnızca istendiğinde yapılır; 500 satırı aşan sayfaya dokunmak tek başına bölme gerekçesi değildir. Bölünen sayfa `src/features/<alan>/<özellik>/` altına taşınır; rota yolu ve JSX işaretlemesi değişmez. Şablon, kurallar ve adımlar: `src/features/README.md`. Doğrulama: sayfanın `main` HTML'i bölmeden önce ve sonra karşılaştırılır, ardından iki temada bakılır.
 
 ### 6. Platform köprüsü
 - Masaüstüne özgü yetenekler yalnızca `src/platform/bridge.js` (tipleri `bridge.ts`, ikisi eş tutulur) üzerinden çağrılır.
@@ -50,5 +48,5 @@ Bu sınır görsel işler içindir. Bu dosyalarda gerçekten değişiklik gereki
 
 ### 7. Testler
 - Birim/bileşen testleri `src/__tests__/` altındadır (Vitest + jsdom + Testing Library). Saf yardımcılar (`utils/*`, `features/**/utils.js`) ve prop'la çalışan görsel bileşenler için test yazılır; `platform/bridge.ts` gibi modül düzeyinde durum tutan dosyalar `vi.resetModules()` ile her testte temiz yüklenir.
-- Uçtan uca smoke testleri `e2e/` altındadır (Playwright, `npm run test:e2e`; backend açık olmalı, sistem Chrome'u için `E2E_CHANNEL=chrome`). Smoke testler veri değiştirmez (rezervasyon oluşturmaz, ödeme yapmaz, ajan başlatmaz); hesaplar tohum demo hesaplarıdır, `E2E_<ROL>_EMAIL/PASSWORD` ile değiştirilebilir.
+- Uçtan uca smoke testleri `e2e/` altındadır (Playwright) ve veri değiştirmez: rezervasyon oluşturmaz, ödeme yapmaz, ajan başlatmaz. Çalıştırma: `README.md` → Uçtan uca testler.
 - İş bitmeden çalıştırılacak denetimler kök `AGENTS.md`'deki Doğrulama tablosundadır.

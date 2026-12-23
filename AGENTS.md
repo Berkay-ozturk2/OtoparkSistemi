@@ -19,16 +19,14 @@ Bu dosya tüm kod ajanları için tek kaynaktır; `CLAUDE.md` dosyaları yalnız
 
 | Alan | Komutlar |
 | --- | --- |
-| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run build:desktop`; her iki derlemenin ardından ayrı ayrı `npm run check:dist-secrets` |
+| `frontend/` | `npm test`, `npm run typecheck`, `npm run lint`. Platform köprüsü, ortam/derleme ayarları, giriş veya test hesabı kodu ya da bağımlılıklar değiştiyse ayrıca `npm run build` ve `npm run build:desktop`; her iki derlemenin ardından ayrı ayrı `npm run check:dist-secrets` |
 | `desktop/src-tauri/` | Windows'ta `cargo check --locked`, `cargo test --locked`, `cargo clippy --all-targets --locked` |
 | `backend/` | `dotnet test` |
 | `vision-service/`, `forecast-service/` | servisin kendi `.venv` ortamında `pytest` |
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+This project has a knowledge graph at `graphify-out/` (overview: `GRAPH_REPORT.md`).
 
-- For a codebase question, run `graphify query "<question>"` before grepping or reading source files, and pass this rule to subagents that explore code. Use `graphify path "<A>" "<B>"` for relationships, `graphify explain "<concept>"` for one concept, and `graphify section "<heading>"` for text under a Markdown heading. Exact-text searches and files you already know can be opened directly.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when those commands do not surface enough context.
-- After code changes, run `graphify update .` once at the end of the task (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- For cross-file or architecture questions, `graphify query "<question>"`, `graphify path "<A>" "<B>"` and `graphify explain "<concept>"` are usually cheaper than wide searches. If `graphify` is not installed, search normally.
+- After code changes, run `graphify update .` once at the end of the task. It rewrites `graph.json` whole, so a large diff there is expected.
