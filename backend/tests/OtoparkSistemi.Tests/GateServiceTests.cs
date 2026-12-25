@@ -220,6 +220,22 @@ public class GateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Arac_yalnizca_girdigi_otoparktan_cikabilir()
+    {
+        await _t.Gate.ProcessAsync(new GateInput("manuel", GateType.Entry, "34ABC123", 1.0, true, IsManual: true, LotCode: "GAZI"));
+
+        var wrong = await _t.Gate.ProcessAsync(new GateInput("manuel", GateType.Exit, "34ABC123", 1.0, true, IsManual: true, LotCode: "AVM"));
+        Assert.Equal(GateDecision.Denied, wrong.Decision);
+        Assert.Contains("o otoparktan", wrong.Message);
+        // Kamera kapısında görevlinin onay kuyruğuna düşer
+        var camera = await _t.Gate.ProcessAsync(new GateInput("cikis-1", GateType.Exit, "34ABC123", 0.95, true, IsManual: false, LotCode: "AVM"));
+        Assert.Equal(GateDecision.PendingReview, camera.Decision);
+
+        var right = await _t.Gate.ProcessAsync(new GateInput("manuel", GateType.Exit, "34ABC123", 1.0, true, IsManual: true, LotCode: "GAZI"));
+        Assert.Equal(GateDecision.Allowed, right.Decision);
+    }
+
+    [Fact]
     public async Task Bolge_kapasitesini_asan_rezervasyon_engellenir()
     {
         var driverId = (await _t.Db.Users.SingleAsync(u => u.Email == "surucu@otopark.local")).Id;

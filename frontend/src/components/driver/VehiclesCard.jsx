@@ -70,7 +70,7 @@ export default function VehiclesCard({
               const info = ps ? permitStatus(ps) : null;
               return (
                 <li key={v.id} className="list-group-item px-0 d-flex align-items-center gap-3">
-                  <PlateBadge plate={v.plate} />
+                  <PlateBadge plate={v.plate} className="flex-shrink-0" />
                   <div className="flex-grow-1 min-w-0">
                     <div className="fw-semibold text-truncate">{v.nickname || 'Araç'}</div>
                     {inside ? (

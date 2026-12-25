@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useParkingLive from '../../realtime/useParkingLive';
-import { getPublicTariffs } from '../../api/parking';
+import { getFeeRules, getPublicTariffs } from '../../api/parking';
 import ParkingView from '../../components/ParkingView';
 import MeterBar from '../../components/MeterBar';
 import LiveBadge from '../../components/LiveBadge';
@@ -15,7 +15,7 @@ import RecommendationActions from '../../components/home/RecommendationActions';
 import { Reveal, RevealItem } from '../../components/motion/Reveal';
 import { useAuth } from '../../auth/AuthContext';
 import { useLot } from '../../lot/LotContext';
-import { formatCurrency, formatDuration, formatPercent } from '../../utils/format';
+import { floorLabel, formatCurrency, formatDuration, formatPercent } from '../../utils/format';
 
 /** UC-05: Boş park yeri durumunu görüntüle (herkese açık, SignalR ile anlık) */
 export default function AnaSayfa() {
@@ -23,11 +23,12 @@ export default function AnaSayfa() {
   const { currentLot } = useLot();
   const mapRef = useRef(null);
   const lotName = lot?.name || currentLot?.name;
-  const floorName = (f) => lot?.floors?.find((x) => Number(x.floor) === Number(f))?.name || `Kat ${f}`;
+  const floorName = (f) => floorLabel(f, lot?.floors);
   const { user } = useAuth();
   const isStaff = user?.role === 'Operator' || user?.role === 'Admin';
   const [tariffs, setTariffs] = useState([]);
   const [tariffError, setTariffError] = useState(null);
+  const [feeRules, setFeeRules] = useState(null);
   const navigate = useNavigate();
   // Önerilen cebi krokide seçtirme isteği (ParkingView'daki "Park yeri seç…" state'ini sürer) ve krokideki seçim
   const [focusReq, setFocusReq] = useState(null);
@@ -54,10 +55,15 @@ export default function AnaSayfa() {
     getPublicTariffs()
       .then((t) => setTariffs(Array.isArray(t) ? [...t].sort((a, b) => a.minMinutes - b.minMinutes) : []))
       .catch(setTariffError);
+    getFeeRules()
+      .then(setFeeRules)
+      .catch(() => {});
   }, []);
 
   const rate = summary?.occupancyRate ?? (summary && summary.total ? summary.occupied / summary.total : 0);
   const isFull = summary && summary.free === 0;
+  // Otopark dolunca sunucu boş (zoneCode = null) bir öneri nesnesi döndürür
+  const hasRecommendation = !!recommendation?.zoneCode;
 
   return (
     <div>
@@ -94,8 +100,8 @@ export default function AnaSayfa() {
                 <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
                 Otopark Krokisi
               </span>
-              <div className="d-flex align-items-center gap-2">
-                <LotSelector />
+              <div className="d-flex flex-wrap align-items-center gap-2 min-w-0">
+                <LotSelector className="min-w-0" />
                 <LiveBadge status={hubStatus} />
               </div>
             </div>
@@ -130,7 +136,7 @@ export default function AnaSayfa() {
                 <i aria-hidden="true" className="bi bi-stars me-1 text-accent" />
                 Önerilen bölge
               </div>
-              {recommendation ? (
+              {hasRecommendation ? (
                 <div className="d-flex flex-wrap align-items-center gap-3">
                   <div className="rec-zone-letter">{recommendation.zoneCode}</div>
                   <div>
@@ -246,7 +252,7 @@ export default function AnaSayfa() {
               )}
               <div className="small text-secondary px-3 py-2 border-top">
                 <i aria-hidden="true" className="bi bi-info-circle me-1" />
-                İlk 15 dakika ücretsizdir; 24 saati aşan sürelerde günlük tavan ücret uygulanır.
+                {feeRules?.freeMinutes > 0 && `İlk ${feeRules.freeMinutes} dakika ücretsizdir; `}24 saati aşan sürelerde günlük tavan ücret uygulanır.
               </div>
             </div>
           </div>

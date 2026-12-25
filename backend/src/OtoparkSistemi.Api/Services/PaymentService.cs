@@ -31,14 +31,16 @@ public class PaymentService(
         var ctx = await parking.GetFeeContextAsync(ct);
         var charge = parking.ComputeCharge(session, ctx, now);
         return new PaymentQuoteDto(session.Id, session.Plate, session.EntryTime,
-            TimeHelper.MinutesBetween(session.EntryTime, now), charge.Due, session.IsPaid && charge.Due == 0m);
+            TimeHelper.MinutesBetween(session.EntryTime, now), charge.Due, session.IsPaid && charge.Due == 0m,
+            ctx.IsSubscriber(session.Plate, session.LotId, now));
     }
 
-    /// <summary>UC-03 / UC-04: kartla ödeme (oturum veya rezervasyon ön ödemesi).</summary>
+    /// <summary>UC-03 / UC-04: kartla ödeme (oturum, rezervasyon ön ödemesi veya abonelik ücreti).</summary>
     public async Task<PaymentResultDto> PayAsync(PayRequest request, CancellationToken ct = default)
     {
-        if (request.SessionId.HasValue == request.ReservationId.HasValue)
-            throw AppException.BadRequest("sessionId veya reservationId alanlarından yalnızca biri gönderilmelidir.");
+        var targets = new[] { request.SessionId, request.ReservationId, request.SubscriptionId }.Count(x => x.HasValue);
+        if (targets != 1)
+            throw AppException.BadRequest("sessionId, reservationId veya subscriptionId alanlarından yalnızca biri gönderilmelidir.");
 
         var cardRequest = request.Card;
         if (cardRequest == null || string.IsNullOrWhiteSpace(cardRequest.Number))
@@ -47,6 +49,7 @@ public class PaymentService(
         var now = Now;
         ParkingSession? session = null;
         Reservation? reservation = null;
+        Subscription? subscription = null;
         ChargeInfo? charge = null;
         decimal amount;
         string description;
@@ -67,6 +70,16 @@ public class PaymentService(
                 throw AppException.BadRequest("Ödenecek tutar bulunmuyor.");
             description = $"Otopark ücreti - {session.Plate}";
         }
+        else if (request.SubscriptionId.HasValue)
+        {
+            var subscriptionId = request.SubscriptionId.Value;
+            subscription = await db.Subscriptions.FirstOrDefaultAsync(s => s.Id == subscriptionId, ct)
+                           ?? throw AppException.NotFound("Abonelik bulunamadı.");
+            if (!SubscriptionService.IsAwaitingPayment(subscription, now))
+                throw AppException.BadRequest("Bu abonelik ödeme beklemiyor.");
+            amount = subscription.Price;
+            description = $"Abonelik ücreti - {subscription.Plate}";
+        }
         else
         {
             var reservationId = request.ReservationId!.Value;
@@ -85,6 +98,7 @@ public class PaymentService(
         {
             Session = session,
             Reservation = reservation,
+            Subscription = subscription,
             Amount = amount,
             Method = PaymentMethod.Card,
             Status = result.Success ? PaymentStatus.Success : PaymentStatus.Failed,
@@ -105,11 +119,15 @@ public class PaymentService(
                 reservation.Status = ReservationStatus.Confirmed;
                 reservation.PaidAt = now;
             }
+            if (subscription != null)
+                SubscriptionService.MarkPaid(subscription, now);
         }
 
         await db.SaveChangesAsync(ct);
 
-        var target = session != null ? $"oturum #{session.Id}" : $"rezervasyon #{reservation?.Id}";
+        var target = session != null ? $"oturum #{session.Id}"
+            : subscription != null ? $"abonelik #{subscription.Id}"
+            : $"rezervasyon #{reservation?.Id}";
         await audit.LogAsync(result.Success ? "Kartla ödeme" : "Başarısız kart ödemesi",
             $"Ödeme #{payment.Id}, {target}, tutar {Money.Format(amount)} TL, kart **** {payment.CardLast4}", ct: ct);
 

@@ -29,6 +29,7 @@ import { useToast } from '../../components/Toast';
 import MeterBar from '../../components/MeterBar';
 import { BentoCell, BentoGrid } from '../../components/bento/BentoGrid';
 import { formatCurrency, formatDate, formatDuration, formatHour, formatPercent } from '../../utils/format';
+import { DEMO_TOOLS } from '../../utils/demoTools';
 
 /**
  * Yönetici özet paneli. Otopark seçimi yalnızca başlıktaki "Panel filtresi"ndendir; sayfaların hepsi
@@ -341,7 +342,8 @@ export default function Dashboard() {
             {series.length === 0 ? (
               <div className="text-center text-secondary py-5">
                 <i aria-hidden="true" className="bi bi-bar-chart fs-1 d-block mb-2" />
-                Bu dönem için gelir verisi yok. Rapor demosu için sayfanın altındaki &quot;Demo verisi üret&quot; bağlantısını kullanabilirsiniz.
+                Bu dönem için gelir verisi yok.
+                {DEMO_TOOLS && <> Rapor demosu için sayfanın altındaki &quot;Demo verisi üret&quot; bağlantısını kullanabilirsiniz.</>}
               </div>
             ) : (
               <div className="chart-box sm">
@@ -422,13 +424,15 @@ export default function Dashboard() {
 
       </BentoGrid>
 
-      {/* Demo verisi: sunum/rapor denemesi içindir, günlük işte gerekmez — göze batmayan bir bağlantı */}
-      <div className="text-end mt-3">
-        <button type="button" className="btn btn-sm btn-link text-secondary" onClick={() => setConfirmDemo(true)}>
-          <i aria-hidden="true" className="bi bi-magic me-1" />
-          Demo verisi üret
-        </button>
-      </div>
+      {/* Demo verisi: rapor denemesi içindir, yalnızca geliştirmede görünür (utils/demoTools.js) */}
+      {DEMO_TOOLS && (
+        <div className="text-end mt-3">
+          <button type="button" className="btn btn-sm btn-link text-secondary" onClick={() => setConfirmDemo(true)}>
+            <i aria-hidden="true" className="bi bi-magic me-1" />
+            Demo verisi üret
+          </button>
+        </div>
+      )}
 
       {review.modal}
 

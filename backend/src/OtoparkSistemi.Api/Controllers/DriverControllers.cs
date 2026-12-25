@@ -127,7 +127,7 @@ public class ReservationsController(ReservationService reservations, AuditServic
     public async Task<ActionResult<ReservationDto>> Cancel(int id, CancellationToken ct)
     {
         var dto = await reservations.CancelAsync(User.GetUserId(), id, ct);
-        await audit.LogAsync("Rezervasyon iptal edildi", $"Rezervasyon #{id}", ct: ct);
+        await audit.LogAsync("Rezervasyon iptal edildi", $"Rezervasyon #{id}{(dto.RefundedAt.HasValue ? $", {dto.Amount} TL iade edildi" : "")}", ct: ct);
         return Ok(dto);
     }
 }
@@ -151,6 +151,7 @@ public class SessionsController(AppDbContext db, ParkingService parking) : Contr
         var sessions = await db.ParkingSessions.AsNoTracking()
             .Include(s => s.Zone)
             .Include(s => s.Lot)
+            .Include(s => s.Slot)
             .Include(s => s.Reservation)
             .Where(s => plates.Contains(s.Plate))
             .OrderByDescending(s => s.EntryTime)

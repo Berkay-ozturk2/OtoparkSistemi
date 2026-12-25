@@ -9,10 +9,10 @@ Plaka tanıma ile biletsiz giriş-çıkış, tek geniş açılı kamerayla cep d
 
 ```
 OtoparkSistemi/
-├── vision-service/   Görüntü işleme servisi (Python, FastAPI, YOLOv8, EasyOCR) — kamera ajanları
+├── vision-service/   Görüntü işleme servisi (Python, FastAPI, YOLOv8) — kamera ajanları (telefon: Iriun Webcam)
 │   ├── app/agents/       GateAgent (giriş/çıkış), OccupancyAgent (doluluk), AgentManager
-│   ├── app/pipeline/     plaka tespiti, OCR, TR plaka biçimi, araç tespiti, doluluk
-│   ├── models/           plate_detector_tr.pt / .onnx (Türk plakası tespit modeli, hazır)
+│   ├── app/pipeline/     plaka okuma (plaka bulucu + karakter modeli), TR plaka biçimi, araç tespiti, doluluk
+│   ├── models/           plaka_bulucu.pt + karakter_modeli.pt (PlakaTanimaSistemi'nde eğitilen YOLOv8s modelleri)
 │   ├── config/           cameras.yaml, slots.json (cep poligonları)
 │   └── tools/            simulator.py, slot_editor.py, test_image.py
 ├── forecast-service/ Doluluk tahmin servisi (Python, FastAPI, scikit-learn) — Konu 1, port 8100
@@ -66,8 +66,6 @@ Ayrıntılı adımlar: **[docs/DEMO_TEST_REHBERI.md](docs/DEMO_TEST_REHBERI.md)*
 
 - `scripts\6_demo_baslat.bat` → sentetik videolarla demo kameraları (gerçek YOLO + OCR, doluluk ve harita).
 - `scripts\7_demo_senaryo.bat` → adım adım, doğrulamalı uçtan uca senaryo (26 kontrol).
-- `scripts\3_simulator.bat` → sahte giriş/çıkış ve doluluk olayları üretir; operatör ekranı canlı akar,
-  düşük güvenli okumalar Onay Kuyruğu'na düşer.
 - Yönetici › Panel › **Demo verisi üret** → son 30 güne ait örnek veriler (raporlar dolu görünür).
 - Operatör › **Kamera Testi** → bir araç fotoğrafı yükleyip plaka okumayı canlı deneyin.
 
@@ -134,6 +132,9 @@ amogusstrikesback2 (CC BY 4.0, atıf vitrinin sağ alt köşesinde). Dosyalar we
 `scripts\2_baslat.bat` → dört pencere açılır, birkaç saniye sonra tarayıcıda http://localhost:5173 açılır.
 Giriş bilgileri yukarıdaki tabloda.
 
+**Sunum için** `scripts\12_sunum_baslat.bat` kullanın: aynı servisler açılır, arayüz derlenmiş (hızlı) sürümle gelir;
+geliştirici simgesi, hızlı giriş kutusu ve demo verisi düğmesi görünmez. Önce açık SharkPark pencerelerini kapatın.
+
 Aynı programları ekibin ortak bulut veritabanıyla (Render + Neon) çalıştırmak için `scripts\9_bulut_test_baslat.bat`
 kullanın. Tek fark veritabanıdır; betik bulut API'nin yereldeki kodla aynı sürümde olup olmadığını da denetler.
 Ayrıntılar: [docs/BULUT.md](docs/BULUT.md).
@@ -179,7 +180,9 @@ PostgreSQL 17'ye geçmek için: `scripts\postgresql_baslat.bat`, ardından `apps
 `training/README.md`: Roboflow'daki Türk plakası veri setleri (plaka tespiti: guler-kandeger/plate-detection-vh2rk,
 karakter okuma: metehan-yasar/plaka-cript) ile YOLOv8n eğitimi, Colab defteri, ONNX dışa aktarımı ve
 B1 başarı ölçütü (plaka okuma doğruluğu ≥ %90) için `degerlendir.py`.
-Eğitilen `char_reader.pt` dosyası `vision-service/models/` içine konursa EasyOCR yerine otomatik kullanılır.
+Servisin kullandığı plaka modelleri (`plaka_bulucu.pt`, `karakter_modeli.pt`) ekibin PlakaTanimaSistemi projesinde
+eğitilir; yeni sürümler aynı adlarla `vision-service/models/` içine konur. Telefonla kullanım: `vision-service/README.md`
+→ "Telefon kamerası ile kullanım (Iriun Webcam)".
 
 ## Testler
 
@@ -212,9 +215,8 @@ mahremiyet** ile korunur: korunan birim araç-gün, katkı sınırı k = 2, ayr�
 2026–2028 öncelikli konusu ile eşleme ve ε–hata deneyi: [docs/MAHREMIYET.md](docs/MAHREMIYET.md).
 
 ```powershell
-# Kalıcı HMAC anahtarı (geliştirme): user-secrets
-cd backend\src\OtoparkSistemi.Api
-dotnet user-secrets set "Privacy:PlateHmacKey" "base64:$([Convert]::ToBase64String((1..32|%{Get-Random -Max 256})))"
+# Kalıcı HMAC anahtarı (geliştirme): user-secrets'a bir kez yazılır (1_kurulum.bat ve 12_sunum_baslat.bat da çağırır)
+scripts\hmac_anahtari.bat
 # ε–hata deneyi
 pip install -r analytics\requirements.txt
 python analytics\dp_deney.py --sentetik

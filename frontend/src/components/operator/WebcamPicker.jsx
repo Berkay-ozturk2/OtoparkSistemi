@@ -1,14 +1,16 @@
-import { WEBCAM_SCAN_COUNT, sourceLabel, webcamIndexOf, webcamProbeText } from '../../utils/plateCamera';
+import { WEBCAM_SCAN_COUNT, isIriunSource, sourceLabel, webcamIndexOf, webcamProbeText } from '../../utils/plateCamera';
 import styles from './WebcamPicker.module.css';
 
 /**
- * Plaka kamerasının görüntü kaynağı: bilgisayardaki webcam numarası (telefonla Iriun Webcam çoğunlukla 1).
- * "Kameraları tara" her numaranın küçük önizlemesini gösterir; telefonun görüntüsüne tıklayınca seçilir.
+ * Plaka kamerasının görüntü kaynağı: adıyla bulunan Iriun Webcam (telefon; önerilen) ya da bilgisayardaki
+ * webcam numarası. "Kameraları tara" her numaranın adını ve küçük önizlemesini gösterir; tıklayınca seçilir.
  * Önizlemeler yalnızca bu ekranda gösterilir, kaydedilmez.
  */
 export default function WebcamPicker({ camera, busy, webcams, scanning, onScan, onChoose, onCloseScan }) {
   if (!camera) return null;
   const current = webcamIndexOf(camera);
+  const iriun = isIriunSource(camera);
+  const selectValue = iriun ? 'iriun' : (current ?? '');
   const byIndex = Object.fromEntries((webcams || []).map((w) => [w.index, w]));
   const count = Math.max(WEBCAM_SCAN_COUNT, current != null ? current + 1 : 0);
   const indices = Array.from({ length: count }, (_, i) => i);
@@ -22,11 +24,16 @@ export default function WebcamPicker({ camera, busy, webcams, scanning, onScan, 
         <select
           id="ck-webcam"
           className="form-select form-select-sm w-auto"
-          value={current ?? ''}
+          value={selectValue}
           disabled={busy}
-          onChange={(e) => e.target.value !== '' && onChoose(Number(e.target.value))}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'iriun') onChoose('iriun');
+            else if (v !== '') onChoose(Number(v));
+          }}
         >
-          {current == null && <option value="">{sourceLabel(camera)}</option>}
+          {current == null && !iriun && <option value="">{sourceLabel(camera)}</option>}
+          <option value="iriun">Iriun Webcam (telefon, adıyla bul — önerilen)</option>
           {indices.map((i) => (
             <option key={i} value={i}>
               Kamera {i}
@@ -44,8 +51,8 @@ export default function WebcamPicker({ camera, busy, webcams, scanning, onScan, 
         </button>
       </div>
       <div className="form-text">
-        Telefon kamerası (Iriun Webcam) bilgisayara ek bir kamera olarak eklenir, çoğunlukla <strong>Kamera 1</strong> olur.
-        Emin değilseniz kameraları tarayıp telefonun görüntüsünü seçin.
+        Telefon için <strong>Iriun Webcam</strong> seçin: numara değişse de telefon kamerası adıyla bulunur. Başka bir
+        kamera için numarasını seçin; emin değilseniz kameraları tarayıp görüntüsüne bakın.
       </div>
 
       {webcams && (

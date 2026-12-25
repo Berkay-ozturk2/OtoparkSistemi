@@ -26,6 +26,14 @@ public sealed class LoginSecurityTests : IDisposable
         Assert.Equal(StatusCodes.Status400BadRequest, error.StatusCode);
         Assert.Contains("8 karakter", error.Message);
 
+        // Kayıt formundaki kural sunucuda da geçerli: büyük harf + rakam
+        foreach (var weak in new[] { "aaaaaaaa", "Aaaaaaaa", "aaaaaaa1" })
+        {
+            var policy = await Assert.ThrowsAsync<AppException>(() =>
+                Controller().Register(new("Örnek Sürücü", "yeni@example.test", null, weak, true, false), default));
+            Assert.Contains("büyük harf", policy.Message);
+        }
+
         var ok = await Controller().Register(new("Örnek Sürücü", "yeni@example.test", null, "Uzun1234", true, false), default);
         Assert.IsType<OkObjectResult>(ok.Result);
     }

@@ -45,9 +45,12 @@ export default function ServiceHealthCard({ loading, health }) {
               </li>
             </ul>
             {health.details && (
-              <div className="small text-secondary mt-2" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                {typeof health.details === 'string' ? health.details : JSON.stringify(health.details, null, 2)}
-              </div>
+              <details className="small text-secondary mt-2">
+                <summary>Teknik ayrıntılar</summary>
+                <div className="mt-1" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  {typeof health.details === 'string' ? health.details : JSON.stringify(health.details, null, 2)}
+                </div>
+              </details>
             )}
           </>
         ) : (

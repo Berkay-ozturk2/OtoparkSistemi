@@ -143,6 +143,18 @@ public static class PlateHelper
 
 public static class Passwords
 {
+    public const int MinLength = 8;
+
+    /// <summary>Kayıt formuyla aynı kural: en az 8 karakter, bir büyük harf ve bir rakam. Uygunsa null döner.</summary>
+    public static string? PolicyError(string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length < MinLength)
+            return $"Parola en az {MinLength} karakter olmalıdır.";
+        return password.Any(char.IsUpper) && password.Any(char.IsAsciiDigit)
+            ? null
+            : "Parola en az bir büyük harf ve bir rakam içermelidir.";
+    }
+
     // Kayıtlı olmayan e-postada da bcrypt çalıştırmak için karşılaştırılan sahte özet (aynı iş faktörü).
     // Böylece yanıt süresinden hangi e-postaların kayıtlı olduğu anlaşılamaz.
     private static readonly Lazy<string> DummyHash = new(() => Hash(Guid.NewGuid().ToString("N")));

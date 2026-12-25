@@ -31,14 +31,15 @@ import { createLatest } from '../../utils/latest';
 import { findActiveSession } from '../../utils/manualPrefill';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { splitStaleReviews } from '../../utils/reviewQueue';
+import { agentStatusInfo, cameraKind } from '../../utils/agentStatus';
+import { isCameraRunning } from '../../utils/plateCamera';
 import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel } from '../../utils/format';
 
 const EMPTY = [];
 const QUEUE_PREVIEW = 6;
 
-function cameraKind(agent) {
-  const type = String(agent?.type || '').toLowerCase();
-  return type === 'occupancy' ? 'Doluluk' : type === 'exit' ? 'Çıkış' : type === 'entry' ? 'Giriş' : agent?.type || 'Kamera';
+function cameraPriority(camera) {
+  return Number(!camera.isOnline || !isCameraRunning(camera)) * 2 + Number(cameraKind(camera) !== 'Giriş');
 }
 
 /**
@@ -69,16 +70,18 @@ export default function CanliOperasyon() {
     () =>
       (agentsQ.data || EMPTY)
         .filter((a) => !lotCode || !a.lotCode || String(a.lotCode).toUpperCase() === String(lotCode).toUpperCase())
-        .sort((a, b) => Number(cameraKind(b) === 'Giriş') - Number(cameraKind(a) === 'Giriş') || String(a.id).localeCompare(String(b.id))),
+        .sort((a, b) => cameraPriority(a) - cameraPriority(b) || String(a.id).localeCompare(String(b.id))),
     [agentsQ.data, lotCode],
   );
 
-  // Kamera seçimi: otopark değişince ya da seçili kamera kaybolunca ilk (tercihen giriş) kamerası
-  const [cameraId, setCameraId] = useState('');
-  useEffect(() => {
-    if (!cameras.some((c) => c.id === cameraId)) setCameraId(cameras[0]?.id || '');
-  }, [cameras, cameraId]);
-  const camera = cameras.find((c) => c.id === cameraId) || null;
+  // Elle seçilen kamera aynı otoparkta korunur; varsayılan seçim ajan durumu değiştikçe güncellenir.
+  const [cameraSelection, setCameraSelection] = useState(null);
+  const preferredCamera = cameraSelection?.lotCode === lotCode
+    ? cameras.find((c) => c.id === cameraSelection?.id)
+    : null;
+  const camera = preferredCamera || cameras[0];
+  const cameraId = camera?.id || '';
+  const cameraRunning = Boolean(camera?.isOnline && isCameraRunning(camera));
   const lastReading = useMemo(() => events.find((e) => camera && e.cameraId === camera.id) || null, [events, camera]);
 
   // Hızlı plaka arama (otopark değişince ya da yazınca sonuç temizlenir; eski yanıt yenisini ezmez)
@@ -242,7 +245,7 @@ export default function CanliOperasyon() {
                 id="co-camera"
                 className={classic ? desktopStyles.field : 'form-select form-select-sm w-auto'}
                 value={cameraId}
-                onChange={(e) => setCameraId(e.target.value)}
+                onChange={(e) => setCameraSelection({ lotCode, id: e.target.value })}
                 disabled={!cameras.length}
                 aria-label="Seçili otoparkın kamerası"
               >
@@ -250,7 +253,7 @@ export default function CanliOperasyon() {
                 {cameras.map((c) => (
                   <option key={c.id} value={c.id}>
                     {cameraKind(c)} · {c.id}
-                    {c.isOnline ? '' : ' (çevrim dışı)'}
+                    {c.isOnline ? ` · ${agentStatusInfo(c.status).label}` : ' · Çevrim dışı'}
                   </option>
                 ))}
               </select>
@@ -261,7 +264,13 @@ export default function CanliOperasyon() {
             <div className={desktop ? styles.cameraBody : 'card-body'}>
               {desktop && !camera ? (
                 <p className="small text-secondary mb-0">Bu otopark için kamera tanımlanmamış.</p>
-              ) : <SnapshotPreview agentId={cameraId || null} running={!!camera?.isOnline} frameClassName={desktop ? styles.cameraFrame : undefined} />}
+              ) : (
+                <SnapshotPreview
+                  agentId={cameraId || null}
+                  running={cameraRunning}
+                  frameClassName={desktop ? styles.cameraFrame : undefined}
+                />
+              )}
               <div className={`d-flex flex-wrap align-items-center gap-2 ${desktop ? 'mt-2' : 'mt-3'}`}>
                 <span className="small text-secondary">Son okuma:</span>
                 {lastReading ? (

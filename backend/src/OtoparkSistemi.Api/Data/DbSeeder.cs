@@ -133,6 +133,11 @@ public static class DbSeeder
             await db.SaveChangesAsync(ct);
         }
 
+        // Eski kurulumlardaki teknik not ("Örnek (seed) …") yönetici ekranında görünmesin
+        foreach (var permit in await db.DisabledPermits.Where(p => p.Note != null && p.Note.StartsWith("Örnek (seed) ")).ToListAsync(ct))
+            permit.Note = permit.Note!.Replace("Örnek (seed) ", "Örnek ");
+        await db.SaveChangesAsync(ct);
+
         if (!await db.DisabledPermits.AnyAsync(ct))
         {
             var driverId = await db.Users.AsNoTracking()
@@ -151,7 +156,7 @@ public static class DbSeeder
                     DocumentNo = "EK-2026-0001",
                     Status = PermitStatus.Approved,
                     ValidUntil = now.AddYears(1),
-                    Note = "Örnek (seed) onaylı izin",
+                    Note = "Örnek onaylı izin",
                     CreatedAt = now,
                     ReviewedAt = now,
                     ReviewedBy = adminEmail
@@ -164,7 +169,7 @@ public static class DbSeeder
                     UserId = null,
                     DocumentNo = "EK-2026-0002",
                     Status = PermitStatus.Pending,
-                    Note = "Örnek (seed) bekleyen başvuru",
+                    Note = "Örnek bekleyen başvuru",
                     CreatedAt = now
                 });
             await db.SaveChangesAsync(ct);

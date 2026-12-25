@@ -12,6 +12,19 @@ const AGENT_STATUS = {
   failed: { label: 'Hata', variant: 'danger' },
 };
 
+/** Kameranın görevi: "Giriş" | "Çıkış" | "Doluluk" | "Kapı". Görev `gate`te (Entry/Exit) gelir; eski servis yalnızca `type` gönderir. */
+export function cameraKind(agent) {
+  const gate = String(agent?.gate || agent?.type || '').toLowerCase();
+  if (gate === 'entry') return 'Giriş';
+  if (gate === 'exit') return 'Çıkış';
+  if (gate === 'occupancy') return 'Doluluk';
+  if (gate !== 'gate') return agent?.type || 'Kamera';
+  // Eski servis: kamera adından çıkar (giris-1, cikis-1)
+  const id = String(agent?.id || '').toLowerCase();
+  if (id.startsWith('giris')) return 'Giriş';
+  return id.startsWith('cikis') ? 'Çıkış' : 'Kapı';
+}
+
 /** { label, variant } — bilinmeyen durum olduğu gibi gösterilir */
 export function agentStatusInfo(status) {
   const key = String(status || '').toLowerCase();

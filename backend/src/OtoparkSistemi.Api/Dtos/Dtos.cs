@@ -96,7 +96,12 @@ public record LocateDto(
     decimal CurrentFee,
     bool IsPaid,
     string? LotCode,
-    string? LotName);
+    string? LotName,
+    string? SlotCode = null,
+    bool IsSubscriber = false);
+
+/// <summary>Herkese açık ücret kuralları (ana sayfadaki "ilk X dakika ücretsiz" metni ayarlardan okunur).</summary>
+public record FeeRulesDto(int FreeMinutes, int GracePeriodMinutes, decimal DailyMaxFee);
 
 // ---------- Çoklu otopark (v2) ----------
 public record FloorDto(int Floor, string Name);
@@ -185,7 +190,8 @@ public record OccupancySlotRequest(string? Code, bool Occupied, double? Confiden
 
 public record OccupancyRequest(string? CameraId, DateTime? Timestamp, List<OccupancySlotRequest>? Slots, string? LotCode = null);
 
-public record AgentHeartbeat(string? Id, string? Type, string? Status, double? Fps, string? LastError, string? LotCode = null);
+public record AgentHeartbeat(string? Id, string? Type, string? Status, double? Fps, string? LastError, string? LotCode = null,
+    string? Gate = null);
 
 public record HeartbeatRequest(List<AgentHeartbeat>? Agents);
 
@@ -197,7 +203,8 @@ public record AgentStatusDto(
     string? LastError,
     DateTime LastSeen,
     bool IsOnline,
-    string? LotCode);
+    string? LotCode,
+    string? Gate = null);
 
 // ---------- Araçlar ----------
 public record VehicleDto(int Id, string Plate, string? Nickname, PermitStatus? DisabledPermitStatus);
@@ -220,7 +227,9 @@ public record ReservationDto(
     DateTime CreatedAt,
     string? SlotCode = null,
     bool SlotChosen = false,
-    decimal SlotSelectionFee = 0m);
+    decimal SlotSelectionFee = 0m,
+    DateTime? PaidAt = null,
+    DateTime? RefundedAt = null);
 
 /// <summary>
 /// lotCode verilmezse varsayılan otopark (GAZI), slotType verilmezse Standard.
@@ -275,7 +284,9 @@ public record SessionDto(
     decimal PaidAmount,
     bool IsPaid,
     SessionStatus Status,
-    bool IsDisabledPermit);
+    bool IsDisabledPermit,
+    string? SlotCode = null,
+    bool IsSubscriber = false);
 
 public record AbandonedSessionDto(
     int Id,
@@ -294,11 +305,13 @@ public record AbandonedSessionDto(
     double OverdueHours);
 
 // ---------- Ödeme ----------
-public record PaymentQuoteDto(int SessionId, string Plate, DateTime EntryTime, int DurationMinutes, decimal Amount, bool IsPaid);
+public record PaymentQuoteDto(int SessionId, string Plate, DateTime EntryTime, int DurationMinutes, decimal Amount, bool IsPaid,
+    bool IsSubscriber = false);
 
 public record CardDto(string? HolderName, string? Number, string? ExpireMonth, string? ExpireYear, string? Cvc);
 
-public record PayRequest(int? SessionId, int? ReservationId, CardDto? Card);
+/// <summary>sessionId, reservationId ve subscriptionId alanlarından yalnızca biri gönderilir.</summary>
+public record PayRequest(int? SessionId, int? ReservationId, CardDto? Card, int? SubscriptionId = null);
 
 public record PaymentResultDto(int PaymentId, PaymentStatus Status, decimal Amount, string Message, string? TransactionId);
 
@@ -529,7 +542,10 @@ public record SubscriptionPlanDto(
     decimal MonthlyEquivalent,
     int SavingPercent);
 
-/// <summary>IsCurrent: onaylı ve bugün başlangıç–bitiş aralığında. IsExpired: onaylı ama bitişi geçmiş.</summary>
+/// <summary>
+/// IsCurrent: onaylı, ödenmiş ve bugün başlangıç–bitiş aralığında. IsExpired: onaylı ama bitişi geçmiş.
+/// AwaitingPayment: onaylandı, ücreti henüz ödenmedi (araç ücretsiz geçemez).
+/// </summary>
 public record SubscriptionDto(
     int Id,
     string Plate,
@@ -549,7 +565,9 @@ public record SubscriptionDto(
     DateTime? ReviewedAt,
     string? ReviewedBy,
     bool IsCurrent,
-    bool IsExpired);
+    bool IsExpired,
+    DateTime? PaidAt = null,
+    bool AwaitingPayment = false);
 
 public record CreateSubscriptionRequest(
     string? Plate,

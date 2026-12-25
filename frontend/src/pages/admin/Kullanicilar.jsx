@@ -9,7 +9,7 @@ import Modal from '../../components/Modal';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import { ROLE_LABELS, formatDate, roleLabel } from '../../utils/format';
-import { generatePassword } from '../../utils/password';
+import { generatePassword, passwordError } from '../../utils/password';
 
 const ROLE_VARIANT = { Admin: 'danger', Operator: 'info', Driver: 'secondary' };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,7 +54,7 @@ function UserForm({ value, onChange, isNew }) {
               Üret
             </button>
           </div>
-          <div className="form-text">En az 8 karakter. Kaydedince parola bir kez gösterilir; kullanıcıya güvenli kanaldan iletin.</div>
+          <div className="form-text">En az 8 karakter, bir büyük harf ve bir rakam. Kaydedince parola bir kez gösterilir; kullanıcıya güvenli kanaldan iletin.</div>
         </div>
       )}
       <div className="col-md-6">
@@ -137,7 +137,8 @@ export default function Kullanicilar() {
     const isNew = !editing.id;
     if (String(editing.fullName).trim().length < 3) return setFormError('Ad soyad girin.');
     if (isNew && !EMAIL_RE.test(String(editing.email).trim())) return setFormError('Geçerli bir e-posta girin.');
-    if (isNew && String(editing.password).length < 8) return setFormError('Parola en az 8 karakter olmalıdır.');
+    const pwError = isNew ? passwordError(editing.password) : null;
+    if (pwError) return setFormError(pwError);
     if (!isNew && isMe(editing) && (editing.role !== 'Admin' || !editing.isActive))
       return setFormError('Kendi yönetici yetkinizi kaldıramaz veya hesabınızı pasif yapamazsınız.');
     setFormError(null);

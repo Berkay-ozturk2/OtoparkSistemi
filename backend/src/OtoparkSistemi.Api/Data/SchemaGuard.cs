@@ -71,15 +71,25 @@ public static class SchemaGuard
             ("ParkingSlots", "HasCharger", sqlite ? "INTEGER" : "boolean", sqlite ? "0" : "false"),
             // Şarj yeri kural sürümü: eski satır 0 alır → açılışta yönetmeliğe göre tamamlanır
             ("Settings", "EvPolicyVersion", sqlite ? "INTEGER" : "integer", "0"),
+            // Rezervasyon iadesi ve abonelik ödemesi
+            ("Reservations", "RefundedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
+            ("Payments", "SubscriptionId", sqlite ? "INTEGER" : "integer", null),
+            ("Subscriptions", "PaidAt", sqlite ? "TEXT" : "timestamp with time zone", null),
         };
         foreach (var (table, column, type, defaultSql) in columns)
         {
+            // Tablo da yoksa CreateMissingTablesAsync onu güncel sütunlarla oluşturur
+            if (!await TableExistsAsync(db, table, ct)) continue;
             if (await ColumnExistsAsync(db, table, column, ct)) continue;
             var nullability = defaultSql == null ? "NULL" : $"NOT NULL DEFAULT {defaultSql}";
             // Tablo/sütun adları ve varsayılanlar sabit listeden gelir (kullanıcı girdisi değildir)
 #pragma warning disable EF1002
             await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {type} {nullability}", ct);
 #pragma warning restore EF1002
+            // Ödeme adımından önce onaylanmış abonelikler ödenmiş sayılır (aboneler haklarını kaybetmesin)
+            if (table == "Subscriptions" && column == "PaidAt")
+                await db.Database.ExecuteSqlRawAsync(
+                    "UPDATE \"Subscriptions\" SET \"PaidAt\" = COALESCE(\"ReviewedAt\", \"CreatedAt\") WHERE \"Status\" = 'Active'", ct);
             logger.LogInformation("Veritabanına sütun eklendi: {Table}.{Column} (veriler korundu)", table, column);
         }
     }

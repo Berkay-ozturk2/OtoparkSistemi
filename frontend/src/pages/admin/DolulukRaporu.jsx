@@ -211,7 +211,7 @@ export default function DolulukRaporu() {
       ) : report && !hasData ? (
         <div className="card">
           <EmptyState icon="bi-bar-chart" title="Bu aralıkta veri yok">
-            Seçilen tarihlerde giriş kaydı yok. Başka bir aralık seçin ya da Yönetim Paneli&apos;nden demo verisi üretin.
+            Seçilen tarihlerde giriş kaydı yok. Başka bir aralık seçin.
           </EmptyState>
         </div>
       ) : report ? (

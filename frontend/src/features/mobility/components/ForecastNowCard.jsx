@@ -65,7 +65,7 @@ export default function ForecastNowCard({ list, loading }) {
             {list.map((f) => (
               <tr key={f.lotCode} title={methodLabel(f.method)}>
                 <td>
-                  <div className="fw-semibold text-truncate">{f.lotName || f.lotCode}</div>
+                  <div className="fw-semibold">{f.lotName || f.lotCode}</div>
                   {f.isSampleData && <span className="badge text-bg-warning">örnek veri</span>}
                 </td>
                 <td className={`text-end ${styles.num}`}>{f.currentFree}</td>

@@ -81,7 +81,7 @@ export type DtoContract = [
   Assert<Check<D.HourlyOccupancyDto, S['HourlyOccupancyDto']>>,
   Assert<Check<D.LayoutZoneDto, S['LayoutZoneDto']>>,
   Assert<Check<D.LocateDto, S['LocateDto']>>,
-  Assert<Check<D.LoginRequest, S['LoginRequest']>>,
+  Assert<Check<D.LoginRequest, S['SessionLoginRequest']>>,
   Assert<Check<D.LoginResponse, S['LoginResponse']>>,
   Assert<Check<D.LotLayoutDto, S['LotLayoutDto']>>,
   Assert<Check<D.LotSummaryDto, S['LotSummaryDto']>>,

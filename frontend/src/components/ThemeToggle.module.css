@@ -4,7 +4,7 @@
 
   Gündüz/gece tema anahtarı. Görünüm ve hareket Uiverse'teki gibi; uyarlamalar:
   - Boyut --toggle-size ile küçültüldü (navbar'a sığsın), oranlar aynı.
-  - left/top/bottom geçişleri aynı yolu izleyen transform'a çevrildi (CLAUDE.md: yalnızca transform/opacity).
+  - left/top/bottom geçişleri aynı yolu izleyen transform'a çevrildi (frontend/AGENTS.md: yalnızca transform/opacity).
   - Onay kutusu display:none yerine görünmez ama odaklanabilir (klavye + ekran okuyucu).
   - Renkler tokens.css --ap-switch-* (iki modda aynı).
 */

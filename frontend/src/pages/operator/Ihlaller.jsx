@@ -17,7 +17,7 @@ import { useToast } from '../../components/Toast';
 import { useLot } from '../../lot/LotContext';
 import { playAlertSound as playAlert } from '../../platform/bridge';
 import { downloadCsv } from '../../utils/csv';
-import { VIOLATION_STATUS, formatDateTime, timeAgo, violationStatus } from '../../utils/format';
+import { VIOLATION_STATUS, floorLabel, formatDateTime, timeAgo, violationStatus } from '../../utils/format';
 
 const STATUS_OPTIONS = [
   { value: 'Open', label: 'Açık' },
@@ -213,7 +213,7 @@ export default function Ihlaller({ classic = false }) {
                           </span>
                           <div className="small text-secondary">
                             {v.zoneCode && <>{v.zoneCode} bölgesi</>}
-                            {v.floor != null && <> · Kat {v.floor}</>}
+                            {v.floor != null && <> · {floorLabel(v.floor)}</>}
                           </div>
                         </td>
                         <td className="small text-nowrap">

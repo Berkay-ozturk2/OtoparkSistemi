@@ -5,8 +5,27 @@ using OtoparkSistemi.Api.Dtos;
 
 namespace OtoparkSistemi.Api.Services;
 
-/// <summary>Ücret hesabı için ayarlar + aktif tarifeler.</summary>
-public record FeeContext(SystemSettings Settings, IReadOnlyList<Tariff> Tariffs);
+/// <summary>Ücret hesabı için ayarlar + aktif tarifeler + geçerli (onaylı ve ödenmiş) abonelikler.</summary>
+public record FeeContext(SystemSettings Settings, IReadOnlyList<Tariff> Tariffs, IReadOnlyList<Subscription> Subscriptions)
+{
+    /// <summary>Plakanın bu otoparkta verilen anda geçerli aboneliği var mı?</summary>
+    public bool IsSubscriber(string plate, int? lotId, DateTime atUtc) =>
+        Subscriptions.Any(s => s.LotId == lotId && s.Plate == plate && SubscriptionService.IsCurrent(s, atUtc));
+
+    /// <summary>Oturumun abonelik kapsamı dışında kalan süresi (abonelik park sırasında bittiyse yalnızca sonrası ücretlenir).</summary>
+    public TimeSpan ChargeableDuration(ParkingSession session, DateTime endUtc)
+    {
+        var covered = TimeSpan.Zero;
+        foreach (var s in Subscriptions.Where(x => x.LotId == session.LotId && x.Plate == session.Plate && x.EndDate.HasValue))
+        {
+            var from = s.StartDate > session.EntryTime ? s.StartDate : session.EntryTime;
+            var to = s.EndDate!.Value < endUtc ? s.EndDate.Value : endUtc;
+            if (to > from) covered += to - from;
+        }
+        var chargeable = endUtc - session.EntryTime - covered;
+        return chargeable > TimeSpan.Zero ? chargeable : TimeSpan.Zero;
+    }
+}
 
 /// <summary>
 /// Bir oturumun anlık ücret durumu.
@@ -165,7 +184,16 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .Where(t => t.IsActive)
             .OrderBy(t => t.MinMinutes)
             .ToListAsync(ct);
-        return new FeeContext(settings, tariffs);
+        var subscriptions = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.Status == SubscriptionStatus.Active && s.PaidAt != null)
+            .ToListAsync(ct);
+        return new FeeContext(settings, tariffs, subscriptions);
+    }
+
+    public async Task<FeeRulesDto> GetFeeRulesAsync(CancellationToken ct = default)
+    {
+        var s = await GetSettingsAsync(ct);
+        return new FeeRulesDto(s.FreeMinutes, s.GracePeriodMinutes, s.DailyMaxFee);
     }
 
     public async Task<List<TariffDto>> GetActiveTariffsAsync(CancellationToken ct = default)
@@ -179,14 +207,17 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
 
     // ---------------- Ücret ----------------
 
-    /// <summary>Oturumun ücret durumunu hesaplar. Rezervasyon ön ödemesi için s.Reservation yüklenmiş olmalıdır.</summary>
+    /// <summary>
+    /// Oturumun ücret durumunu hesaplar. Rezervasyon ön ödemesi için s.Reservation yüklenmiş olmalıdır.
+    /// Aynı otoparkta geçerli aboneliği olan araç, abonelik süresince ücretsizdir.
+    /// </summary>
     public ChargeInfo ComputeCharge(ParkingSession s, FeeContext ctx, DateTime nowUtc)
     {
         if (s.Status == SessionStatus.Completed)
             return new ChargeInfo(s.Fee, 0m, s.Fee, 0m, false);
 
         var end = s.ExitTime ?? nowUtc;
-        var gross = FeeCalculator.Calculate(end - s.EntryTime, ctx.Tariffs, ctx.Settings.FreeMinutes, ctx.Settings.DailyMaxFee);
+        var gross = FeeCalculator.Calculate(ctx.ChargeableDuration(s, end), ctx.Tariffs, ctx.Settings.FreeMinutes, ctx.Settings.DailyMaxFee);
         // Ön ödeme park ücretinden düşülür; yer seçim ücreti ayrı bir hizmet bedelidir, düşülmez
         var prepaid = s.Reservation != null && s.Reservation.PaidAt.HasValue
             ? Math.Max(0m, s.Reservation.Amount - s.Reservation.SlotSelectionFee)
@@ -220,7 +251,8 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         }
 
         return new SessionDto(s.Id, s.Plate, s.Lot?.Code, s.Lot?.Name, s.Zone?.Code, s.EntryTime, s.ExitTime,
-            TimeHelper.MinutesBetween(s.EntryTime, end), fee, s.PaidAmount, isPaid, s.Status, s.IsDisabledPermit);
+            TimeHelper.MinutesBetween(s.EntryTime, end), fee, s.PaidAmount, isPaid, s.Status, s.IsDisabledPermit,
+            s.Slot?.Code, s.Status == SessionStatus.Active && ctx.IsSubscriber(s.Plate, s.LotId, nowUtc));
     }
 
     // ---------------- Otoparklar ----------------
@@ -310,6 +342,12 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .Select(r => new { r.ZoneId, r.SlotType, r.SlotId })
             .ToListAsync(ct);
 
+        // Rezervasyonla giren aracın cebi: kamera henüz dolu görmese de krokide boş gösterilmez
+        var arrivedSlotIds = (await db.ParkingSessions.AsNoTracking()
+            .Where(s => s.Status == SessionStatus.Active && s.LotId == lotId && s.ReservationId != null && s.SlotId != null)
+            .Select(s => s.SlotId!.Value)
+            .ToListAsync(ct)).ToHashSet();
+
         var violationSlotIds = await db.Violations.AsNoTracking()
             .Where(v => v.LotId == lotId && v.Status == ViolationStatus.Open)
             .Select(v => v.SlotId)
@@ -338,6 +376,8 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
                 .ToHashSet();
             MarkReserved(state, SlotType.Standard, assigned);
             MarkReserved(state, SlotType.Disabled, assigned);
+            foreach (var slot in slots.Where(s => s.IsActive && !s.IsOccupied && arrivedSlotIds.Contains(s.Id)))
+                state.ReservedSlotIds.Add(slot.Id);
 
             snap.Zones.Add(state);
         }
@@ -588,6 +628,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         var session = await db.ParkingSessions.AsNoTracking()
             .Include(s => s.Zone)
             .Include(s => s.Lot)
+            .Include(s => s.Slot).ThenInclude(x => x!.Zone)
             .Include(s => s.Reservation)
             .Where(s => s.Plate == normalized && s.Status == SessionStatus.Active)
             .OrderByDescending(s => s.EntryTime)
@@ -597,16 +638,20 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         var now = UtcNow;
         var ctx = await GetFeeContextAsync(ct);
         var charge = ComputeCharge(session, ctx, now);
+        // Cep biliniyorsa (rezervasyon ya da görevli ataması) gerçek bölge o cebin bölgesidir
+        var zone = session.Slot?.Zone ?? session.Zone;
         return new LocateDto(
             session.Plate,
-            session.Zone?.Code,
-            session.Zone?.Name,
-            session.Zone?.Floor,
+            zone?.Code,
+            zone?.Name,
+            zone?.Floor,
             session.EntryTime,
             TimeHelper.MinutesBetween(session.EntryTime, now),
             charge.Due,
             session.IsPaid && charge.Due == 0m,
             session.Lot?.Code,
-            session.Lot?.Name);
+            session.Lot?.Name,
+            session.Slot?.Code,
+            ctx.IsSubscriber(session.Plate, session.LotId, now));
     }
 }

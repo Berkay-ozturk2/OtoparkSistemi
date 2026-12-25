@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isCameraActive,
   isCameraRunning,
+  isIriunSource,
   plateCameraLabel,
   sortPlateCameras,
   sourceLabel,
@@ -33,10 +34,17 @@ describe('plaka kamerası yardımcıları', () => {
     expect(sourceLabel({ source: 'rtsp://***@10.0.0.2/stream' })).toBe('IP kamera');
     expect(sourceLabel({ source: 'samples/demo/giris.mp4' })).toBe('Video / resim dosyası');
     expect(plateCameraLabel(exit)).toBe('Çıkış · cikis-1 · GAZI');
+    expect(isIriunSource({ source: 'iriun' })).toBe(true);
+    expect(isIriunSource({ source: 'iriun:2' })).toBe(true);
+    expect(sourceLabel({ source: 'iriun' })).toBe('Iriun Webcam (adıyla)');
+    expect(webcamIndexOf({ source: 'iriun' })).toBeNull();
   });
 
   it('tarama sonucu metni', () => {
     expect(webcamProbeText({ available: false })).toBe('Görüntü yok');
+    expect(webcamProbeText({ available: true, name: 'Iriun Webcam', width: 1280, height: 720, usedBy: [] })).toBe(
+      'Iriun Webcam · 1280×720',
+    );
     expect(webcamProbeText({ available: true, width: 1280, height: 720, usedBy: ['giris-1'] })).toBe('1280×720 · giris-1 kullanıyor');
     expect(webcamProbeText({ available: true, width: 640, height: 480, dark: true, usedBy: [] })).toBe('640×480 · görüntü siyah');
   });

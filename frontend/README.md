@@ -110,6 +110,13 @@ src/
 Operatör ekranları JWT ile (`accessTokenFactory` → `?access_token=`) bağlanır ve ayrıca `GateEvent`, `ReviewQueueChanged`,
 `AgentsUpdated`, `ViolationDetected`, `ViolationResolved`, `PermitsChanged` olaylarını alır. Bağlantı koparsa otomatik yeniden bağlanılır ve veriler yeniden yüklenir.
 
+## Uçtan uca testler
+
+`e2e/` altındaki Playwright smoke testleri `npm run test:e2e` ile çalışır; backend açık olmalıdır.
+
+- Sistemde kurulu Chrome'u kullanmak için `E2E_CHANNEL=chrome` verilir.
+- Hesaplar tohum demo hesaplarıdır; `E2E_<ROL>_EMAIL` / `E2E_<ROL>_PASSWORD` ile değiştirilebilir.
+
 ## Notlar
 
 - Kart bilgileri tarayıcıda saklanmaz; yalnızca `/api/payments/pay` isteğinde gönderilir.

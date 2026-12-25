@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getVisionAgents, getWebcams, setAgentWebcam, startAgent, stopAgent } from '../api/vision';
+import { getVisionAgents, getWebcams, setAgentIriun, setAgentWebcam, startAgent, stopAgent } from '../api/vision';
 import { useToast } from '../components/Toast';
-import { WEBCAM_SCAN_COUNT, isCameraActive, isCameraRunning, sortPlateCameras, webcamIndexOf } from '../utils/plateCamera';
+import {
+  WEBCAM_SCAN_COUNT,
+  isCameraActive,
+  isCameraRunning,
+  isIriunSource,
+  sortPlateCameras,
+  webcamIndexOf,
+} from '../utils/plateCamera';
 
 /** Kamera durumunun yoklanma aralığı (ms) */
 const POLL_MS = 3000;
@@ -78,13 +85,18 @@ export default function usePlateCameras() {
     }
   };
 
-  const chooseWebcam = async (index) => {
-    if (!selected || index == null || webcamIndexOf(selected) === index) return;
+  /** value: webcam numarası ya da 'iriun' (telefon kamerası adıyla) */
+  const chooseWebcam = async (value) => {
+    if (!selected || value == null) return;
+    const iriun = value === 'iriun';
+    if (iriun ? isIriunSource(selected) : webcamIndexOf(selected) === value) return;
     setBusy(true);
     try {
-      await setAgentWebcam(selected.id, index);
+      if (iriun) await setAgentIriun(selected.id);
+      else await setAgentWebcam(selected.id, value);
+      const label = iriun ? 'Iriun Webcam (telefon)' : `Kamera ${value}`;
       toast.success(
-        `${selected.id} artık Kamera ${index} görüntüsünü kullanıyor${isCameraActive(selected) ? ' (yeniden başlatıldı)' : ''}.`,
+        `${selected.id} artık ${label} görüntüsünü kullanıyor${isCameraActive(selected) ? ' (yeniden başlatıldı)' : ''}.`,
       );
       await reload();
     } catch (err) {

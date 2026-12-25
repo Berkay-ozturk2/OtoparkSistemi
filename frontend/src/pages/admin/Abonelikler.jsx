@@ -263,7 +263,7 @@ export default function Abonelikler() {
                       </thead>
                       <tbody>
                         {months
-                          .filter((m) => m.newMonthly + m.newYearly > 0)
+                          .filter((m) => m.newMonthly + m.newYearly > 0 || Number(m.revenue) > 0)
                           .map((m) => (
                             <tr key={m.month}>
                               <th scope="row">{MONTHS_LONG[m.month - 1]}</th>

@@ -132,8 +132,8 @@ public class AdminController(
     {
         if (string.IsNullOrWhiteSpace(r.FullName)) throw AppException.BadRequest("Ad soyad zorunludur.");
         if (string.IsNullOrWhiteSpace(r.Email) || !r.Email.Contains('@')) throw AppException.BadRequest("Geçerli bir e-posta adresi giriniz.");
-        if (string.IsNullOrEmpty(r.Password) || r.Password.Length < AuthController.MinPasswordLength)
-            throw AppException.BadRequest($"Parola en az {AuthController.MinPasswordLength} karakter olmalıdır.");
+        if (Passwords.PolicyError(r.Password) is { } passwordError)
+            throw AppException.BadRequest(passwordError);
 
         var email = r.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(u => u.Email == email, ct)) throw AppException.Conflict("Bu e-posta adresi zaten kayıtlı.");
@@ -144,7 +144,7 @@ public class AdminController(
             FullName = r.FullName.Trim(),
             Email = email,
             Phone = (r.Phone ?? string.Empty).Trim(),
-            PasswordHash = Passwords.Hash(r.Password),
+            PasswordHash = Passwords.Hash(r.Password!),
             Role = r.Role,
             IsActive = true,
             KvkkAccepted = true,

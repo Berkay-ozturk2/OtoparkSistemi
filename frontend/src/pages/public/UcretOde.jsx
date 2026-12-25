@@ -192,7 +192,11 @@ export default function UcretOde() {
                 <div className="card-body text-center py-5">
                   <i aria-hidden="true" className="bi bi-gift display-4 text-accent" />
                   <h2 className="h5 mt-3">Ödeme gerekmiyor</h2>
-                  <p className="text-secondary mb-0">Ücretsiz süre içindesiniz; çıkışta bariyer otomatik açılır.</p>
+                  <p className="text-secondary mb-0">
+                    {quote.isSubscriber
+                      ? 'Bu otoparktaki aboneliğiniz geçerli; çıkışta bariyer otomatik açılır.'
+                      : 'Şu an ödenecek ücret yok; çıkışta bariyer otomatik açılır.'}
+                  </p>
                 </div>
               </div>
             ) : (

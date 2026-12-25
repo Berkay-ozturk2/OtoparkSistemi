@@ -34,6 +34,7 @@ export default function ActiveParkingCard({ active, upcoming }) {
                     <div className="fw-semibold">
                       <i aria-hidden="true" className="bi bi-geo-alt-fill text-accent me-1" />
                       {s.zoneCode ? `${s.zoneCode} Bölgesi` : 'Bölge belirtilmemiş'}
+                      {s.slotCode && ` · ${s.slotCode}`}
                       {s.isDisabledPermit && (
                         <span className="badge badge-disabled ms-2" title="Engelli izinli giriş">
                           <span aria-hidden="true">♿</span>
@@ -49,6 +50,10 @@ export default function ActiveParkingCard({ active, upcoming }) {
                     <div className="fs-5 fw-bold">{formatCurrency(s.fee)}</div>
                     {s.isPaid ? (
                       <span className="badge text-bg-success">Ödendi</span>
+                    ) : s.isSubscriber ? (
+                      <span className="badge text-bg-success">Abone</span>
+                    ) : !(Number(s.fee) > 0) ? (
+                      <span className="badge text-bg-info">Ödeme gerekmiyor</span>
                     ) : (
                       <Link to={`/ucret-ode?plaka=${normalizePlate(s.plate)}`} className="btn btn-sm btn-accent mt-1">
                         Öde

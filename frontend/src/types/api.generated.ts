@@ -601,6 +601,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/lots/{code}/ev-chargers/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LotSummaryDto"];
+                        "application/json": components["schemas"]["LotSummaryDto"];
+                        "text/json": components["schemas"]["LotSummaryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/audit-logs": {
         parameters: {
             query?: never;
@@ -759,6 +798,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/privacy/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PrivacyStatusDto"];
+                        "application/json": components["schemas"]["PrivacyStatusDto"];
+                        "text/json": components["schemas"]["PrivacyStatusDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/privacy/legacy-migration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LegacyMigrationResultDto"];
+                        "application/json": components["schemas"]["LegacyMigrationResultDto"];
+                        "text/json": components["schemas"]["LegacyMigrationResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/privacy/dp-releases/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["DpPublishResultDto"];
+                        "application/json": components["schemas"]["DpPublishResultDto"];
+                        "text/json": components["schemas"]["DpPublishResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/subscriptions": {
         parameters: {
             query?: never;
@@ -902,9 +1052,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["LoginRequest"];
-                    "text/json": components["schemas"]["LoginRequest"];
-                    "application/*+json": components["schemas"]["LoginRequest"];
+                    "application/json": components["schemas"]["SessionLoginRequest"];
+                    "text/json": components["schemas"]["SessionLoginRequest"];
+                    "application/*+json": components["schemas"]["SessionLoginRequest"];
                 };
             };
             responses: {
@@ -918,6 +1068,88 @@ export interface paths {
                         "application/json": components["schemas"]["LoginResponse"];
                         "text/json": components["schemas"]["LoginResponse"];
                     };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RefreshSessionRequest"];
+                    "text/json": components["schemas"]["RefreshSessionRequest"];
+                    "application/*+json": components["schemas"]["RefreshSessionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["RefreshableLoginResponse"];
+                        "application/json": components["schemas"]["RefreshableLoginResponse"];
+                        "text/json": components["schemas"]["RefreshableLoginResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RefreshSessionRequest"];
+                    "text/json": components["schemas"]["RefreshSessionRequest"];
+                    "application/*+json": components["schemas"]["RefreshSessionRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
             };
         };
@@ -995,6 +1227,238 @@ export interface paths {
                         "text/plain": components["schemas"]["UserDto"];
                         "application/json": components["schemas"]["UserDto"];
                         "text/json": components["schemas"]["UserDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobility/lots/{code}/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LotOutlookDto"];
+                        "application/json": components["schemas"]["LotOutlookDto"];
+                        "text/json": components["schemas"]["LotOutlookDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobility/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobility/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ImpactSummaryDto"];
+                        "application/json": components["schemas"]["ImpactSummaryDto"];
+                        "text/json": components["schemas"]["ImpactSummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobility/guidance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["GuidanceRequest"];
+                    "text/json": components["schemas"]["GuidanceRequest"];
+                    "application/*+json": components["schemas"]["GuidanceRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["GuidanceResultDto"];
+                        "application/json": components["schemas"]["GuidanceResultDto"];
+                        "text/json": components["schemas"]["GuidanceResultDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/open/occupancy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OpenOccupancyResponse"];
+                        "application/json": components["schemas"]["OpenOccupancyResponse"];
+                        "text/json": components["schemas"]["OpenOccupancyResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/open/entries/hourly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    lot?: string;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OpenHourlyEntriesResponse"];
+                        "application/json": components["schemas"]["OpenHourlyEntriesResponse"];
+                        "text/json": components["schemas"]["OpenHourlyEntriesResponse"];
                     };
                 };
             };
@@ -1870,6 +2334,123 @@ export interface paths {
                         "text/plain": components["schemas"]["TariffDto"][];
                         "application/json": components["schemas"]["TariffDto"][];
                         "text/json": components["schemas"]["TariffDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/parking/fee-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FeeRulesDto"];
+                        "application/json": components["schemas"]["FeeRulesDto"];
+                        "text/json": components["schemas"]["FeeRulesDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/parking/lots/{code}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    minutes?: number;
+                };
+                header?: never;
+                path: {
+                    code: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ForecastDto"];
+                        "application/json": components["schemas"]["ForecastDto"];
+                        "text/json": components["schemas"]["ForecastDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/parking/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    minutes?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ForecastDto"][];
+                        "application/json": components["schemas"]["ForecastDto"][];
+                        "text/json": components["schemas"]["ForecastDto"][];
                     };
                 };
             };
@@ -2896,6 +3477,7 @@ export interface components {
             fps?: number | null;
             lastError?: string | null;
             lotCode?: string | null;
+            gate?: string | null;
         };
         AgentStatusDto: {
             id?: string | null;
@@ -2908,6 +3490,7 @@ export interface components {
             lastSeen?: string;
             isOnline?: boolean;
             lotCode?: string | null;
+            gate?: string | null;
         };
         AssignSlotRequest: {
             plate?: string | null;
@@ -3012,10 +3595,56 @@ export interface components {
             reviewedBy?: string | null;
             isValid?: boolean;
         };
+        DpPublishResultDto: {
+            /** Format: int32 */
+            publishedDays?: number;
+            dates?: string[] | null;
+            message?: string | null;
+        };
+        FeeRulesDto: {
+            /** Format: int32 */
+            freeMinutes?: number;
+            /** Format: int32 */
+            gracePeriodMinutes?: number;
+            /** Format: double */
+            dailyMaxFee?: number;
+        };
         FloorDto: {
             /** Format: int32 */
             floor?: number;
             name?: string | null;
+        };
+        ForecastDto: {
+            lotCode?: string | null;
+            lotName?: string | null;
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: date-time */
+            targetTime?: string;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: int32 */
+            currentOccupied?: number;
+            /** Format: int32 */
+            currentFree?: number;
+            /** Format: int32 */
+            predictedFree?: number;
+            /** Format: int32 */
+            predictedFreeLow?: number;
+            /** Format: int32 */
+            predictedFreeHigh?: number;
+            /** Format: double */
+            predictedOccupancyRate?: number;
+            method?: string | null;
+            serviceAvailable?: boolean;
+            isSampleData?: boolean;
+            isSyntheticModel?: boolean;
+            extrapolated?: boolean;
+            modelVersion?: string | null;
+            dataSource?: string | null;
+            /** Format: double */
+            estimatedFee1h?: number;
+            note?: string | null;
         };
         /** @enum {string} */
         GateDecision: "Allowed" | "Denied" | "PendingReview";
@@ -3053,6 +3682,25 @@ export interface components {
         };
         /** @enum {string} */
         GateType: "Entry" | "Exit";
+        GuidanceRequest: {
+            chosenLotCode?: string | null;
+            nearestLotCode?: string | null;
+            /** Format: int32 */
+            nearestPredictedFree?: number | null;
+            /** Format: int32 */
+            chosenPredictedFree?: number | null;
+            /** Format: double */
+            chosenDistanceMeters?: number | null;
+            /** Format: double */
+            nearestDistanceMeters?: number | null;
+            /** Format: int32 */
+            etaMinutes?: number | null;
+            method?: string | null;
+        };
+        GuidanceResultDto: {
+            recorded?: boolean;
+            redirected?: boolean;
+        };
         HeartbeatRequest: {
             agents?: components["schemas"]["AgentHeartbeat"][] | null;
         };
@@ -3064,6 +3712,70 @@ export interface components {
             /** Format: double */
             averageOccupancyRate?: number;
         };
+        ImpactAssumptionsDto: {
+            /** Format: double */
+            avoidedSearchMinutes?: number;
+            /** Format: double */
+            cruisingSpeedKmh?: number;
+            /** Format: double */
+            avoidedSearchKmPerTrip?: number;
+            /** Format: double */
+            emissionGramsPerKm?: number;
+            /** Format: double */
+            co2KgPerLiter?: number;
+            /** Format: int32 */
+            fullThresholdFree?: number;
+            sources?: string[] | null;
+        };
+        ImpactDailyDto: {
+            date?: string | null;
+            /** Format: int32 */
+            guidedTrips?: number;
+            /** Format: int32 */
+            redirectedTrips?: number;
+            /** Format: double */
+            netKm?: number;
+            /** Format: double */
+            co2Kg?: number;
+        };
+        ImpactLotDto: {
+            lotCode?: string | null;
+            lotName?: string | null;
+            /** Format: int32 */
+            redirectedTo?: number;
+            /** Format: int32 */
+            redirectedFrom?: number;
+        };
+        ImpactSummaryDto: {
+            /** Format: int32 */
+            days?: number;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            /** Format: int32 */
+            guidedTrips?: number;
+            /** Format: int32 */
+            redirectedTrips?: number;
+            /** Format: double */
+            detourKm?: number;
+            /** Format: double */
+            avoidedSearchKm?: number;
+            /** Format: double */
+            netKm?: number;
+            /** Format: double */
+            co2Kg?: number;
+            /** Format: double */
+            fuelLiters?: number;
+            /** Format: double */
+            searchMinutesAvoided?: number;
+            hasSampleData?: boolean;
+            hasRealData?: boolean;
+            assumptions?: components["schemas"]["ImpactAssumptionsDto"];
+            daily?: components["schemas"]["ImpactDailyDto"][] | null;
+            byLot?: components["schemas"]["ImpactLotDto"][] | null;
+            note?: string | null;
+        };
         LayoutZoneDto: {
             /** Format: int32 */
             id?: number;
@@ -3071,6 +3783,13 @@ export interface components {
             name?: string | null;
             /** Format: int32 */
             floor?: number;
+        };
+        LegacyMigrationResultDto: {
+            /** Format: int32 */
+            tokenizedPlates?: number;
+            /** Format: int32 */
+            maskedAuditLogs?: number;
+            message?: string | null;
         };
         LocateDto: {
             plate?: string | null;
@@ -3087,10 +3806,8 @@ export interface components {
             isPaid?: boolean;
             lotCode?: string | null;
             lotName?: string | null;
-        };
-        LoginRequest: {
-            email?: string | null;
-            password?: string | null;
+            slotCode?: string | null;
+            isSubscriber?: boolean;
         };
         LoginResponse: {
             token?: string | null;
@@ -3100,6 +3817,22 @@ export interface components {
             lot?: components["schemas"]["ParkingLotDto"];
             zones?: components["schemas"]["LayoutZoneDto"][] | null;
             slots?: components["schemas"]["SlotDto"][] | null;
+        };
+        LotOutlookDto: {
+            lotCode?: string | null;
+            lotName?: string | null;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: date-time */
+            generatedAt?: string;
+            history?: components["schemas"]["OutlookPointDto"][] | null;
+            forecast?: components["schemas"]["OutlookForecastPointDto"][] | null;
+            typicalProfile?: components["schemas"]["TypicalHourDto"][] | null;
+            method?: string | null;
+            serviceAvailable?: boolean;
+            isSampleData?: boolean;
+            isSyntheticModel?: boolean;
+            dataSource?: string | null;
         };
         LotSummaryDto: {
             /** Format: int32 */
@@ -3178,6 +3911,84 @@ export interface components {
             /** Format: double */
             confidence?: number | null;
         };
+        OpenHourlyEntriesDto: {
+            lotCode?: string | null;
+            date?: string | null;
+            counts?: number[] | null;
+            noisyCounts?: number[] | null;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int64 */
+            noisyTotal?: number;
+            /** Format: double */
+            epsilon?: number;
+            /** Format: int32 */
+            contributionBound?: number;
+            /** Format: double */
+            noiseScale?: number;
+            /** Format: double */
+            expectedAbsoluteErrorPerHour?: number;
+            /** Format: date-time */
+            publishedAt?: string;
+        };
+        OpenHourlyEntriesResponse: {
+            protectedUnit?: string | null;
+            mechanism?: string | null;
+            note?: string | null;
+            from?: string | null;
+            to?: string | null;
+            items?: components["schemas"]["OpenHourlyEntriesDto"][] | null;
+        };
+        OpenLotOccupancyDto: {
+            lotCode?: string | null;
+            name?: string | null;
+            /** Format: int32 */
+            capacity?: number;
+            /** Format: int32 */
+            occupied?: number;
+            /** Format: int32 */
+            free?: number;
+            /** Format: double */
+            occupancyRate?: number;
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+            /** Format: int32 */
+            evTotal?: number;
+            /** Format: int32 */
+            evFree?: number;
+        };
+        OpenOccupancyResponse: {
+            /** Format: date-time */
+            generatedAt?: string;
+            note?: string | null;
+            lots?: components["schemas"]["OpenLotOccupancyDto"][] | null;
+        };
+        OutlookForecastPointDto: {
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: date-time */
+            time?: string;
+            /** Format: double */
+            occupancyRate?: number;
+            /** Format: double */
+            lowerRate?: number;
+            /** Format: double */
+            upperRate?: number;
+            /** Format: int32 */
+            predictedFree?: number;
+        };
+        OutlookPointDto: {
+            /** Format: date-time */
+            time?: string;
+            /** Format: double */
+            occupancyRate?: number;
+            /** Format: int32 */
+            occupied?: number;
+            /** Format: int32 */
+            free?: number;
+        };
         ParkingLotDto: {
             /** Format: int32 */
             id?: number;
@@ -3203,6 +4014,8 @@ export interface components {
             /** Format: int32 */
             reservationId?: number | null;
             card?: components["schemas"]["CardDto"];
+            /** Format: int32 */
+            subscriptionId?: number | null;
         };
         /** @enum {string} */
         PaymentMethod: "Card" | "Cash";
@@ -3217,6 +4030,7 @@ export interface components {
             /** Format: double */
             amount?: number;
             isPaid?: boolean;
+            isSubscriber?: boolean;
         };
         PaymentResultDto: {
             /** Format: int32 */
@@ -3228,7 +4042,7 @@ export interface components {
             transactionId?: string | null;
         };
         /** @enum {string} */
-        PaymentStatus: "Success" | "Failed";
+        PaymentStatus: "Success" | "Failed" | "Refunded";
         PermitCheckDto: {
             plate?: string | null;
             valid?: boolean;
@@ -3267,6 +4081,31 @@ export interface components {
         PrivacyRequestStatus: "Open" | "Resolved" | "Rejected";
         /** @enum {string} */
         PrivacyRequestType: "Delete" | "Objection" | "Info";
+        PrivacyStatusDto: {
+            anonymizationMode?: string | null;
+            hmacKeyConfigured?: boolean;
+            hmacKeyEphemeral?: boolean;
+            /** Format: int32 */
+            legacyHashRecords?: number;
+            /** Format: int32 */
+            hmacRecords?: number;
+            /** Format: int32 */
+            tokenRecords?: number;
+            dpEnabled?: boolean;
+            /** Format: double */
+            dpEpsilon?: number;
+            /** Format: int32 */
+            dpContributionBound?: number;
+            /** Format: double */
+            dpNoiseScale?: number;
+            /** Format: double */
+            dpExpectedAbsoluteErrorPerHour?: number;
+            /** Format: int32 */
+            dpPublishedDays?: number;
+            dpLastPublishedDate?: string | null;
+            dpProtectedUnit?: string | null;
+            dpMechanism?: string | null;
+        };
         RecommendationDto: {
             lotCode?: string | null;
             zoneCode?: string | null;
@@ -3277,6 +4116,18 @@ export interface components {
             freeSlots?: number;
             slotCode?: string | null;
             slotType?: components["schemas"]["SlotType"];
+        };
+        RefreshSessionRequest: {
+            refreshToken?: string | null;
+        };
+        RefreshableLoginResponse: {
+            token?: string | null;
+            user?: components["schemas"]["UserDto"];
+            refreshToken?: string | null;
+            /** Format: date-time */
+            accessTokenExpiresAt?: string;
+            /** Format: date-time */
+            refreshTokenExpiresAt?: string;
         };
         RegisterRequest: {
             fullName?: string | null;
@@ -3308,6 +4159,10 @@ export interface components {
             slotChosen?: boolean;
             /** Format: double */
             slotSelectionFee?: number;
+            /** Format: date-time */
+            paidAt?: string | null;
+            /** Format: date-time */
+            refundedAt?: string | null;
         };
         ReservationQuoteDto: {
             /** Format: double */
@@ -3412,6 +4267,13 @@ export interface components {
             isPaid?: boolean;
             status?: components["schemas"]["SessionStatus"];
             isDisabledPermit?: boolean;
+            slotCode?: string | null;
+            isSubscriber?: boolean;
+        };
+        SessionLoginRequest: {
+            email?: string | null;
+            password?: string | null;
+            useRefreshToken?: boolean;
         };
         /** @enum {string} */
         SessionStatus: "Active" | "Completed";
@@ -3514,6 +4376,9 @@ export interface components {
             reviewedBy?: string | null;
             isCurrent?: boolean;
             isExpired?: boolean;
+            /** Format: date-time */
+            paidAt?: string | null;
+            awaitingPayment?: boolean;
         };
         /** @enum {string} */
         SubscriptionPlan: "Monthly" | "Yearly";
@@ -3606,6 +4471,14 @@ export interface components {
             /** Format: double */
             price?: number;
             isActive?: boolean | null;
+        };
+        TypicalHourDto: {
+            /** Format: int32 */
+            hour?: number;
+            /** Format: double */
+            weekday?: number | null;
+            /** Format: double */
+            weekend?: number | null;
         };
         UpdateLotRequest: {
             name?: string | null;

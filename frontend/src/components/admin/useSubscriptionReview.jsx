@@ -20,7 +20,7 @@ export default function useSubscriptionReview(onChanged) {
     setBusyId(sub.id);
     try {
       const updated = await updateSubscription(sub.id, { status: 'Active' });
-      toast.success(`${formatPlate(sub.plate)} için abonelik onaylandı.`);
+      toast.success(`${formatPlate(sub.plate)} için abonelik onaylandı. Sürücü ücreti ödeyince geçerli olur.`);
       onChanged?.(updated);
       notifyChanged();
     } catch (err) {
