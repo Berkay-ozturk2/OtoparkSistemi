@@ -62,6 +62,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Plate).HasMaxLength(32).IsRequired();
             e.Property(x => x.Nickname).HasMaxLength(50);
+            e.Property(x => x.VerifiedBy).HasMaxLength(150);
             e.HasIndex(x => new { x.UserId, x.Plate }).IsUnique();
             e.HasIndex(x => x.Plate);
         });
@@ -100,6 +101,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Fee).HasPrecision(10, 2);
             e.Property(x => x.PaidAmount).HasPrecision(10, 2);
             e.HasIndex(x => new { x.Plate, x.Status });
+            // Bir plakanın aynı anda tek açık oturumu olabilir (eski veritabanına SchemaGuard ekler)
+            e.HasIndex(x => x.Plate, SchemaGuard.ActiveSessionIndex).IsUnique().HasFilter("\"Status\" = 'Active'");
             e.HasIndex(x => x.EntryTime);
             e.HasOne(x => x.Zone).WithMany().HasForeignKey(x => x.ZoneId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Lot).WithMany().HasForeignKey(x => x.LotId).OnDelete(DeleteBehavior.SetNull);
@@ -132,6 +135,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Message).HasMaxLength(200);
             e.Property(x => x.CreatedBy).HasMaxLength(150);
             e.HasIndex(x => x.CreatedAt);
+            // Rezervasyon ve abonelik bir kez tahsil edilir (oturumda fark ücreti için birden çok ödeme olabilir)
+            e.HasIndex(x => x.ReservationId, SchemaGuard.ReservationPaymentIndex).IsUnique().HasFilter("\"Status\" = 'Success'");
+            e.HasIndex(x => x.SubscriptionId, SchemaGuard.SubscriptionPaymentIndex).IsUnique().HasFilter("\"Status\" = 'Success'");
             e.HasOne(x => x.Session).WithMany().HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Reservation).WithMany().HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Subscription).WithMany().HasForeignKey(x => x.SubscriptionId).OnDelete(DeleteBehavior.SetNull);

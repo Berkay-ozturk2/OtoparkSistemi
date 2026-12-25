@@ -87,6 +87,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         if (start > today.AddDays(MaxStartDaysAhead))
             throw AppException.BadRequest($"Başlangıç tarihi en fazla {MaxStartDaysAhead} gün sonrası olabilir.");
 
+        await using var tx = await WriteLock.ForPlateAsync(db, plate, ct);
         await EnsureNoOpenSubscriptionAsync(plate, lot.Id, now, excludeId: null, ct);
 
         var sub = new Subscription
@@ -104,12 +105,14 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         };
         db.Subscriptions.Add(sub);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await GetDtoAsync(sub.Id, ct);
     }
 
     /// <summary>Sürücü yalnızca kendi bekleyen başvurusunu ya da onaylanmış ama ödenmemiş aboneliğini geri çekebilir.</summary>
     public async Task<SubscriptionDto> CancelOwnAsync(int userId, int id, CancellationToken ct = default)
     {
+        await using var tx = await LockAsync(id, ct);
         var sub = await db.Subscriptions.FirstOrDefaultAsync(s => s.Id == id && s.UserId == userId, ct)
                   ?? throw AppException.NotFound("Abonelik başvurusu bulunamadı.");
         if (sub.Status != SubscriptionStatus.Pending && !IsAwaitingPayment(sub, Now))
@@ -117,6 +120,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         sub.Status = SubscriptionStatus.Cancelled;
         sub.ReviewedAt = Now;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await GetDtoAsync(sub.Id, ct);
     }
 
@@ -148,6 +152,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     /// <summary>Onay (Pending → Active), ret (Pending → Rejected, gerekçe zorunlu) veya iptal (→ Cancelled).</summary>
     public async Task<SubscriptionDto> AdminUpdateAsync(int id, UpdateSubscriptionRequest req, string? adminEmail, CancellationToken ct = default)
     {
+        await using var tx = await LockAsync(id, ct);
         var sub = await db.Subscriptions.FirstOrDefaultAsync(s => s.Id == id, ct)
                   ?? throw AppException.NotFound("Abonelik bulunamadı.");
         if (req.Status.HasValue && !Enum.IsDefined(req.Status.Value))
@@ -189,6 +194,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         if (req.Note != null) sub.Note = note;
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await GetDtoAsync(sub.Id, ct);
     }
 
@@ -242,6 +248,13 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     }
 
     // ---------------- yardımcılar ----------------
+
+    /// <summary>İptal / onay ile ödeme aynı anda işlenmesin (ödeme de plaka kilidini alır).</summary>
+    private async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> LockAsync(int id, CancellationToken ct)
+    {
+        var plate = await db.Subscriptions.Where(s => s.Id == id).Select(s => s.Plate).FirstOrDefaultAsync(ct);
+        return await WriteLock.ForPlateAsync(db, plate ?? string.Empty, ct);
+    }
 
     /// <summary>Geçerli abonelik: onaylı, ödenmiş ve başlangıç–bitiş aralığında.</summary>
     public static bool IsCurrent(Subscription s, DateTime now) =>

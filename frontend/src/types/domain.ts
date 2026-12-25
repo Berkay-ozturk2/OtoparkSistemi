@@ -324,6 +324,18 @@ export interface VehicleDto {
   plate: string;
   nickname: string | null;
   disabledPermitStatus: PermitStatus | null;
+  /** Görevli ruhsatı görüp doğruladı mı; false ise park geçmişi ve izin bilgisi dönmez */
+  isVerified: boolean;
+}
+
+/** Gişe: plakayı hesabına ekleyen kullanıcı */
+export interface VehicleOwnerDto {
+  id: number;
+  plate: string;
+  ownerName: string;
+  ownerEmail: string;
+  verifiedAt: string | null;
+  verifiedBy: string | null;
 }
 
 export interface CreateVehicleRequest {

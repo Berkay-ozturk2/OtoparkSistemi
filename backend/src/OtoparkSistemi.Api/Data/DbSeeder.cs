@@ -70,8 +70,8 @@ public static class DbSeeder
                 KvkkAcceptedAt = now,
                 CreatedAt = now
             };
-            driver.Vehicles.Add(new Vehicle { Plate = "06ABC123", Nickname = "Aile aracı", CreatedAt = now });
-            driver.Vehicles.Add(new Vehicle { Plate = "06ENG061", Nickname = "Annemin aracı", CreatedAt = now });
+            driver.Vehicles.Add(new Vehicle { Plate = "06ABC123", Nickname = "Aile aracı", CreatedAt = now, VerifiedAt = now });
+            driver.Vehicles.Add(new Vehicle { Plate = "06ENG061", Nickname = "Annemin aracı", CreatedAt = now, VerifiedAt = now });
 
             db.Users.AddRange(admin, op, driver);
             await db.SaveChangesAsync(ct);

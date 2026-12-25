@@ -27,6 +27,10 @@ public class Vehicle
     public string Plate { get; set; } = string.Empty;
     public string? Nickname { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>Görevlinin ruhsatı görerek sahipliği doğruladığı an. Boşsa park geçmişi ve izin bilgisi gösterilmez.</summary>
+    public DateTime? VerifiedAt { get; set; }
+    public string? VerifiedBy { get; set; }
 }
 
 /// <summary>

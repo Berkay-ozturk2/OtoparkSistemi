@@ -64,6 +64,19 @@ export function checkPermit(plate) {
   return api.get(`/api/permits/check/${encodeURIComponent(plate)}`);
 }
 
+// ---- Araç sahipliği doğrulaması ----
+
+/** Plakayı hesabına ekleyen kullanıcılar → [{ id, plate, ownerName, ownerEmail, verifiedAt, verifiedBy }] */
+export function getVehicleOwners(plate) {
+  return api.get(`/api/operator/vehicles/${encodeURIComponent(plate)}`);
+}
+
+/** Ruhsat görüldü → doğrula; verified=false doğrulamayı kaldırır */
+export function setVehicleVerified(vehicleId, verified) {
+  const path = `/api/operator/vehicles/${vehicleId}/verify`;
+  return verified ? api.post(path) : api.del(path);
+}
+
 // ---- Krokiden cep ayrıntısı ve araç ataması (aşama 3) ----
 
 /** { id, code, lotCode, zoneCode, zoneName, floor, type, isOccupied, isReserved, hasViolation, isActive, updatedAt, sessionId, plate, entryTime, isDisabledPermit } */

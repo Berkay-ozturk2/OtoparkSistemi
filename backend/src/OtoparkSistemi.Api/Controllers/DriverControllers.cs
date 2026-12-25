@@ -26,23 +26,21 @@ public class VehiclesController(AppDbContext db, AuditService audit, TimeProvide
             .Where(v => v.UserId == userId)
             .OrderBy(v => v.Id)
             .ToListAsync(ct);
-        var statuses = await PermitStatusesAsync(vehicles.Select(v => v.Plate).ToList(), ct);
+        var statuses = await PermitStatusesAsync(userId, ct);
         return Ok(vehicles
-            .Select(v => new VehicleDto(v.Id, v.Plate, v.Nickname, statuses.TryGetValue(v.Plate, out var st) ? st : null))
+            .Select(v => new VehicleDto(v.Id, v.Plate, v.Nickname, statuses.TryGetValue(v.Plate, out var st) ? st : null, v.VerifiedAt.HasValue))
             .ToList());
     }
 
     /// <summary>
     /// Plaka → engelli izni durumu. Geçerli (onaylı, süresi dolmamış) izin varsa Approved,
-    /// yoksa plakanın en son başvurusunun durumu; hiç başvuru yoksa sözlükte yer almaz (null).
+    /// yoksa plakanın en son başvurusunun durumu; kullanıcının görebileceği başvuru yoksa sözlükte yer almaz (null).
     /// </summary>
-    private async Task<Dictionary<string, PermitStatus>> PermitStatusesAsync(List<string> plates, CancellationToken ct)
+    private async Task<Dictionary<string, PermitStatus>> PermitStatusesAsync(int userId, CancellationToken ct)
     {
         var result = new Dictionary<string, PermitStatus>(StringComparer.Ordinal);
-        if (plates.Count == 0) return result;
-        var permits = await db.DisabledPermits.AsNoTracking()
-            .Where(p => plates.Contains(p.Plate))
-            .ToListAsync(ct);
+        var verified = await VehicleOwnership.VerifiedPlatesAsync(db, userId, ct);
+        var permits = await VehicleOwnership.VisiblePermits(db, userId, verified).ToListAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
         foreach (var group in permits.GroupBy(p => p.Plate))
         {
@@ -77,9 +75,9 @@ public class VehiclesController(AppDbContext db, AuditService audit, TimeProvide
         await db.SaveChangesAsync(ct);
         await audit.LogAsync("Araç eklendi", $"Araç #{vehicle.Id} ({PlateHelper.Mask(plate)})", ct: ct);
 
-        var statuses = await PermitStatusesAsync(new List<string> { plate }, ct);
+        var statuses = await PermitStatusesAsync(userId, ct);
         return StatusCode(StatusCodes.Status201Created,
-            new VehicleDto(vehicle.Id, vehicle.Plate, vehicle.Nickname, statuses.TryGetValue(plate, out var st) ? st : null));
+            new VehicleDto(vehicle.Id, vehicle.Plate, vehicle.Nickname, statuses.TryGetValue(plate, out var st) ? st : null, IsVerified: false));
     }
 
     [HttpDelete("{id:int}")]
@@ -137,7 +135,10 @@ public class ReservationsController(ReservationService reservations, AuditServic
 [Authorize]
 public class SessionsController(AppDbContext db, ParkingService parking) : ControllerBase
 {
-    /// <summary>Sürücünün kayıtlı plakalarına ait oturum geçmişi (en yeni önce, en fazla 200).</summary>
+    /// <summary>
+    /// Sürücünün doğrulanmış araçlarının oturum geçmişi (en yeni önce, en fazla 200). Doğrulanmamış plakada yalnızca
+    /// açık oturum döner (girişsiz "Aracım Nerede?" ile aynı bilgi); geçmiş ve engelli izni bilgisi dönmez.
+    /// </summary>
     [HttpGet("my")]
     public async Task<ActionResult<List<SessionDto>>> My(CancellationToken ct)
     {
@@ -147,20 +148,25 @@ public class SessionsController(AppDbContext db, ParkingService parking) : Contr
             .Select(v => v.Plate)
             .ToListAsync(ct);
         if (plates.Count == 0) return Ok(new List<SessionDto>());
+        var verified = await VehicleOwnership.VerifiedPlatesAsync(db, userId, ct);
 
         var sessions = await db.ParkingSessions.AsNoTracking()
             .Include(s => s.Zone)
             .Include(s => s.Lot)
             .Include(s => s.Slot)
             .Include(s => s.Reservation)
-            .Where(s => plates.Contains(s.Plate))
+            .Where(s => verified.Contains(s.Plate) || (plates.Contains(s.Plate) && s.Status == SessionStatus.Active))
             .OrderByDescending(s => s.EntryTime)
             .Take(200)
             .ToListAsync(ct);
 
         var ctx = await parking.GetFeeContextAsync(ct);
         var now = parking.UtcNow;
-        return Ok(sessions.Select(s => parking.ToSessionDto(s, ctx, now)).ToList());
+        return Ok(sessions.Select(s =>
+        {
+            var dto = parking.ToSessionDto(s, ctx, now);
+            return verified.Contains(s.Plate) ? dto : dto with { IsDisabledPermit = false };
+        }).ToList());
     }
 }
 
