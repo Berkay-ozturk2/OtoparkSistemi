@@ -110,7 +110,8 @@ class ProbeWebcamsTests(unittest.TestCase):
         self.assertFalse(items[1]["inUse"])
 
     def test_camera_in_use_is_not_reopened(self):
-        with mock.patch.object(shared_camera, "open_webcam", lambda *a, **k: FakeCap()):
+        with mock.patch("app.agents.camera_devices.list_video_devices", return_value=["Test kamera"]), \
+                mock.patch.object(shared_camera, "open_webcam", lambda *a, **k: FakeCap()):
             reader = SharedWebcamReader(0)
             self.assertTrue(reader.read()[0])
             opened_before = FakeCap.opened

@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import girisSource from '../pages/public/Giris.jsx?raw';
 import Giris from '../pages/public/Giris';
 import { AuthProvider } from '../auth/AuthContext';
 import { registerDesktopAdapter } from '../platform/bridge';
+import * as authApi from '../api/auth';
+import { USER_KEY } from '../api/client';
 
 // Giriş ekranı güvenliği: üretim koduna parola / test hesabı yazılmaz; hızlı test girişi yalnızca
 // geliştirme modülünde; kayıtlı hızlı giriş yalnızca masaüstünde ve isteğe bağlı.
@@ -14,13 +16,19 @@ let unregister = null;
 afterEach(() => {
   unregister?.();
   unregister = null;
+  localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 const renderGiris = () =>
   render(
     <AuthProvider>
       <MemoryRouter initialEntries={['/giris']}>
-        <Giris />
+        <Routes>
+          <Route path="/giris" element={<Giris />} />
+          <Route path="/operator/canli-operasyon" element={<h1>Canlı Operasyon</h1>} />
+          <Route path="/surucu" element={<h1>Sürücü Paneli</h1>} />
+        </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
@@ -38,6 +46,43 @@ describe('Giris.jsx kaynağı', () => {
 });
 
 describe('Giriş ekranı', () => {
+  const driverSession = { token: 'test-token', user: { id: 3, email: 'driver@example.test', role: 'Driver' } };
+  const staffOnlyMessage = /yalnızca Görevli ve Yönetici hesaplarıyla/;
+
+  async function submitDriver() {
+    await userEvent.type(screen.getByLabelText('E-posta'), driverSession.user.email);
+    await userEvent.type(screen.getByLabelText('Parola'), 'test-password');
+    await userEvent.click(screen.getByRole('button', { name: /^Giriş Yap$/ }));
+  }
+
+  it('masaüstünde sürücü oturumunu kaydetmeden reddeder', async () => {
+    const setToken = vi.fn();
+    unregister = registerDesktopAdapter({ secureStorage: { getToken: () => null, setToken, clearToken: vi.fn() } });
+    vi.spyOn(authApi, 'login').mockResolvedValue(driverSession);
+    renderGiris();
+    await submitDriver();
+    expect(await screen.findByText(staffOnlyMessage)).toBeInTheDocument();
+    expect(setToken).not.toHaveBeenCalled();
+    expect(localStorage.getItem(USER_KEY)).toBeNull();
+  });
+
+  it('masaüstünde önceden kayıtlı sürücü oturumunu temizler', async () => {
+    const clearToken = vi.fn();
+    localStorage.setItem(USER_KEY, JSON.stringify(driverSession.user));
+    unregister = registerDesktopAdapter({ secureStorage: { getToken: () => driverSession.token, clearToken } });
+    renderGiris();
+    expect(await screen.findByRole('heading', { name: 'Giriş Yap' })).toBeInTheDocument();
+    expect(clearToken).toHaveBeenCalled();
+    expect(localStorage.getItem(USER_KEY)).toBeNull();
+  });
+
+  it('webde sürücü oturumu açılır', async () => {
+    vi.spyOn(authApi, 'login').mockResolvedValue(driverSession);
+    vi.spyOn(authApi, 'getMe').mockResolvedValue(driverSession.user);
+    renderGiris();
+    await submitDriver();
+    expect(await screen.findByRole('heading', { name: 'Sürücü Paneli' })).toBeInTheDocument();
+  });
   it('web: "hızlı giriş için kaydet" seçeneği yok', async () => {
     renderGiris();
     expect(await screen.findByRole('heading', { name: 'Giriş Yap' })).toBeInTheDocument();
@@ -64,6 +109,7 @@ describe('Giriş ekranı', () => {
     await userEvent.click(screen.getByLabelText(/hızlı giriş için kaydet/));
     await userEvent.click(screen.getByRole('button', { name: /^Giriş Yap$/ }));
     await waitFor(() => expect(remember).toHaveBeenCalledWith('operator@x.com', 'Parola-1'));
+    expect(await screen.findByRole('heading', { name: 'Canlı Operasyon' })).toBeInTheDocument();
   });
 
   it('masaüstü + onay kutusu: yanlış parolada hata gösterilir', async () => {

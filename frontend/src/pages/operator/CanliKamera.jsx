@@ -2,12 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getGateEvents } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import Loading from '../../components/Loading';
 import BarrierPanel from '../../components/operator/BarrierPanel';
+import CameraReadingTable from '../../components/operator/CameraReadingTable';
 import PlateCameraBar from '../../components/operator/PlateCameraBar';
 import WebcamPicker from '../../components/operator/WebcamPicker';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
@@ -21,7 +24,7 @@ const READINGS = 30;
  * webcam kaynağı (telefonla Iriun Webcam), canlı MJPEG akışı, son plaka okumaları ve bariyer paneli.
  * Akış doğrudan görüntü servisinden <img> ile alınır (CORS gerekmez); bariyer kontrolü yalnızca masaüstünde etkindir.
  */
-export default function CanliKamera() {
+export default function CanliKamera({ classic = false }) {
   const cam = usePlateCameras();
   const [events, setEvents] = useState([]);
 
@@ -69,38 +72,40 @@ export default function CanliKamera() {
 
   if (cam.loading) return <Loading text="Kameralar yükleniyor…" />;
 
+  const actions = (
+    <>
+      <LiveBadge status={status} />
+      <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={cam.reload}>
+        <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
+        Yenile
+      </button>
+    </>
+  );
+
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? <StaffToolbar title="Canlı Kamera">{actions}</StaffToolbar> : <PageHeader
         icon="bi-camera-video"
         title="Canlı Kamera"
         subtitle="Plaka tanıma kamerasının canlı görüntüsü, son plaka okumaları ve bariyer durumu."
-        actions={
-          <>
-            <LiveBadge status={status} />
-            <button type="button" className="btn btn-outline-primary" onClick={cam.reload}>
-              <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
-              Yenile
-            </button>
-          </>
-        }
-      />
+        actions={actions}
+      />}
 
       <ErrorAlert error={cam.error} onRetry={cam.reload} title="Görüntü işleme servisine ulaşılamıyor" className="mb-3" />
 
       {cam.cameras.length === 0 ? (
-        <div className="card">
-          <EmptyState icon="bi-camera-video-off" title={cam.error ? 'Kameralar alınamadı' : 'Plaka kamerası tanımlı değil'}>
+        <div className={classic ? desktopStyles.panel : 'card'}>
+          {classic ? <p className={desktopStyles.status} role="status">{cam.error ? 'Kameralar alınamadı.' : 'Plaka kamerası tanımlı değil.'}</p> : <EmptyState icon="bi-camera-video-off" title={cam.error ? 'Kameralar alınamadı' : 'Plaka kamerası tanımlı değil'}>
             {cam.error
               ? 'Görüntü işleme servisini başlatın (scripts klasöründeki başlatıcı); kameralar burada listelenir.'
               : 'vision-service/config/cameras.yaml dosyasına giriş ya da çıkış kamerası (type: Gate) ekleyin.'}
-          </EmptyState>
+          </EmptyState>}
         </div>
       ) : (
-        <div className="row g-4">
-          <div className="col-xl-7">
-            <div className="card mb-4">
-              <div className="card-header">
+        <div className={classic ? desktopStyles.columns : 'row g-4'}>
+          <div className={classic ? desktopStyles.cameraStack : 'col-xl-7'}>
+            <div className={classic ? desktopStyles.panel : 'card mb-4'}>
+              <div className={classic ? desktopStyles.panelHeader : 'card-header'}>
                 <PlateCameraBar
                   cameras={cam.cameras}
                   selected={selected}
@@ -111,7 +116,7 @@ export default function CanliKamera() {
                   onToggle={cam.toggle}
                 />
               </div>
-              <div className="card-body">
+              <div className={classic ? desktopStyles.panelBody : 'card-body'}>
                 <WebcamPicker
                   camera={selected}
                   busy={cam.busy}
@@ -121,7 +126,7 @@ export default function CanliKamera() {
                   onChoose={cam.chooseWebcam}
                   onCloseScan={cam.closeScan}
                 />
-                <SnapshotPreview agentId={selectedId || null} running={cam.running} />
+                <SnapshotPreview agentId={selectedId || null} running={cam.running} frameClassName={classic ? desktopStyles.cameraFrame : undefined} />
                 {!cam.active && selected && (
                   <div className="small text-secondary mt-2">
                     <i aria-hidden="true" className="bi bi-info-circle me-1" />
@@ -136,17 +141,21 @@ export default function CanliKamera() {
                 )}
               </div>
             </div>
-            <BarrierPanel lotCode={lotCode} events={lastByGate} />
+            <BarrierPanel lotCode={lotCode} events={lastByGate} classic={classic} />
           </div>
 
-          <div className="col-xl-5">
-            <div className="card h-100">
-              <div className="card-header">
+          <div className={classic ? undefined : 'col-xl-5'}>
+            <div className={classic ? desktopStyles.panel : 'card h-100'}>
+              <div className={classic ? desktopStyles.panelHeader : 'card-header'}>
                 <i aria-hidden="true" className="bi bi-list-ul me-2 text-accent" />
                 Son okumalar
               </div>
               <div className="card-body p-0">
-                {readings.length === 0 ? (
+                {classic ? (
+                  readings.length === 0
+                    ? <p className={desktopStyles.status} role="status">Henüz plaka okuması yok.</p>
+                    : <CameraReadingTable readings={readings} />
+                ) : readings.length === 0 ? (
                   <EmptyState icon="bi-card-text" title="Henüz okuma yok">
                     Kamera plaka okudukça burada listelenir.
                   </EmptyState>

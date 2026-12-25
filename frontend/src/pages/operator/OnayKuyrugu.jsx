@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { getReviewQueue } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
 import ErrorAlert from '../../components/ErrorAlert';
 import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import ReviewQueueList from '../../components/operator/ReviewQueueList';
+import DesktopReviewTable from '../../components/operator/DesktopReviewTable';
 import { useLot } from '../../lot/LotContext';
 import useNow from '../../hooks/useNow';
 import { createLatest } from '../../utils/latest';
@@ -15,10 +19,15 @@ import { manualPrefillUrl } from '../../utils/manualPrefill';
 import { splitStaleReviews } from '../../utils/reviewQueue';
 
 /** UC-07: Plaka okumasını manuel düzelt. Otopark üst bardan seçilir; "Tüm otoparklar" ile hepsi görülür. */
-export default function OnayKuyrugu() {
-  const { lotCode: ctxLot, lotName } = useLot();
+export default function OnayKuyrugu({ classic = false }) {
+  const { lotCode: ctxLot, lotName, setLotCode } = useLot();
   const [allLots, setAllLots] = useState(false);
   const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
   const now = useNow();
   const [items, setItems] = useState([]);
   const [allItems, setAllItems] = useState(null);
@@ -64,6 +73,29 @@ export default function OnayKuyrugu() {
   // Sayaçlar kapıda bekleyen (eski olmayan) okumaları sayar; eskiler listede ayrıca açılabilir
   const freshCount = useMemo(() => splitStaleReviews(items, now).fresh.length, [items, now]);
   const freshAll = useMemo(() => (allItems ? splitStaleReviews(allItems, now).fresh.length : null), [allItems, now]);
+  const openManual = (plate, item) => navigate(manualPrefillUrl({ lot: item.lotCode || lot, plate, gate: item.gate }));
+
+  if (classic) {
+    return (
+      <div className={desktopStyles.workspace}>
+        <StaffToolbar title="Onay Kuyruğu">
+          <StaffLotPicker value={lot} onChange={pickLot} allowAll />
+          <LiveBadge status={status} />
+          <button type="button" className={desktopStyles.toolButton} onClick={load}>Yenile</button>
+        </StaffToolbar>
+        <ErrorAlert error={error} onRetry={load} />
+        {lot && freshAll != null && freshAll > freshCount && (
+          <div className={desktopStyles.toolbar}>
+            <span>Diğer otoparklarda {freshAll - freshCount} okuma bekliyor.</span>
+            <button type="button" className={desktopStyles.toolButton} onClick={() => setAllLots(true)}>Tümünü göster</button>
+          </div>
+        )}
+        <div className={`${desktopStyles.panel} ${desktopStyles.tableArea}`}>
+          <DesktopReviewTable key={lot} queue={items} pending={loading} error={error} onResolved={onResolved} onManual={openManual} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -105,7 +137,7 @@ export default function OnayKuyrugu() {
             now={now}
             onResolved={onResolved}
             lotLabelFor={!lot ? (item) => (item.lotCode ? lotName(item.lotCode) : null) : null}
-            onManual={(plate, it) => navigate(manualPrefillUrl({ lot: it.lotCode || lot, plate, gate: it.gate }))}
+            onManual={openManual}
           />
         </div>
       )}

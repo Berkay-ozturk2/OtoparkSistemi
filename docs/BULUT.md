@@ -14,6 +14,13 @@ SharkPark aynı kodla iki şekilde çalışır. **Tek fark veritabanıdır.** Pr
 Görüntü işleme servisi her iki modda da yerelde çalışır, çünkü kamera görüntüsü bu makinededir (kenar birimi).
 Bulut modunda yalnızca okumaları nereye gönderdiği değişir.
 
+**Yalnızca web’i bulut verisiyle denemek** için `scripts\13_web_bulut_baslat.bat` dosyasını çalıştırın.
+Başlatıcı `http://localhost:5174` adresini tarayıcıda açar ve API ile SignalR isteklerini Render’a yönlendirir.
+
+**Yalnızca masaüstünü bulut verisiyle denemek** için `scripts\12_masaustu_bulut_baslat.bat` dosyasını çalıştırın.
+Başlatıcı Render API'sini kontrol eder, ardından Tauri'yi açar. Tarayıcıyı, yerel API'yi veya görüntü servisini başlatmaz.
+Kamera kullanmak için görüntü servisini ayrıca çalıştırın. Ortak testte Görevli veya Yönetici hesabıyla oturum açın.
+
 Masaüstü uygulaması sunucu adresini `%APPDATA%\com.sharkpark.operator\server.json` dosyasından okur. `8_masaustu_baslat.bat`
 bu dosyaya yerel adresleri, `9_bulut_test_baslat.bat` bulut API adresini yazar (`scripts\masaustu_sunucu.ps1`); aynı ayar
 uygulamadaki *Sunucu ayarları* ekranından da değiştirilebilir. Masaüstü geliştirme modunda (`tauri dev`) arayüz

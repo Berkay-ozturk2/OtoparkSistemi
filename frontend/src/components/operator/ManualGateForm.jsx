@@ -3,6 +3,7 @@ import { manualEntry, manualExit } from '../../api/operator';
 import BarrierIndicator from '../BarrierIndicator';
 import ErrorAlert from '../ErrorAlert';
 import ReceiptButton from '../ReceiptButton';
+import desktopStyles from '../desktop/StaffWorkspace.module.css';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { decisionInfo, formatCurrency, gateLabel } from '../../utils/format';
 import { buildExitReceipt } from '../../utils/receipt';
@@ -12,8 +13,9 @@ import { buildExitReceipt } from '../../utils/receipt';
  *  gate        : 'Entry' | 'Exit'
  *  initialPlate: başka ekrandan aktarılan plaka — yalnızca doldurur, göndermez
  *  onDone      : işlem sonrası (liste tazelemek için)
+ *  classic     : masaüstü görevli görünümü (sade panel; bariyer göstergesi ve açıklama yok)
  */
-export default function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '' }) {
+export default function GateForm({ gate, lotCode, lotName, onDone, initialPlate = '', classic = false }) {
   // Başka ekrandan aktarılan plaka yalnızca formu doldurur; işlem kullanıcı göndermeden yapılmaz
   const [plate, setPlate] = useState(initialPlate);
   const [err, setErr] = useState(null);
@@ -66,8 +68,8 @@ export default function GateForm({ gate, lotCode, lotName, onDone, initialPlate 
   const info = result ? decisionInfo(result.decision) : null;
 
   return (
-    <div className="card h-100">
-      <div className="card-header d-flex align-items-center gap-2">
+    <div className={classic ? desktopStyles.panel : 'card h-100'}>
+      <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex align-items-center gap-2'}>
         <i aria-hidden="true" className={`bi ${isEntry ? 'bi-box-arrow-in-right' : 'bi-box-arrow-right'} text-accent`} />
         Manuel {gateLabel(gate)}
         <span className="ms-auto small text-secondary fw-normal text-truncate">
@@ -75,46 +77,47 @@ export default function GateForm({ gate, lotCode, lotName, onDone, initialPlate 
           {lotName}
         </span>
       </div>
-      <div className="card-body">
-        <form onSubmit={submit} noValidate className="mb-3">
-          <label className="form-label fw-semibold" htmlFor={`mg-${gate}`}>
-            Plaka
-          </label>
-          <div className="input-group input-group-lg has-validation">
+      <div className={classic ? desktopStyles.panelBody : 'card-body'}>
+        <form onSubmit={submit} noValidate className={classic ? undefined : 'mb-3'}>
+          {!classic && <label className="form-label fw-semibold" htmlFor={`mg-${gate}`}>Plaka</label>}
+          <div className={classic ? desktopStyles.inlineForm : 'input-group input-group-lg has-validation'}>
+            {classic && <label className="small fw-semibold" htmlFor={`mg-${gate}`}>Plaka</label>}
             <input
               id={`mg-${gate}`}
-              className={`form-control plate-input ${err ? 'is-invalid' : ''}`}
+              className={classic ? desktopStyles.field : `form-control plate-input ${err ? 'is-invalid' : ''}`}
               placeholder="34 ABC 123"
               value={plate}
               maxLength={12}
+              aria-invalid={classic && err ? true : undefined}
               onChange={(e) => setPlate(e.target.value.toUpperCase())}
               autoFocus={!!initialPlate}
             />
-            <button type="submit" className={`btn ${isEntry ? 'btn-accent' : 'btn-primary'}`} disabled={busy}>
+            <button type="submit" className={classic ? `${desktopStyles.toolButton} ${desktopStyles.primaryButton}` : `btn ${isEntry ? 'btn-accent' : 'btn-primary'}`} disabled={busy}>
               {busy ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className={`bi ${isEntry ? 'bi-door-open' : 'bi-door-closed'}`} />}
               <span className="ms-2 d-none d-sm-inline">{isEntry ? 'Giriş Yap' : 'Çıkış Yap'}</span>
             </button>
-            <div className="invalid-feedback">{err}</div>
+            {!classic && <div className="invalid-feedback">{err}</div>}
           </div>
+          {classic && err && <div role="alert" className="small text-danger mt-1">{err}</div>}
           {initialPlate && plate === initialPlate && (
             <div className="small text-primary mt-1">
               <i aria-hidden="true" className="bi bi-info-circle me-1" />
               Plaka aktarıldı; kontrol edip &quot;{isEntry ? 'Giriş Yap' : 'Çıkış Yap'}&quot; düğmesine basın.
             </div>
           )}
-          <div className="form-text">
+          {!classic && <div className="form-text">
             {isEntry
               ? 'Kamera plakayı okuyamadığında veya sistem arızasında kullanılır. İşlem denetim kaydına yazılır.'
               : 'Ödemesi yapılmamış araçlar için sistem çıkışı reddeder; önce Aktif Araçlar ekranından nakit ödeme alın.'}
-          </div>
+          </div>}
         </form>
 
         <ErrorAlert error={apiError} className="mb-3" onClose={() => setApiError(null)} />
 
-        <BarrierIndicator gate={gate} open={open} event={result} />
+        {!classic && <BarrierIndicator gate={gate} open={open} event={result} />}
 
         {result && (
-          <div className={`alert alert-${info.variant} mt-3 mb-0`}>
+          <div className={classic ? desktopStyles.resultLine : `alert alert-${info.variant} mt-3 mb-0`} role={classic ? 'status' : undefined}>
             <div className="fw-semibold">
               <i aria-hidden="true" className={`bi ${info.icon} me-1`} />
               {info.label}

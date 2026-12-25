@@ -11,6 +11,8 @@ import {
   useOverrideSlot,
   useViolations,
 } from '../../hooks/queries';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import PermitCheckBox from '../../components/PermitCheckBox';
 import ViolationResolveModal from '../../components/ViolationResolveModal';
 import { useLot } from '../../lot/LotContext';
@@ -42,7 +44,7 @@ const EMPTY = [];
 const CLOSED_BARRIERS = { Entry: { open: false, event: null }, Exit: { open: false, event: null } };
 
 /** UC-08 (anlık doluluk), UC-01/UC-02 (giriş/çıkış olayları) — operatör canlı izleme ekranı */
-export default function CanliIzleme() {
+export default function CanliIzleme({ classic = false }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const { lotCode, lotName } = useLot();
@@ -192,32 +194,34 @@ export default function CanliIzleme() {
   const feedRows = useMemo(() => collapseGateEvents(events.filter((e) => matchesGateFilter(e, feedFilter))), [events, feedFilter]);
 
   return (
-    <div ref={screenRef} className={`live-screen ${isFullscreen ? 'fullscreen-mode' : ''}`}>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div ref={screenRef} className={`live-screen ${isFullscreen ? 'fullscreen-mode' : ''} ${classic ? desktopStyles.workspace : ''}`}>
+      <div className={classic ? desktopStyles.toolbar : 'd-flex flex-wrap align-items-center justify-content-between gap-2 mb-3'}>
         <div className="d-flex align-items-center gap-3">
-          <div className="page-header-icon">
+          {!classic && <div className="page-header-icon">
             <i aria-hidden="true" className="bi bi-broadcast" />
-          </div>
+          </div>}
           <div>
             <h1 className="h3 mb-0">Canlı İzleme</h1>
-            <div className="small text-secondary">
+            {!classic && <div className="small text-secondary">
               {lot?.name || lotName(lotCode)} · doluluk, bariyer, ihlal ve giriş-çıkış olayları anlık güncellenir.
-            </div>
+            </div>}
           </div>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
+          {/* Webde otopark üst bardan seçilir; masaüstünde üst bar olmadığından burada */}
+          {classic && <StaffLotPicker />}
           <LiveBadge status={hubStatus} />
-          <button type="button" className={`btn btn-sm ${soundOn ? 'btn-accent' : 'btn-outline-secondary'}`} onClick={toggleSound} title="Yeni olayda sesli uyarı">
+          <button type="button" className={classic ? desktopStyles.toolButton : `btn btn-sm ${soundOn ? 'btn-accent' : 'btn-outline-secondary'}`} onClick={toggleSound} title="Yeni olayda sesli uyarı">
             <i aria-hidden="true" className={`bi ${soundOn ? 'bi-volume-up-fill' : 'bi-volume-mute'} me-1`} />
             Ses {soundOn ? 'açık' : 'kapalı'}
           </button>
-          <button type="button" className="btn btn-sm btn-outline-secondary" onClick={toggleFullscreen}>
+          <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-sm btn-outline-secondary'} onClick={toggleFullscreen}>
             <i aria-hidden="true" className={`bi ${isFullscreen ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'} me-1`} />
             {isFullscreen ? 'Küçült' : 'Tam ekran'}
           </button>
           <button
             type="button"
-            className="btn btn-sm btn-outline-primary"
+            className={classic ? desktopStyles.toolButton : 'btn btn-sm btn-outline-primary'}
             aria-label="Verileri yenile"
             title="Verileri yenile"
             onClick={refreshAll}
@@ -231,6 +235,18 @@ export default function CanliIzleme() {
 
       {/* Bento: özet karoları + kroki + yan sütun (ihlal, bariyer, olay akışı) */}
       <BentoGrid dense stagger={0.04}>
+        {classic ? (
+          <BentoCell span={12} className={desktopStyles.panel}>
+            <div className={desktopStyles.toolbar}>
+              <span>Boş <strong>{summary?.free ?? '—'}</strong></span>
+              <span>Dolu <strong>{summary?.occupied ?? '—'}</strong></span>
+              <span>Rezerve <strong>{summary?.reserved ?? '—'}</strong></span>
+              <span>Engelli boş <strong>{summary?.disabledFree ?? '—'}</strong></span>
+              <span>Açık ihlal <strong>{violations.length}</strong></span>
+              <Link to="/operator/onay-kuyrugu" className={desktopStyles.toolButton}>Onay bekleyen {pendingCount}</Link>
+            </div>
+          </BentoCell>
+        ) : <>
         <BentoCell span={6} md={4} xl={2}>
           <StatCard className={styles.stat} icon="bi-check2-circle" label="Boş" value={summary?.free ?? '—'} variant="success" size="lg" loading={loading} />
         </BentoCell>
@@ -283,10 +299,11 @@ export default function CanliIzleme() {
             />
           </Link>
         </BentoCell>
+        </>}
 
         {/* Kroki: geniş ve üç satır boyunca */}
-        <BentoCell span={12} xl={8} rowsXl={3} className="card">
-          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <BentoCell span={12} xl={8} rowsXl={3} className={classic ? desktopStyles.panel : 'card'}>
+          <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex flex-wrap justify-content-between align-items-center gap-2'}>
             <span>
               <i aria-hidden="true" className="bi bi-map me-2 text-accent" />
               Otopark Krokisi
@@ -301,7 +318,7 @@ export default function CanliIzleme() {
               {lastUpdate ? ` · Son güncelleme ${formatTime(lastUpdate, true)}` : ''}
             </span>
           </div>
-          <div className="card-body">
+          <div className={classic ? desktopStyles.panelBody : 'card-body'}>
             {loading ? (
               <SkeletonMap label="Kroki yükleniyor…" />
             ) : (
@@ -363,8 +380,8 @@ export default function CanliIzleme() {
         </BentoCell>
 
         {/* İhlaller */}
-        <BentoCell span={12} md={6} xl={4} className={`card ${violations.length ? 'border-danger' : ''}`}>
-          <div className={`card-header d-flex justify-content-between align-items-center ${violations.length ? 'bg-danger-subtle' : ''}`}>
+        <BentoCell span={12} md={6} xl={4} className={classic ? desktopStyles.panel : `card ${violations.length ? 'border-danger' : ''}`}>
+          <div className={classic ? desktopStyles.panelHeader : `card-header d-flex justify-content-between align-items-center ${violations.length ? 'bg-danger-subtle' : ''}`}>
             <span>
               <i aria-hidden="true" className={`bi bi-exclamation-diamond me-2 ${violations.length ? 'text-danger' : 'text-accent'}`} />
               Engelli Yeri İhlalleri
@@ -410,8 +427,8 @@ export default function CanliIzleme() {
         </BentoCell>
 
         {/* Olay akışı */}
-        <BentoCell span={12} xl={4} className="card">
-          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <BentoCell span={12} xl={4} className={classic ? desktopStyles.panel : 'card'}>
+          <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex flex-wrap justify-content-between align-items-center gap-2'}>
             <span>
               <i aria-hidden="true" className="bi bi-activity me-2 text-accent" />
               Son Geçiş Olayları

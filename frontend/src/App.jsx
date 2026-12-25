@@ -7,7 +7,7 @@ import { initSmoothScroll } from './utils/smoothScroll';
 import ProtectedRoute from './auth/ProtectedRoute';
 import { useAuth } from './auth/AuthContext';
 import { ROLES, homePathForRole } from './auth/roles';
-import { APP_TARGET } from './platform/bridge';
+import { APP_TARGET, isDesktop } from './platform/bridge';
 import useDesktopShortcuts from './platform/useDesktopShortcuts';
 
 // Herkese açık
@@ -64,18 +64,23 @@ const EngelliIzinleri = lazy(() => import('./pages/admin/EngelliIzinleri'));
 const Abonelikler = lazy(() => import('./pages/admin/Abonelikler'));
 
 /** Tembel sayfa: tam sayfa geçişinde mevcut araç yükleyicisi (Loading → CarLoader) gösterilir */
-function page(Component) {
+function page(Component, props) {
   return (
     <Suspense fallback={<Loading text="Sayfa yükleniyor…" />}>
-      <Component />
+      <Component {...props} />
     </Suspense>
   );
+}
+
+function StaffPage({ component }) {
+  const { role } = useAuth();
+  return page(component, { classic: isDesktop() && role === ROLES.Operator });
 }
 
 /** Masaüstü açılışı: oturum yoksa giriş, varsa rolün ana ekranı (operatör / yönetim) */
 function DesktopHome() {
   const { isAuthenticated, role } = useAuth();
-  return <Navigate to={isAuthenticated ? homePathForRole(role) : '/giris'} replace />;
+  return <Navigate to={isAuthenticated ? homePathForRole(role, true) : '/giris'} replace />;
 }
 
 function NotFound() {
@@ -133,13 +138,13 @@ export default function App() {
 
         {/* Operatör (Yönetici de erişebilir) */}
         <Route path="operator" element={<ProtectedRoute roles={[ROLES.Operator, ROLES.Admin]} />}>
-          <Route index element={page(CanliIzleme)} />
+          <Route index element={<StaffPage component={CanliIzleme} />} />
           <Route path="canli-operasyon" element={page(CanliOperasyon)} />
-          <Route path="onay-kuyrugu" element={page(OnayKuyrugu)} />
-          <Route path="aktif-araclar" element={page(AktifAraclar)} />
-          <Route path="ihlaller" element={page(Ihlaller)} />
-          <Route path="manuel-gecis" element={page(ManuelGecis)} />
-          <Route path="kamera" element={page(CanliKamera)} />
+          <Route path="onay-kuyrugu" element={<StaffPage component={OnayKuyrugu} />} />
+          <Route path="aktif-araclar" element={<StaffPage component={AktifAraclar} />} />
+          <Route path="ihlaller" element={<StaffPage component={Ihlaller} />} />
+          <Route path="manuel-gecis" element={<StaffPage component={ManuelGecis} />} />
+          <Route path="kamera" element={<StaffPage component={CanliKamera} />} />
           <Route path="kamera-testi" element={page(KameraTesti)} />
           <Route path="ajan-ofisi" element={page(AjanOfisi)} />
         </Route>

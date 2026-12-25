@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { getViolations } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import AllLotsSwitch from '../../components/operator/AllLotsSwitch';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
@@ -24,13 +27,18 @@ const STATUS_OPTIONS = [
 ];
 
 /** Engelli park yeri ihlalleri (sözleşme 11.2 madde 5) — operatör/yönetici */
-export default function Ihlaller() {
+export default function Ihlaller({ classic = false }) {
   const toast = useToast();
   const navigate = useNavigate();
   // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
   const { lotCode: ctxLot, setLotCode, lotName } = useLot();
   const [allLots, setAllLots] = useState(false);
   const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
   const [status, setStatus] = useState('Open');
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -105,40 +113,48 @@ export default function Ihlaller() {
     );
   };
 
+  const actions = (
+    <>
+      <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={exportCsv} disabled={list.length === 0}>
+        <i aria-hidden="true" className="bi bi-download me-1" />
+        CSV
+      </button>
+      <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={load} title="Yenile" aria-label="Yenile">
+        <i aria-hidden="true" className="bi bi-arrow-clockwise" />
+      </button>
+    </>
+  );
+
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? (
+        <StaffToolbar title="Engelli Yeri İhlalleri">
+          <LiveBadge status={hubStatus} />
+          {actions}
+        </StaffToolbar>
+      ) : <PageHeader
         icon="bi-exclamation-diamond"
         title="Engelli Yeri İhlalleri"
         subtitle="Kamera, izinsiz bir aracın engelli cebine park ettiğini tespit ettiğinde ihlal açılır. Araç ayrılınca otomatik kapanır."
         badge={<LiveBadge status={hubStatus} />}
-        actions={
-          <>
-            <button type="button" className="btn btn-outline-primary" onClick={exportCsv} disabled={list.length === 0}>
-              <i aria-hidden="true" className="bi bi-download me-1" />
-              CSV
-            </button>
-            <button type="button" className="btn btn-outline-primary" onClick={load} title="Yenile" aria-label="Yenile">
-              <i aria-hidden="true" className="bi bi-arrow-clockwise" />
-            </button>
-          </>
-        }
-      />
+        actions={actions}
+      />}
 
-      <div className="card mb-3">
-        <div className="card-body d-flex flex-wrap align-items-end gap-3">
-          <div>
+      <div className={classic ? desktopStyles.panel : 'card mb-3'}>
+        <div className={classic ? desktopStyles.filters : 'card-body d-flex flex-wrap align-items-end gap-3'}>
+          {classic ? <StaffLotPicker value={lot} onChange={pickLot} allowAll /> : <div>
             <div className="form-label small fw-semibold mb-1">Otopark</div>
             <AllLotsSwitch id="ih-all-lots" checked={allLots} onChange={setAllLots} className="py-1" />
-          </div>
+          </div>}
           <div>
-            <div className="form-label small fw-semibold mb-1">Durum</div>
-            <div className="btn-group btn-group-sm" role="group" aria-label="Durum filtresi">
+            {!classic && <div className="form-label small fw-semibold mb-1">Durum</div>}
+            <div className={classic ? 'd-flex gap-1' : 'btn-group btn-group-sm'} role="group" aria-label="Durum filtresi">
               {STATUS_OPTIONS.map((o) => (
                 <button
                   key={o.value || 'all'}
                   type="button"
-                  className={`btn ${status === o.value ? 'btn-primary' : 'btn-outline-primary'}`}
+                  className={classic ? desktopStyles.toolButton : `btn ${status === o.value ? 'btn-primary' : 'btn-outline-primary'}`}
+                  aria-pressed={classic ? status === o.value : undefined}
                   onClick={() => setStatus(o.value)}
                 >
                   {o.label}
@@ -146,7 +162,7 @@ export default function Ihlaller() {
               ))}
             </div>
           </div>
-          <div className="ms-auto" style={{ minWidth: 220 }}>
+          {classic ? <span className="ms-auto small">Açık ihlal: <strong>{openCount}</strong></span> : <div className="ms-auto" style={{ minWidth: 220 }}>
             <StatCard
               icon="bi-exclamation-triangle"
               label="Listede açık ihlal"
@@ -154,23 +170,25 @@ export default function Ihlaller() {
               variant={openCount ? 'danger' : 'success'}
               size="sm"
             />
-          </div>
+          </div>}
         </div>
       </div>
 
       <ErrorAlert error={error} onRetry={load} className="mb-3" />
 
-      <div className="card">
+      <div className={classic ? desktopStyles.panel : 'card'}>
         <div className="card-body p-0">
           {loading && list.length === 0 ? (
             <Loading text="İhlaller yükleniyor…" />
-          ) : list.length === 0 ? (
+          ) : list.length === 0 ? classic ? (
+            <p className={desktopStyles.status} role="status">{status === 'Open' ? 'Açık ihlal yok.' : 'Bu filtrede ihlal yok.'}</p>
+          ) : (
             <EmptyState icon="bi-shield-check" title={status === 'Open' ? 'Açık ihlal yok' : 'Bu filtrede ihlal yok'}>
               {status === 'Open' ? 'Engelli park yerleri kurala uygun kullanılıyor.' : 'Başka bir durum seçin.'}
             </EmptyState>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0">
+            <div className={classic ? desktopStyles.tableArea : 'table-responsive'}>
+              <table className={classic ? desktopStyles.table : 'table table-hover align-middle mb-0'} aria-label={classic ? 'Engelli yeri ihlalleri' : undefined}>
                 <thead>
                   <tr>
                     <th>#</th>

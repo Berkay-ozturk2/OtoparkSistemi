@@ -7,12 +7,12 @@ export const LIVE_STATUS = {
 };
 
 /** SignalR bağlantı durumu rozeti */
-export default function LiveBadge({ status, className = '' }) {
+export default function LiveBadge({ status, className = '', labels }) {
   const info = LIVE_STATUS[status] || LIVE_STATUS.disconnected;
   return (
     <span className={`live-badge ${info.cls} ${className}`} title="Anlık güncelleme (SignalR) durumu">
       <span className="live-dot" />
-      {info.text}
+      {labels?.[status] ?? labels?.disconnected ?? info.text}
     </span>
   );
 }
