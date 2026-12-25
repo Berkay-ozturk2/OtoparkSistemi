@@ -485,11 +485,15 @@ export interface PrivacyRequestDto {
   note: string | null;
   createdAt: IsoDateTime;
   resolvedAt: IsoDateTime | null;
+  /** Silme talebinde silinen kayıt sayısı; silme uygulanmadıysa null */
+  erasedRecords: number | null;
 }
 
 export interface UpdatePrivacyRequest {
   status: PrivacyRequestStatus;
   note: string | null;
+  /** Plakasız silme talebinde başvurandan öğrenilen plaka(lar), virgülle ayrılır */
+  plate: string | null;
 }
 
 // ---------------------------------------------------------------------------------------------

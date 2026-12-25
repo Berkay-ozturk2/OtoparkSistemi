@@ -182,16 +182,22 @@ public class AdminController(
     public async Task<IActionResult> DeleteUser(int id, CancellationToken ct)
     {
         if (id == User.GetUserId()) throw AppException.BadRequest("Kendi hesabınızı silemezsiniz.");
-        var plates = await db.Subscriptions.Where(s => s.UserId == id).Select(s => s.Plate).ToListAsync(ct);
+        var plates = await db.Subscriptions.Where(s => s.UserId == id).Select(s => s.Plate)
+            .Union(db.DisabledPermits.Where(p => p.UserId == id).Select(p => p.Plate))
+            .ToListAsync(ct);
         await using var tx = await WriteLock.ForPlatesAsync(db, plates, ct);
         var account = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı bulunamadı.");
-        // Abonelik kaydı gelir raporu için kalır; plaka, ad ve telefon hesapla birlikte silinir
+        // Abonelik gelir raporu için kalır; abonelik ve engelli iznindeki kişisel veri hesapla birlikte silinir
         var subscriptions = await db.Subscriptions.Where(s => s.UserId == id).ToListAsync(ct);
+        var userPermits = await db.DisabledPermits.Where(p => p.UserId == id).ToListAsync(ct);
+        PersonalDataErasure.ThrowIfBlocked([], subscriptions, userPermits, Now);
         SubscriptionErasure.CloseAndErase(subscriptions, Now, User.GetEmail());
+        PermitErasure.CloseAndErase(userPermits, Now, User.GetEmail());
         db.Users.Remove(account);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         hubConnections.Disconnect(id);
+        await notifier.PermitsChangedAsync(await permits.CountPendingAsync(ct));
         await audit.LogAsync("Kullanıcı silindi", $"#{id} {account.Email}", ct: ct);
         return NoContent();
     }
@@ -409,48 +415,75 @@ public class AdminController(
     [HttpPut("privacy-requests/{id:int}")]
     public async Task<ActionResult<PrivacyRequestDto>> UpdatePrivacy(int id, [FromBody] UpdatePrivacyRequest r, CancellationToken ct)
     {
-        var lockPlate = await db.PrivacyRequests.Where(p => p.Id == id).Select(p => p.Plate).FirstOrDefaultAsync(ct);
-        await using var tx = await WriteLock.ForPlateAsync(db, lockPlate ?? string.Empty, ct);
         var entity = await db.PrivacyRequests.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw AppException.NotFound("Başvuru bulunamadı.");
+        // Silme, talep sonuçlandırılırken bir kez uygulanır; sonraki kayıtlar yalnızca durumu ve notu günceller
+        var erase = r.Status == PrivacyRequestStatus.Resolved && entity.Status != PrivacyRequestStatus.Resolved
+                    && entity.Type == PrivacyRequestType.Delete && entity.ErasedRecords == null;
+        var (plates, account) = erase ? await ErasureScopeAsync(entity, r.Plate, ct) : ([], null);
+
+        await using var tx = await WriteLock.ForPlatesAsync(db, plates, ct);
         entity.Status = r.Status;
         entity.Note = string.IsNullOrWhiteSpace(r.Note) ? entity.Note : r.Note.Trim();
         entity.ResolvedAt = r.Status == PrivacyRequestStatus.Open ? null : Now;
-
-        var anonymized = 0;
-        if (r.Status == PrivacyRequestStatus.Resolved && entity.Type == PrivacyRequestType.Delete && !string.IsNullOrEmpty(entity.Plate))
+        if (erase)
         {
-            var plate = entity.Plate;
-            var sessions = await db.ParkingSessions.Where(s => s.Plate == plate && s.Status == SessionStatus.Completed).ToListAsync(ct);
-            foreach (var s in sessions) s.Plate = anonymizer.Erase(s.Plate);
-            var events = await db.GateEvents.Where(e => e.Plate == plate).ToListAsync(ct);
-            foreach (var e in events)
-            {
-                e.Plate = anonymizer.Erase(e.Plate);
-                e.ImageBase64 = null;
-            }
-            var reviews = await db.PlateReviews
-                .Where(rv => rv.Status != ReviewStatus.Pending && (rv.PlateRead == plate || rv.CorrectedPlate == plate))
-                .ToListAsync(ct);
-            foreach (var rv in reviews)
-            {
-                rv.PlateRead = anonymizer.Erase(rv.PlateRead);
-                if (rv.CorrectedPlate != null) rv.CorrectedPlate = anonymizer.Erase(rv.CorrectedPlate);
-            }
-            var reservations = await db.Reservations
-                .Where(rs => rs.Plate == plate
-                             && (rs.Status == ReservationStatus.Completed || rs.Status == ReservationStatus.Cancelled || rs.Status == ReservationStatus.Expired))
-                .ToListAsync(ct);
-            foreach (var rs in reservations) rs.Plate = anonymizer.Erase(rs.Plate);
-            var subscriptions = await db.Subscriptions.Where(s => s.Plate == plate).ToListAsync(ct);
-            SubscriptionErasure.CloseAndErase(subscriptions, Now, User.GetEmail());
-            anonymized = sessions.Count + events.Count + reviews.Count + reservations.Count + subscriptions.Count;
-            entity.Plate = PlateHelper.Mask(plate);
+            entity.ErasedRecords = await PersonalDataErasure.EraseAsync(db, anonymizer, plates, account, entity.Email, Now, User.GetEmail(), ct);
+            entity.Plate = MaskAll(plates);
         }
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        await audit.LogAsync("KVKK başvurusu güncellendi", $"#{id} → {entity.Status}; anonimleştirilen kayıt: {anonymized}", ct: ct);
+        if (account != null) hubConnections.Disconnect(account.Id);
+        if (erase) await notifier.PermitsChangedAsync(await permits.CountPendingAsync(ct));
+        await audit.LogAsync("KVKK başvurusu güncellendi", $"#{id} → {entity.Status}; silinen kayıt: {(erase ? entity.ErasedRecords : 0)}", ct: ct);
         return Ok(PrivacyRequestDto.From(entity));
+    }
+
+    /// <summary>
+    /// Silme talebinin kapsamı. Plakalı talepte o plaka; plakasız talepte başvurunun e-postasıyla açılmış sürücü hesabı,
+    /// hesabın doğrulanmış araçları ve yöneticinin yazdığı plakalar. Kapsam belirlenemiyorsa talep sonuçlandırılmaz.
+    /// </summary>
+    private async Task<(List<string> Plates, User? Account)> ErasureScopeAsync(PrivacyRequest request, string? typedPlates, CancellationToken ct)
+    {
+        // Eski taleplerde plaka maskelenmiş olabilir ("34 *** 23"); hangi plaka olduğu yeniden yazılmalıdır
+        var masked = request.Plate?.Contains('*') == true;
+        if (!string.IsNullOrEmpty(request.Plate) && !masked) return ([request.Plate], null);
+
+        var plates = (typedPlates ?? string.Empty)
+            .Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => PlateHelper.Normalize(p))
+            .ToList();
+        if (plates.Any(p => !PlateHelper.IsValid(p)))
+            throw AppException.BadRequest("Geçerli bir plaka yazın (ör. 34 ABC 123). Birden çok plakayı virgülle ayırın.");
+
+        if (masked)
+            return plates.Count > 0 ? (plates, null) : throw AppException.Conflict("Başvurudaki plaka maskelenmiş. Silinecek plakayı yazın.");
+
+        var account = await db.Users.FirstOrDefaultAsync(u => u.Email == request.Email && u.Role == UserRole.Driver, ct);
+        if (account == null)
+        {
+            if (plates.Count == 0)
+                throw AppException.Conflict("Başvuruda plaka yok ve bu e-postayla açılmış bir sürücü hesabı bulunamadı; silinecek kayıt belirlenemiyor. "
+                                            + "Başvurandan plakasını öğrenip yazın ya da talebi gerekçesiyle reddedin.");
+            return (plates, null);
+        }
+
+        if (plates.Count == 0)
+        {
+            var unverified = await PersonalDataErasure.UnverifiedPlatesWithRecordsAsync(db, account.Id, ct);
+            if (unverified.Count > 0)
+                throw AppException.Conflict($"Hesaptaki {string.Join(", ", unverified.Select(PlateHelper.Format))} plakasının park kaydı var ama sahipliği doğrulanmamış. "
+                                            + "Başvurana ait olduğunu teyit ettiğiniz plakaları yazıp tekrar deneyin.");
+        }
+        plates.AddRange(await VehicleOwnership.VerifiedPlatesAsync(db, account.Id, ct));
+        return (plates.Distinct().ToList(), account);
+    }
+
+    /// <summary>Başvuruda kalan maskeli plaka (sütun 32 karakter; sığmayan plaka yazılmaz).</summary>
+    private static string? MaskAll(IEnumerable<string> plates)
+    {
+        var text = string.Join(", ", plates.Select(PlateHelper.Mask).Take(2));
+        return text.Length == 0 ? null : text;
     }
 
     // ======================= Demo verisi =======================

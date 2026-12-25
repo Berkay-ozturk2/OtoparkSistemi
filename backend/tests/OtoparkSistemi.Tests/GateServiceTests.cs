@@ -295,4 +295,40 @@ public class GateServiceTests : IDisposable
         Assert.DoesNotContain("34ABC123", plates);
         Assert.Contains("06ABC123", plates);
     }
+
+    [Theory]
+    [InlineData("X")]
+    [InlineData("99ABC123")]
+    [InlineData("34ABC1")]
+    public async Task Elle_giriste_gecersiz_plaka_reddedilir_ve_kayit_olusmaz(string plate)
+    {
+        var ex = await Assert.ThrowsAsync<AppException>(() => ManualAsync(GateType.Entry, plate));
+        Assert.Equal(400, ex.StatusCode);
+        Assert.Equal(0, await _t.Db.GateEvents.CountAsync(e => e.Plate == plate));
+        Assert.False(await _t.Db.ParkingSessions.AnyAsync(s => s.Plate == plate));
+    }
+
+    [Fact]
+    public async Task Onay_kuyrugunda_gecersiz_plakayla_giris_acilamaz_kayit_beklemede_kalir()
+    {
+        // Kamera biçimi doğru bildirse bile sunucu plakayı kendisi denetler
+        var read = await _t.Gate.ProcessAsync(new GateInput("cam", GateType.Entry, "X", 0.99, FormatValid: true, IsManual: false));
+        Assert.Equal(GateDecision.PendingReview, read.Decision);
+        var id = await _t.Db.PlateReviews.Select(r => r.Id).SingleAsync();
+
+        var ex = await Assert.ThrowsAsync<AppException>(() => _t.Gate.ResolveReviewAsync(id, null, approve: true, "operator@otopark.local"));
+        Assert.Equal(400, ex.StatusCode);
+        Assert.Equal(ReviewStatus.Pending, (await _t.Db.PlateReviews.AsNoTracking().SingleAsync()).Status);
+    }
+
+    [Fact]
+    public async Task Onceden_gecersiz_plakayla_girmis_arac_cikabilir()
+    {
+        _t.Db.ParkingSessions.Add(new ParkingSession
+        {
+            Plate = "X", LotId = (await _t.Db.ParkingLots.FirstAsync()).Id, EntryTime = _t.Now, Status = SessionStatus.Active
+        });
+        await _t.Db.SaveChangesAsync();
+        Assert.Equal(GateDecision.Allowed, (await ManualAsync(GateType.Exit, "X")).Decision);
+    }
 }

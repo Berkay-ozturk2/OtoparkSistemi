@@ -17,6 +17,7 @@ namespace OtoparkSistemi.Api.BackgroundServices;
 ///  3. 90 günden eski denetim kayıtları silinir.
 /// Engelli izinleri (DisabledPermit) BU GÖREVİN KAPSAMI DIŞINDADIR: izin kayıtları geçerlilik süresi boyunca
 /// saklanır ve plakaları anonimleştirilmez (aksi hâlde izinli araç tanınamaz). İhlal kayıtları plaka içermez.
+/// Görev ayrıca önceki silme taleplerinden kalan kayıtları tamamlar (bkz. PersonalDataErasure).
 /// </summary>
 public class DataRetentionWorker(IServiceScopeFactory scopeFactory, TimeProvider clock, ILogger<DataRetentionWorker> logger)
     : BackgroundService
@@ -53,6 +54,8 @@ public class DataRetentionWorker(IServiceScopeFactory scopeFactory, TimeProvider
                     var affected = await ApplyRetentionAsync(db, anonymizer, clock.GetUtcNow().UtcDateTime, stoppingToken);
                     if (affected > 0)
                         logger.LogInformation("KVKK saklama görevi: {Count} kayıt anonimleştirildi/silindi.", affected);
+                    // Süresi yeni biten abonelik/izin, önceki silme talebinin kapsamındaysa artık silinir
+                    await PersonalDataErasure.CompletePastErasuresAsync(db, clock.GetUtcNow().UtcDateTime, stoppingToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

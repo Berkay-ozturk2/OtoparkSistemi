@@ -10,7 +10,7 @@ import EmptyState from '../../components/EmptyState';
 import Modal from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { downloadCsv } from '../../utils/csv';
-import { normalizePlate, plateError } from '../../utils/plate';
+import { isAnonymizedPlate, normalizePlate, plateError } from '../../utils/plate';
 import { addDays, formatDate, formatDateTime, isPermitValid, permitStatus, toDateInput } from '../../utils/format';
 
 const TABS = [
@@ -283,7 +283,7 @@ export default function EngelliIzinleri() {
                           {p.userEmail ? (
                             <div className="small text-secondary">{p.userEmail}</div>
                           ) : (
-                            <div className="small text-secondary">Gişeden eklendi</div>
+                            <div className="small text-secondary">{isAnonymizedPlate(p.plate) ? 'Kişisel verileri silindi' : 'Gişeden eklendi'}</div>
                           )}
                         </td>
                         <td className="small">{p.documentNo || '—'}</td>
@@ -309,7 +309,7 @@ export default function EngelliIzinleri() {
                         </td>
                         <td className="small text-nowrap">{formatDateTime(p.createdAt)}</td>
                         <td className="text-end text-nowrap">
-                          {p.status !== 'Approved' && (
+                          {p.status !== 'Approved' && !isAnonymizedPlate(p.plate) && (
                             <button type="button" className="btn btn-sm btn-success me-1" onClick={() => openAction(p, 'Approved')}>
                               <i aria-hidden="true" className="bi bi-check2 me-1" />
                               Onayla
@@ -320,7 +320,7 @@ export default function EngelliIzinleri() {
                               Reddet
                             </button>
                           )}
-                          {p.status === 'Approved' && (
+                          {p.status === 'Approved' && !isAnonymizedPlate(p.plate) && (
                             <>
                               <button type="button" className="btn btn-sm btn-light border me-1" onClick={() => openAction(p, 'Edit')} title="Geçerlilik tarihini düzenle" aria-label="Geçerlilik tarihini düzenle">
                                 <i aria-hidden="true" className="bi bi-calendar-event" />

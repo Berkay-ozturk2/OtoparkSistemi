@@ -109,9 +109,9 @@ Backend son durumu bellekte tutar; `GET /api/operator/agents` ile operatöre sun
 | GET | /api/parking/locate/{plate} | `{plate, zoneCode, zoneName, floor, entryTime, durationMinutes, currentFee, isPaid, slotCode, isSubscriber}`; `slotCode` yalnızca cep biliniyorsa dolu. 404 "Araç içeride bulunamadı" (UC-06). IP başına istek sınırı (varsayılan 10 istek/60 sn, geliştirmede 60, `RateLimiting:PlateLookup`); aşılırsa 429 + `Retry-After` |
 | GET | /api/parking/tariffs | aktif tarife listesi (aşağıdaki Tariff nesnesi) |
 | GET | /api/parking/fee-rules | `{freeMinutes, gracePeriodMinutes, dailyMaxFee}` (yönetici ayarlarından; ana sayfadaki ücretsiz süre metni) |
-| GET | /api/payments/quote/{plate} | `{sessionId, plate, entryTime, durationMinutes, amount, isPaid, isSubscriber}`; 404 (UC-03, girişsiz ödeme) |
+| GET | /api/payments/quote/{plate} | `{sessionId, plate, entryTime, durationMinutes, amount, isPaid, isSubscriber}`; 404 (UC-03, girişsiz ödeme). `locate` ile **ortak** IP başına istek sınırı (`RateLimiting:PlateLookup`); aşılırsa 429 + `Retry-After` |
 | POST | /api/payments/pay | aşağıya bakın — girişsiz de çalışır |
-| POST | /api/privacy/requests | `{fullName, email, plate, type:"Delete"|"Objection"|"Info", message}` → 201 (KVKK ilgili kişi talebi) |
+| POST | /api/privacy/requests | `{fullName, email, plate, type:"Delete"|"Objection"|"Info", message}` → 201 (KVKK ilgili kişi talebi); `plate` isteğe bağlı, yazılırsa TR biçiminde olmalı (400) |
 
 ### Ödeme (UC-03, UC-04) — POST /api/payments/pay
 ```json
@@ -157,10 +157,10 @@ gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek y
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | /api/operator/review-queue | `[{id, gateEventId, cameraId, gate, plateRead, confidence, imageBase64, createdAt}]` (UC-07) |
-| POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …) |
+| POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …); girişte plaka TR biçiminde değilse 400, kayıt beklemede kalır |
 | GET | /api/operator/sessions/active | `[Session]` |
 | GET | /api/operator/gate-events?limit=50 | `[GateEvent]` (yeniden eskiye) |
-| POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı |
+| POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı; plaka TR biçiminde değilse 400 |
 | POST | /api/operator/manual-exit | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/sessions/{id}/cash-payment | gişe nakit ödemesi → `{paymentId, status, amount, message}` |
 | GET | /api/operator/vehicles/{plate} | plakayı hesabına ekleyenler `[{id, plate, ownerName, ownerEmail, verifiedAt, verifiedBy}]` |
@@ -187,7 +187,7 @@ gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek y
 | GET | /api/admin/reports/revenue?from=&to=&groupBy=day\|week\|month | UC-11 — aşağıda |
 | GET | /api/admin/audit-logs?limit=100 | `[{id, userEmail, action, details, ipAddress, createdAt}]` |
 | GET | /api/admin/privacy-requests | KVKK talepleri |
-| PUT | /api/admin/privacy-requests/{id} | `{status:"Open"|"Resolved"|"Rejected", note}` |
+| PUT | /api/admin/privacy-requests/{id} | `{status:"Open"|"Resolved"|"Rejected", note, plate?}`; yanıtta `erasedRecords`. `plate`: plakasız silme talebinde başvurandan öğrenilen plaka(lar), virgülle ayrılır (bkz. §15.1) |
 | POST | /api/admin/demo-data | son 30 güne ait örnek oturum/ödeme üretir (rapor demosu için) |
 
 Ücret hesabı: `freeMinutes` (vars. 15 dk) altı ücretsiz; aksi hâlde süreyi kapsayan aktif tarife dilimi uygulanır;
@@ -425,7 +425,14 @@ Ayrıntı ve gerekçeler: [MAHREMIYET.md](MAHREMIYET.md).
 - Saklama süresi (`dataRetentionDays`) sonunda plaka, `Privacy:Mode`'a göre değiştirilir:
   `Hmac` (varsayılan) → `"HMAC:" + 24 onaltılık hane` (gizli anahtarlı HMAC-SHA256), `Delete` → `"ANON:" + 24 onaltılık hane` (rastgele).
 - KVKK silme talebi (`PUT /api/admin/privacy-requests/{id}` → `Resolved`, tür `Delete`) her zaman `ANON:` kullanır.
-  Aboneliklerde ad, telefon ve hesap bağlantısı da silinir; süresi devam eden ödenmiş abonelik varsa 409 döner (önce iptal edilir).
+  Oturum, geçiş, onay kaydı, rezervasyon, abonelik ve engelli izni kapsanır; abonelik ve izinde ad, telefon, belge numarası,
+  not ve hesap bağlantısı da silinir. Yanıttaki `erasedRecords` silinen kayıt sayısıdır.
+- Araç içerideyse, açık rezervasyon, bekleyen onay kaydı, süresi devam eden ödenmiş abonelik ya da geçerli engelli izni
+  varsa hiçbir kayda dokunulmadan 409 döner; talep açık kalır.
+- Plakasız silme talebi, başvurunun e-postasıyla açılmış sürücü hesabını, hesaba bağlı kayıtları ve hesabın doğrulanmış
+  araçlarının kayıtlarını siler. Hesap yoksa ve `plate` de yazılmadıysa 409 döner. Sahipliği doğrulanmamış plakanın park
+  kaydı varsa 409 döner; yönetici teyit ettiği plakaları `plate` ile yazar.
+- Eski kurallarla sonuçlanmış silme talepleri açılışta ve saatte bir tamamlanır (`erasedRecords` boş olanlar).
 - Eski `"HASH:"` değerleri (anahtarsız SHA-256) açılışta `ANON:` belirtecine çevrilir; yeni kayıtta üretilmez.
 - İstemciler `:` içeren plaka değerini "anonim" olarak göstermelidir (`PlateHelper.IsAnonymized`).
 - Denetim kaydı ayrıntılarında plaka maskelidir: `34 *** 23`.

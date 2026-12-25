@@ -331,13 +331,15 @@ public record PrivacyRequestDto(
     PrivacyRequestStatus Status,
     string? Note,
     DateTime CreatedAt,
-    DateTime? ResolvedAt)
+    DateTime? ResolvedAt,
+    int? ErasedRecords)
 {
     public static PrivacyRequestDto From(PrivacyRequest p) =>
-        new(p.Id, p.FullName, p.Email, p.Plate, p.Type, p.Message, p.Status, p.Note, p.CreatedAt, p.ResolvedAt);
+        new(p.Id, p.FullName, p.Email, p.Plate, p.Type, p.Message, p.Status, p.Note, p.CreatedAt, p.ResolvedAt, p.ErasedRecords);
 }
 
-public record UpdatePrivacyRequest(PrivacyRequestStatus Status, string? Note);
+/// <summary>Plate: plakasız silme talebinde başvurandan öğrenilen plaka(lar), virgülle ayrılır.</summary>
+public record UpdatePrivacyRequest(PrivacyRequestStatus Status, string? Note, string? Plate = null);
 
 // ---------- Operatör ----------
 public record ReviewItemDto(

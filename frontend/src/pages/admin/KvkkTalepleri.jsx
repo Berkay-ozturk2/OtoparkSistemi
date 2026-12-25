@@ -8,9 +8,34 @@ import EmptyState from '../../components/EmptyState';
 import Modal from '../../components/Modal';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
+import { formatPlate, normalizePlate, plateError } from '../../utils/plate';
 import { PRIVACY_STATUS, formatDateTime, minutesSince, privacyStatus, privacyTypeLabel } from '../../utils/format';
 
 const LEGAL_DAYS = 30; // KVKK md. 13: en geç 30 gün
+
+// Eski taleplerde plaka maskeli durur ("34 *** 23"); hangi plaka olduğu bilinmediği için yeniden yazılır
+const isMasked = (plate) => !!plate && plate.includes('*');
+const splitPlates = (text) => String(text || '').split(/[,;\n]/).map(normalizePlate).filter(Boolean);
+
+function RequestPlate({ plate }) {
+  if (!plate) return '—';
+  return isMasked(plate) ? <span className="font-monospace text-nowrap">{plate}</span> : <PlateBadge plate={plate} size="sm" />;
+}
+
+/** Talebin silinecek kayıtları henüz silinmediyse ve kaydedince silinecekse true */
+const willErase = (r) => r?.type === 'Delete' && r?.status === 'Resolved' && r?.savedStatus !== 'Resolved' && r?.erasedRecords == null;
+
+/** Silinecekleri ve geri alınamayacağını söyleyen onay metni */
+function eraseMessage(r) {
+  const typed = splitPlates(r.plates).map(formatPlate).join(', ');
+  const plate = r.plate && !isMasked(r.plate) ? formatPlate(r.plate) : typed;
+  const records = 'park oturumları, geçişler, onay kayıtları, rezervasyonlar, abonelikler ve engelli izinleri';
+  const end = 'Bu işlem geri alınamaz. Başvuranın kimliğini doğruladıysanız devam edin.';
+  if (r.plate) return `${plate} plakasına ait kayıtlardaki kişisel veriler silinecek: ${records}. ${end}`;
+  return `${r.email} adresiyle açılmış sürücü hesabı varsa araçlarıyla birlikte silinecek. ${
+    plate ? `Hesabın ve ${plate} plakasının` : 'Hesabın'
+  } kayıtlarındaki kişisel veriler de silinecek: ${records}. ${end}`;
+}
 
 /** KVKK ilgili kişi başvuruları */
 export default function KvkkTalepleri() {
@@ -48,25 +73,31 @@ export default function KvkkTalepleri() {
   );
   const counts = items.reduce((acc, i) => ({ ...acc, [i.status || 'Open']: (acc[i.status || 'Open'] || 0) + 1 }), {});
 
-  // Silme talebi çözülünce plaka geri alınamaz biçimde anonimleştirilir: önce onay istenir
-  const needsAnonymizationConfirm = (r) => r?.type === 'Delete' && r?.status === 'Resolved' && !!r?.plate;
-
   const save = async (confirmed = false) => {
     const note = String(editing.note || '').trim();
     if ((editing.status || 'Open') !== 'Open' && !note) {
       toast.warning('Talebi kapatmak için sonuç notu girin.');
       return;
     }
-    if (!confirmed && needsAnonymizationConfirm(editing)) {
-      setConfirmAnon(true);
+    const erase = willErase(editing);
+    const plates = splitPlates(editing.plates);
+    if (erase && !confirmed) {
+      const invalid = plates.map(plateError).find(Boolean) || (isMasked(editing.plate) && plates.length === 0 ? 'Silinecek plakayı yazın.' : null);
+      if (invalid) {
+        toast.warning(invalid);
+        return;
+      }
+      setConfirmAnon(true); // silme geri alınamaz: önce onay istenir
       return;
     }
     setSaving(true);
     try {
-      const updated = await updatePrivacyRequest(editing.id, { status: editing.status, note });
+      const updated = await updatePrivacyRequest(editing.id, { status: editing.status, note, plate: erase ? plates.join(', ') || null : null });
       const next = updated && typeof updated === 'object' ? updated : { status: editing.status, note };
       setItems((list) => list.map((i) => (i.id === editing.id ? { ...i, ...next } : i)));
-      toast.success('Talep güncellendi.');
+      if (!erase) toast.success('Talep güncellendi.');
+      else if (next.erasedRecords > 0) toast.success(`Talep sonuçlandı, ${next.erasedRecords} kayıt silindi.`);
+      else toast.warning('Talep sonuçlandı ama eşleşen kayıt bulunamadı. Plakayı başvuranla kontrol edin.');
       setEditing(null);
     } catch (err) {
       toast.error(err);
@@ -144,7 +175,9 @@ export default function KvkkTalepleri() {
                           <div className="fw-semibold">{r.fullName}</div>
                           <div className="small text-secondary">{r.email}</div>
                         </td>
-                        <td>{r.plate ? <PlateBadge plate={r.plate} size="sm" /> : '—'}</td>
+                        <td>
+                          <RequestPlate plate={r.plate} />
+                        </td>
                         <td>
                           <span className="badge text-bg-light border">{privacyTypeLabel(r.type)}</span>
                         </td>
@@ -156,9 +189,10 @@ export default function KvkkTalepleri() {
                         </td>
                         <td>
                           <span className={`badge text-bg-${st.variant}`}>{st.label}</span>
+                          {r.erasedRecords > 0 && <div className="small text-secondary text-nowrap">{r.erasedRecords} kayıt silindi</div>}
                         </td>
                         <td className="text-end">
-                          <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" onClick={() => setEditing({ ...r, status: r.status || 'Open', note: r.note || '' })}>
+                          <button type="button" className="btn btn-sm btn-outline-primary text-nowrap" onClick={() => setEditing({ ...r, status: r.status || 'Open', savedStatus: r.status || 'Open', note: r.note || '', plates: '' })}>
                             <i aria-hidden="true" className="bi bi-pencil-square me-1" />
                             İşle
                           </button>
@@ -201,7 +235,9 @@ export default function KvkkTalepleri() {
               <dt className="col-sm-3">Tür</dt>
               <dd className="col-sm-9">{privacyTypeLabel(editing.type)}</dd>
               <dt className="col-sm-3">Plaka</dt>
-              <dd className="col-sm-9">{editing.plate ? <PlateBadge plate={editing.plate} size="sm" /> : '—'}</dd>
+              <dd className="col-sm-9">
+                <RequestPlate plate={editing.plate} />
+              </dd>
               <dt className="col-sm-3">Tarih</dt>
               <dd className="col-sm-9">{formatDateTime(editing.createdAt)}</dd>
               <dt className="col-sm-3">Mesaj</dt>
@@ -209,13 +245,12 @@ export default function KvkkTalepleri() {
                 {editing.message}
               </dd>
             </dl>
-            {editing.type === 'Delete' && (
+            {editing.type === 'Delete' && editing.erasedRecords == null && (
               <div className="alert alert-info small">
                 <i aria-hidden="true" className="bi bi-info-circle me-1" />
-                Silme talebi çözüldü olarak kaydedilince plakaya ait tamamlanmış oturum, geçiş, onay ve rezervasyon
-                kayıtlarındaki plaka tamamen silinir (rastgele belirteçle değiştirilir); başvurudaki plaka maskelenir.
-                Aboneliklerde plakayla birlikte ad ve telefon da silinir. Süresi devam eden ödenmiş abonelik varsa önce
-                Abonelikler sayfasından iptal edilmelidir.
+                Talep sonuçlandırılınca plaka, ad, telefon ve belge numarası bütün kayıtlardan silinir. Araç içerideyse,
+                açık rezervasyon, ödenmiş abonelik ya da geçerli engelli izni varsa önce bunlar kapatılmalıdır; sistem
+                hangisinin kaldığını söyler.
               </div>
             )}
             <div className="mb-3">
@@ -230,6 +265,26 @@ export default function KvkkTalepleri() {
                 ))}
               </select>
             </div>
+            {willErase(editing) && (!editing.plate || isMasked(editing.plate)) && (
+              <div className="mb-3">
+                <label className="form-label fw-semibold" htmlFor="kv-plates">
+                  Başvuranın plakası {!editing.plate && <span className="text-secondary fw-normal small">(isteğe bağlı)</span>}
+                </label>
+                <input
+                  id="kv-plates"
+                  className="form-control text-uppercase"
+                  placeholder="34 ABC 123, 06 DEF 456"
+                  value={editing.plates}
+                  onChange={(e) => setEditing({ ...editing, plates: e.target.value })}
+                  aria-describedby="kv-plates-hint"
+                />
+                <div className="form-text" id="kv-plates-hint">
+                  {editing.plate
+                    ? 'Başvurudaki plaka maskelenmiş; silinecek plakayı yeniden yazın.'
+                    : 'Başvuruda plaka yok. Boş bırakılırsa bu e-postayla açılmış sürücü hesabı ve kayıtları silinir. Başvuranın plakasını öğrendiyseniz yazın.'}
+                </div>
+              </div>
+            )}
             <div>
               <label className="form-label fw-semibold" htmlFor="kv-note">
                 Not / yanıt
@@ -249,10 +304,10 @@ export default function KvkkTalepleri() {
 
       <ConfirmModal
         show={confirmAnon}
-        title="Plaka anonimleştirme onayı"
+        title="Kişisel verileri sil"
         icon="bi-shield-exclamation"
         variant="danger"
-        confirmText="Anonimleştir ve sonuçlandır"
+        confirmText="Sil ve sonuçlandır"
         cancelText="Vazgeç"
         busy={saving}
         onConfirm={() => {
@@ -260,11 +315,7 @@ export default function KvkkTalepleri() {
           save(true);
         }}
         onCancel={() => setConfirmAnon(false)}
-        message={
-          editing?.plate
-            ? `${editing.plate} plakası tamamlanmış park oturumları, geçiş kayıtları, sonuçlanmış onay kayıtları, kapanmış rezervasyonlar ve aboneliklerden silinecek; aboneliklerdeki ad ve telefon da silinir, bekleyen başvuru iptal edilir. Kayıtlar birbirine bağlanamaz. Bu işlem geri alınamaz. Talep sonuçlandırılsın mı?`
-            : ''
-        }
+        message={editing ? eraseMessage(editing) : ''}
       />
     </div>
   );

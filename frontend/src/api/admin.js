@@ -61,8 +61,9 @@ export function getAuditLogs(limit = 100) {
 export function getPrivacyRequests() {
   return api.get('/api/admin/privacy-requests');
 }
-export function updatePrivacyRequest(id, { status, note }) {
-  return api.put(`/api/admin/privacy-requests/${id}`, { status, note });
+/** plate: plakasız silme talebinde başvurandan öğrenilen plaka(lar), virgülle ayrılır (isteğe bağlı) */
+export function updatePrivacyRequest(id, { status, note, plate }) {
+  return api.put(`/api/admin/privacy-requests/${id}`, { status, note, plate: plate ?? null });
 }
 
 // ---- Veri mahremiyeti (sözleşme §15, docs/MAHREMIYET.md) ----

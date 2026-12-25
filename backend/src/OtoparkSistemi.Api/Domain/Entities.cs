@@ -323,11 +323,14 @@ public class PrivacyRequest
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
+
+    /// <summary>Silme talebinde silinen kayıt sayısı. Boşsa silme (henüz) tam uygulanmamıştır.</summary>
+    public int? ErasedRecords { get; set; }
 }
 
 /// <summary>
 /// Engelli park izni. Yalnızca Approved ve süresi dolmamış (ValidUntil boş ya da gelecekte) izin geçerlidir.
-/// KVKK saklama görevi bu kayıtlara dokunmaz (izin süresi boyunca saklanır).
+/// KVKK saklama görevi bu kayıtlara dokunmaz (izin süresi boyunca saklanır); silme talebinde ve hesap silinince silinir.
 /// </summary>
 public class DisabledPermit
 {

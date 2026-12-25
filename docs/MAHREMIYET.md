@@ -67,7 +67,9 @@ kuyruğu, rezervasyon) plakayı açık yazıyordu. Bu kayıtlar 90 gün, yani ot
 | Ne | Önce | Sonra |
 |---|---|---|
 | Saklama süresi sonunda plaka | `HASH:` + SHA-256 (anahtarsız) | `Privacy:Mode=Hmac` → `HMAC:` + HMAC-SHA256(gizli anahtar) ilk 24 hane (96 bit) · `Privacy:Mode=Delete` → `ANON:` + 96 bit rastgele belirteç |
-| KVKK silme talebi (Resolved) | SHA-256 özeti | Plaka **tamamen silinir**: her kayda farklı rastgele belirteç verilir (eşleştirilemez). Oturum, geçiş olayı (görüntüsüyle), sonuçlanmış onay kaydı, kapanmış rezervasyon ve abonelik kapsanır. Abonelikte ad, telefon ve hesap bağlantısı da silinir; süresi devam eden ödenmiş abonelik önce iptal edilir. Başvurudaki plaka maskelenir. |
+| KVKK silme talebi (Resolved) | SHA-256 özeti | Plaka **tamamen silinir**: her kayda farklı rastgele belirteç verilir (eşleştirilemez). Oturum, geçiş olayı (görüntüsüyle), onay kaydı, rezervasyon, abonelik ve engelli izni kapsanır. Abonelik ve izinde ad, telefon, belge numarası, not ve hesap bağlantısı da silinir. Süren bir işlem (içerideki araç, açık rezervasyon, ödenmiş abonelik, geçerli izin) varsa talep sonuçlanmaz. Başvurudaki plaka maskelenir. |
+| Plakasız silme talebi | "Sonuçlandı" görünür, hiçbir kayıt silinmezdi | Başvurunun e-postasıyla açılmış sürücü hesabı ve ona bağlı kayıtlar silinir. Kapsam belirlenemezse talep sonuçlandırılamaz; yönetici plaka yazar ya da talebi reddeder. |
+| Önceden sonuçlanmış silme talepleri | Abonelik ve izin kaydı kalıyordu | Açılışta ve saatte bir tamamlanır: maskeli plakası **ve** adı ya da e-postası tutan, talepten önce açılmış kayıtlar silinir. Hiç uygulanmamış plakasız talep, hesap duruyorsa yeniden açılır (hesap kendiliğinden silinmez). |
 | Eski `HASH:` değerleri | — | Açılışta ve `POST /api/admin/privacy/legacy-migration` ile rastgele `ANON:` belirtecine çevrilir. Aynı eski değer aynı belirteci alır, eşleme tablosu saklanmaz. |
 | Denetim kaydı | Açık plaka | `PlateHelper.Mask` → `34 *** 23`. `AuditService` ayrıca her metindeki TR plakasını maskeler. Eski kayıtlar geçişte maskelenir. |
 | Görüntü servisi logu | Açık plaka | `tr_plate.mask` → `34 *** 23` |
@@ -77,7 +79,8 @@ Takma ad, eşleştirme gerektiğinde kullanılır: aynı plaka aynı takma adı 
 sınırı uygulanırken açık plaka ile aynı plakanın takma adı aynı araç sayılır (`PlateAnonymizer.LinkKey`).
 Eşleştirme gerekmiyorsa `Privacy:Mode=Delete` seçilir; bu kipte plaka tamamen silinir.
 
-Değişmeyenler: Engelli izinleri (`DisabledPermit`) izin süresi boyunca saklanır, yoksa izinli araç tanınamaz.
+Değişmeyenler: Engelli izinleri (`DisabledPermit`) izin süresi boyunca saklanır, yoksa izinli araç tanınamaz. Silme
+talebinde ve hesap silinince kişisel verileri silinir; geçerli iznin önce iptal edilmesi gerekir.
 Açık oturumlar, aktif rezervasyonlar, kayıtlı araçlar ve abonelikler de hizmetin sürmesi için açık plaka tutar.
 Kullanıcı silinince aboneliklerindeki plaka, ad ve telefon da silinir (`SubscriptionErasure`).
 

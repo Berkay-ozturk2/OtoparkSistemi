@@ -4177,6 +4177,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             resolvedAt?: string | null;
+            /** Format: int32 */
+            erasedRecords?: number | null;
         };
         /** @enum {string} */
         PrivacyRequestStatus: "Open" | "Resolved" | "Rejected";
@@ -4602,6 +4604,7 @@ export interface components {
         UpdatePrivacyRequest: {
             status?: components["schemas"]["PrivacyRequestStatus"];
             note?: string | null;
+            plate?: string | null;
         };
         UpdateSettingsRequest: {
             /** Format: double */

@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OtoparkSistemi.Api.Data;
 using OtoparkSistemi.Api.Domain;
 using OtoparkSistemi.Api.Dtos;
+using OtoparkSistemi.Api.Middleware;
 using OtoparkSistemi.Api.Services;
 
 namespace OtoparkSistemi.Api.Controllers;
@@ -175,8 +177,9 @@ public class SessionsController(AppDbContext db, ParkingService parking) : Contr
 [AllowAnonymous]
 public class PaymentsController(PaymentService payments) : ControllerBase
 {
-    /// <summary>UC-03: girişsiz ödeme için tutar sorgulama.</summary>
+    /// <summary>UC-03: girişsiz ödeme için tutar sorgulama. "Aracım Nerede?" ile ortak IP başına istek sınırı (aşılırsa 429).</summary>
     [HttpGet("quote/{plate}")]
+    [EnableRateLimiting(RateLimitPolicies.PlateLookup)]
     public async Task<ActionResult<PaymentQuoteDto>> Quote(string plate, CancellationToken ct) =>
         Ok(await payments.QuoteAsync(plate, ct));
 
@@ -201,6 +204,8 @@ public class PrivacyController(AppDbContext db, AuditService audit, TimeProvider
             throw AppException.BadRequest("Geçerli bir e-posta adresi giriniz.");
 
         var plate = PlateHelper.Normalize(request.Plate);
+        if (!string.IsNullOrWhiteSpace(request.Plate) && !PlateHelper.IsValid(plate))
+            throw AppException.BadRequest("Geçerli bir plaka giriniz (ör. 34 ABC 123) ya da alanı boş bırakınız.");
         var entity = new PrivacyRequest
         {
             FullName = request.FullName.Trim(),

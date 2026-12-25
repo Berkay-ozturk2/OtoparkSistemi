@@ -6,8 +6,9 @@ namespace OtoparkSistemi.Api.Middleware;
 public static class RateLimitPolicies
 {
     /// <summary>
-    /// Girişsiz plaka sorgusu (GET /api/parking/locate/{plate}). Yanıt aracın otoparkını, katını ve giriş saatini
-    /// içerdiği için (KVKK) plaka taramasını zorlaştırmak amacıyla istemci IP'si başına sınırlandırılır.
+    /// Girişsiz plaka sorguları (GET /api/parking/locate/{plate} ve GET /api/payments/quote/{plate}). Yanıtlar aracın
+    /// içeride olup olmadığını ve giriş saatini içerdiği için (KVKK) plaka taramasını zorlaştırmak amacıyla istemci IP'si
+    /// başına sınırlandırılır. İki uç aynı sayacı paylaşır: biri dolunca diğerinden taramaya devam edilemez.
     /// </summary>
     public const string PlateLookup = "plate-lookup";
 

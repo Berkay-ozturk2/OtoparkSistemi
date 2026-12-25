@@ -80,6 +80,8 @@ public static class SchemaGuard
             // Araç sahipliği doğrulaması: var olan araçlar doğrulanmamış başlar (plaka eklemek sahiplik kanıtı değildi)
             ("Vehicles", "VerifiedBy", sqlite ? "TEXT" : "character varying(150)", null),
             ("Vehicles", "VerifiedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
+            // Boş kalan eski silme talepleri açılışta tamamlanır (bkz. PersonalDataErasure.CompletePastErasuresAsync)
+            ("PrivacyRequests", "ErasedRecords", sqlite ? "INTEGER" : "integer", null),
         };
         foreach (var (table, column, type, defaultSql) in columns)
         {

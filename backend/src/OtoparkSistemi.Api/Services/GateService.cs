@@ -44,6 +44,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         var lot = await parking.ResolveLotAsync(input.LotCode, ct);
         var settings = await parking.GetSettingsAsync(ct);
         var plate = PlateHelper.Normalize(input.Plate);
+        if (input.IsManual) EnsureEntryPlate(input.Gate, plate);
         var confidence = double.IsNaN(input.Confidence) ? 0d : Math.Clamp(input.Confidence, 0d, 1d);
         var cameraId = string.IsNullOrWhiteSpace(input.CameraId)
             ? (input.IsManual ? "manuel" : "bilinmiyor")
@@ -61,7 +62,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                 ? new Outcome(GateDecision.Denied, "Geçerli bir plaka giriniz.")
                 : new Outcome(GateDecision.PendingReview, "Plaka okunamadı; görevli onayı bekleniyor.");
         }
-        else if (!input.IsManual && (confidence < settings.ConfidenceThreshold || !input.FormatValid))
+        else if (!input.IsManual && (confidence < settings.ConfidenceThreshold || !input.FormatValid || !PlateHelper.IsValid(plate)))
         {
             // Düşük güven veya TR biçimine uymayan okuma → operatör onay kuyruğu (UC-07)
             outcome = new Outcome(GateDecision.PendingReview, "Plaka okuması doğrulanamadı; görevli onayı bekleniyor.");
@@ -174,6 +175,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         var plate = PlateHelper.Normalize(string.IsNullOrWhiteSpace(correctedPlate) ? review.PlateRead : correctedPlate);
         if (plate.Length == 0)
             throw AppException.BadRequest("Onay için geçerli bir plaka giriniz.");
+        EnsureEntryPlate(review.Gate, plate);
 
         review.Status = ReviewStatus.Approved;
         review.CorrectedPlate = plate;
@@ -186,6 +188,16 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
 
         await notifier.ReviewQueueChangedAsync(await CountPendingReviewsAsync(ct), review.LotCode);
         return result;
+    }
+
+    /// <summary>
+    /// Görevlinin yazdığı plakayla giriş yalnızca TR plaka biçiminde açılır. Çıkışta aranmaz: biçime uymayan plakayla
+    /// önceden içeri alınmış araç dışarı çıkabilmelidir (açık oturum yoksa çıkış zaten reddedilir).
+    /// </summary>
+    private static void EnsureEntryPlate(GateType gate, string plate)
+    {
+        if (gate == GateType.Entry && plate.Length > 0 && !PlateHelper.IsValid(plate))
+            throw AppException.BadRequest("Geçerli bir plaka giriniz (ör. 34 ABC 123).");
     }
 
     public Task<int> CountPendingReviewsAsync(CancellationToken ct = default) =>

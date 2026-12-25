@@ -165,6 +165,8 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
     {
         var permit = await db.DisabledPermits.Include(p => p.User).FirstOrDefaultAsync(p => p.Id == id, ct)
                      ?? throw AppException.NotFound("Engelli izni bulunamadı.");
+        if (PlateHelper.IsAnonymized(permit.Plate))
+            throw AppException.Conflict("Bu kaydın kişisel verileri silinmiş; izin yeniden kullanılamaz.");
         var now = Now;
 
         if (req.Status.HasValue && !Enum.IsDefined(req.Status.Value))

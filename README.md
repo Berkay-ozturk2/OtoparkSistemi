@@ -207,7 +207,7 @@ Açık veri: `GET /api/open/occupancy`. Ayrıntı: [docs/AKILLI_ULASIM.md](docs/
 Ham video ağ dışına çıkmaz; doluluk görüntüsü kaydedilmez; yalnızca plaka kırpıntısı onay için saklanır ve 7 günde silinir;
 tamamlanmış oturum plakaları 30 gün sonra **gizli anahtarlı HMAC-SHA256** ile anonimleştirilir (anahtar depoda ve
 veritabanında tutulmaz; `Privacy:Mode=Delete` ile plaka tamamen silinir); KVKK silme talebinde plaka rastgele belirteçle
-silinir (aboneliklerde ad ve telefon da); denetim kayıtlarında ve görüntü servisi loglarında plaka maskelidir (`34 *** 23`); ödeme kartının yalnızca son
+silinir (abonelik ve engelli iznindeki ad, telefon ve belge numarası da); denetim kayıtlarında ve görüntü servisi loglarında plaka maskelidir (`34 *** 23`); ödeme kartının yalnızca son
 4 hanesi tutulur; web'de aydınlatma metni ve ilgili kişi başvuru formu bulunur.
 
 Dışarı yayımlanan istatistik (`GET /api/open/entries/hourly`, otopark başına saatlik giriş sayısı) **diferansiyel

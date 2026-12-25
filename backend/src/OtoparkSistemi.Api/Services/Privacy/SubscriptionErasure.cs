@@ -15,14 +15,11 @@ public static class SubscriptionErasure
 
     /// <summary>
     /// Verilen aboneliklerin hepsini siler. Bekleyen başvuru ve ödenmemiş abonelik önce iptal edilir. Süresi devam eden
-    /// ödenmiş abonelik varsa hiçbirine dokunmadan 409 fırlatır: ücret iadesi yöneticinin açık kararıyla (iptal) yapılır.
+    /// ödenmiş abonelik buraya gelmeden önce iptal edilmiş olmalıdır (ücret iadesi yöneticinin açık kararıdır,
+    /// bkz. <see cref="PersonalDataErasure.ThrowIfBlocked"/>).
     /// </summary>
-    public static void CloseAndErase(IReadOnlyCollection<Subscription> subscriptions, DateTime now, string? by)
+    public static void CloseAndErase(IEnumerable<Subscription> subscriptions, DateTime now, string? by)
     {
-        if (subscriptions.Any(s => IsPaidAndRunning(s, now)))
-            throw AppException.Conflict(
-                "Süresi devam eden ödenmiş bir abonelik var. Önce Abonelikler sayfasından iptal edin (ücret iade edilir), sonra silme işlemini tekrarlayın.");
-
         foreach (var s in subscriptions)
         {
             if (s.Status == SubscriptionStatus.Pending || SubscriptionService.IsAwaitingPayment(s, now))
@@ -51,7 +48,7 @@ public static class SubscriptionErasure
         return orphans.Count;
     }
 
-    private static bool IsPaidAndRunning(Subscription s, DateTime now) =>
+    public static bool IsPaidAndRunning(Subscription s, DateTime now) =>
         s.Status == SubscriptionStatus.Active && s.PaidAt.HasValue && !SubscriptionService.IsExpired(s, now);
 
     private static void Erase(Subscription s)

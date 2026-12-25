@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createPrivacyRequest } from '../../api/privacy';
 import PageHeader from '../../components/PageHeader';
 import ErrorAlert from '../../components/ErrorAlert';
-import { normalizePlate } from '../../utils/plate';
+import { normalizePlate, plateError } from '../../utils/plate';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,6 +22,7 @@ function BasvuruFormu() {
   const errors = {};
   if (form.fullName.trim().length < 3) errors.fullName = 'Ad soyad giriniz.';
   if (!EMAIL_RE.test(form.email.trim())) errors.email = 'Geçerli bir e-posta giriniz.';
+  if (form.plate.trim() && plateError(form.plate)) errors.plate = plateError(form.plate);
   if (form.message.trim().length < 10) errors.message = 'Talebinizi en az 10 karakterle açıklayınız.';
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -94,7 +95,22 @@ function BasvuruFormu() {
         <label className="form-label" htmlFor="pr-plate">
           Plaka <span className="text-secondary small">(isteğe bağlı)</span>
         </label>
-        <input id="pr-plate" className="form-control text-uppercase" placeholder="34 ABC 123" value={form.plate} onChange={set('plate')} maxLength={12} />
+        <input
+          id="pr-plate"
+          className={`form-control text-uppercase ${cls('plate')}`}
+          placeholder="34 ABC 123"
+          value={form.plate}
+          onChange={set('plate')}
+          maxLength={12}
+          aria-describedby={form.type === 'Delete' ? 'pr-plate-hint' : undefined}
+        />
+        <div className="invalid-feedback">{errors.plate}</div>
+        {form.type === 'Delete' && (
+          <div className="form-text" id="pr-plate-hint">
+            Plaka yazarsanız o plakanın kayıtları silinir. Boş bırakırsanız bu e-postayla açılmış hesabınız, hesaba bağlı
+            kayıtlarla birlikte silinir.
+          </div>
+        )}
       </div>
       <div className="mb-3">
         <label className="form-label" htmlFor="pr-type">
