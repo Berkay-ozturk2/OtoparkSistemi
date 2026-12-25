@@ -44,6 +44,9 @@ if not exist "%ROOT%\desktop\node_modules\.bin\tauri.cmd" (
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0masaustu_sunucu.ps1" -Api "%API%" -Vision "%VISION%"
 if errorlevel 1 goto :hata
 
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bulut_kamera_baslat.ps1" -Api "%API%"
+if errorlevel 1 echo Masaustu kamera servisi olmadan aciliyor.
+
 pushd "%ROOT%\desktop"
 if errorlevel 1 goto :hata
 call npm run tauri dev

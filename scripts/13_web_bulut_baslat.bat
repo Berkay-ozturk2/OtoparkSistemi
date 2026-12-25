@@ -33,6 +33,8 @@ if not exist "%ROOT%\frontend\node_modules\.bin\vite.cmd" (
 )
 
 echo Web aciliyor: http://localhost:5174
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0bulut_kamera_baslat.ps1" -Api "%PROXY_API_TARGET%"
+if errorlevel 1 echo Web kamera servisi olmadan aciliyor.
 call npm --prefix "%ROOT%\frontend" run dev -- --host localhost --port 5174 --strictPort --open
 if errorlevel 1 goto :hata
 exit /b 0
