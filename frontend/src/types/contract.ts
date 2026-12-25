@@ -130,6 +130,7 @@ export type DtoContract = [
   Assert<Check<D.UpdateUserRequest, S['UpdateUserRequest']>>,
   Assert<Check<D.UserDto, S['UserDto']>>,
   Assert<Check<D.VehicleDto, S['VehicleDto']>>,
+  Assert<Check<D.VehicleOwnerDto, S['VehicleOwnerDto']>>,
   Assert<Check<D.ViolationDto, S['ViolationDto']>>,
   Assert<Check<D.ZoneDto, S['ZoneDto']>>,
 ];

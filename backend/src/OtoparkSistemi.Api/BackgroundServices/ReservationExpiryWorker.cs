@@ -49,19 +49,23 @@ public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProv
 
     public static async Task<int> ApplyAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
     {
-        var expired = await db.Reservations
-            .Where(r => r.Status == ReservationStatus.Confirmed && r.EndTime < nowUtc)
-            .ToListAsync(ct);
-        foreach (var r in expired) r.Status = ReservationStatus.Expired;
-
         var pendingCutoff = nowUtc.AddMinutes(-PendingPaymentTimeoutMinutes);
-        var stale = await db.Reservations
-            .Where(r => r.Status == ReservationStatus.PendingPayment && r.CreatedAt < pendingCutoff)
-            .ToListAsync(ct);
-        foreach (var r in stale) r.Status = ReservationStatus.Cancelled;
+        var overdue = db.Reservations.Where(r =>
+            (r.Status == ReservationStatus.Confirmed && r.EndTime < nowUtc) ||
+            (r.Status == ReservationStatus.PendingPayment && r.CreatedAt < pendingCutoff));
 
-        var changed = expired.Count + stale.Count;
-        if (changed > 0) await db.SaveChangesAsync(ct);
+        var changed = 0;
+        foreach (var candidate in await overdue.Select(r => new { r.Id, r.Plate }).ToListAsync(ct))
+        {
+            // Tam bu sırada ödenen veya giriş yapan rezervasyon kapatılmasın: kilit alındıktan sonra yeniden bakılır
+            await using var tx = await WriteLock.ForPlateAsync(db, candidate.Plate, ct);
+            var r = await overdue.FirstOrDefaultAsync(x => x.Id == candidate.Id, ct);
+            if (r == null) continue;
+            r.Status = r.Status == ReservationStatus.Confirmed ? ReservationStatus.Expired : ReservationStatus.Cancelled;
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            changed++;
+        }
         return changed;
     }
 }

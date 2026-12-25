@@ -38,6 +38,7 @@ public static class SchemaGuard
         await db.Database.EnsureCreatedAsync(ct);
         await AddMissingColumnsAsync(db, logger, ct);
         await CreateMissingTablesAsync(db, logger, ct);
+        await CreateMissingUniqueIndexesAsync(db, logger, ct);
         await DbSeeder.SeedAsync(db, ct, sharedTest);
         // Şarj yerleri: yeni veritabanında seed (LotLayouts) yönetmeliğe göre işaretler ve kural sürümünü yazar.
         // Eski veritabanında (sürüm 0 ya da 3/5/7 dönemi) eksikler bir kez tamamlanır; sonra yöneticinin kararı korunur.
@@ -75,6 +76,9 @@ public static class SchemaGuard
             ("Reservations", "RefundedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
             ("Payments", "SubscriptionId", sqlite ? "INTEGER" : "integer", null),
             ("Subscriptions", "PaidAt", sqlite ? "TEXT" : "timestamp with time zone", null),
+            // Araç sahipliği doğrulaması: var olan araçlar doğrulanmamış başlar (plaka eklemek sahiplik kanıtı değildi)
+            ("Vehicles", "VerifiedBy", sqlite ? "TEXT" : "character varying(150)", null),
+            ("Vehicles", "VerifiedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
         };
         foreach (var (table, column, type, defaultSql) in columns)
         {
@@ -90,6 +94,11 @@ public static class SchemaGuard
             if (table == "Subscriptions" && column == "PaidAt")
                 await db.Database.ExecuteSqlRawAsync(
                     "UPDATE \"Subscriptions\" SET \"PaidAt\" = COALESCE(\"ReviewedAt\", \"CreatedAt\") WHERE \"Status\" = 'Active'", ct);
+            // Hazır (örnek) sürücünün örnek araçları yeni veritabanındaki gibi doğrulanmış sayılır
+            if (table == "Vehicles" && column == "VerifiedAt")
+                await db.Database.ExecuteSqlRawAsync(
+                    "UPDATE \"Vehicles\" SET \"VerifiedAt\" = \"CreatedAt\" WHERE \"Plate\" IN ('06ABC123', '06ENG061') " +
+                    "AND \"UserId\" IN (SELECT \"Id\" FROM \"Users\" WHERE \"Email\" = 'surucu@otopark.local')", ct);
             logger.LogInformation("Veritabanına sütun eklendi: {Table}.{Column} (veriler korundu)", table, column);
         }
     }
@@ -128,6 +137,36 @@ public static class SchemaGuard
                 await db.Database.ExecuteSqlRawAsync(sql, ct);
 #pragma warning restore EF1002
             logger.LogInformation("Veritabanına tablo eklendi: {Table} (veriler korundu)", table);
+        }
+    }
+
+    public const string ActiveSessionIndex = "UX_ParkingSessions_ActivePlate";
+    public const string ReservationPaymentIndex = "UX_Payments_ReservationSuccess";
+    public const string SubscriptionPaymentIndex = "UX_Payments_SubscriptionSuccess";
+
+    /// <summary>
+    /// Çift kaydı engelleyen benzersiz indeksleri eski veritabanına ekler. Veritabanında önceden oluşmuş çift kayıt varsa
+    /// indeks kurulamaz: kayıtlara dokunulmaz, uyarı yazılır ve sonraki açılışta yeniden denenir (bu arada
+    /// <see cref="WriteLock"/> yeni çift kaydı yine engeller).
+    /// </summary>
+    public static async Task CreateMissingUniqueIndexesAsync(AppDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        string[] statements =
+        [
+            $"CREATE UNIQUE INDEX IF NOT EXISTS \"{ActiveSessionIndex}\" ON \"ParkingSessions\" (\"Plate\") WHERE \"Status\" = 'Active'",
+            $"CREATE UNIQUE INDEX IF NOT EXISTS \"{ReservationPaymentIndex}\" ON \"Payments\" (\"ReservationId\") WHERE \"Status\" = 'Success'",
+            $"CREATE UNIQUE INDEX IF NOT EXISTS \"{SubscriptionPaymentIndex}\" ON \"Payments\" (\"SubscriptionId\") WHERE \"Status\" = 'Success'",
+        ];
+        foreach (var sql in statements)
+        {
+            try
+            {
+                await db.Database.ExecuteSqlRawAsync(sql, ct);
+            }
+            catch (System.Data.Common.DbException ex)
+            {
+                logger.LogWarning(ex, "Benzersiz indeks kurulamadı; veritabanında önceden oluşmuş çift kayıt olabilir. İfade: {Sql}", sql);
+            }
         }
     }
 

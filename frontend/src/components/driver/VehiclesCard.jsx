@@ -60,7 +60,7 @@ export default function VehiclesCard({
 
         {vehicles.length === 0 ? (
           <EmptyState icon="bi-car-front" title="Henüz araç eklemediniz">
-            Rezervasyon yapabilmek ve park geçmişinizi görmek için plakanızı ekleyin.
+            Rezervasyon yapabilmek ve aracınızı takip etmek için plakanızı ekleyin.
           </EmptyState>
         ) : (
           <ul className="list-group list-group-flush">
@@ -81,6 +81,12 @@ export default function VehiclesCard({
                       </span>
                     ) : (
                       <span className="small text-secondary">Otopark dışında</span>
+                    )}
+                    {!v.isVerified && (
+                      <span className="badge ms-1 text-bg-warning">
+                        <i aria-hidden="true" className="bi bi-shield-exclamation me-1" />
+                        Doğrulanmadı
+                      </span>
                     )}
                     {info && (
                       <span
@@ -106,6 +112,12 @@ export default function VehiclesCard({
               );
             })}
           </ul>
+        )}
+        {vehicles.some((v) => !v.isVerified) && (
+          <p className="small text-secondary mt-2 mb-0">
+            <i aria-hidden="true" className="bi bi-info-circle me-1" />
+            Doğrulanmamış aracın park geçmişi gizlidir. Doğrulatmak için ruhsatınızı otopark görevlisine gösterin.
+          </p>
         )}
       </div>
     </div>

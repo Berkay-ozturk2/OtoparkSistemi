@@ -50,17 +50,12 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
 
     // ---------------- Sürücü ----------------
 
-    /// <summary>Sürücünün başvuruları + kayıtlı araçlarının plakalarına verilmiş izinler.</summary>
+    /// <summary>Sürücünün başvuruları + doğrulanmış aracına gişede verilmiş izinler (bkz. <see cref="VehicleOwnership"/>).</summary>
     public async Task<List<DisabledPermitDto>> GetMyAsync(int userId, CancellationToken ct = default)
     {
-        var plates = await db.Vehicles.AsNoTracking()
-            .Where(v => v.UserId == userId)
-            .Select(v => v.Plate)
-            .ToListAsync(ct);
-
-        var list = await db.DisabledPermits.AsNoTracking()
+        var plates = await VehicleOwnership.VerifiedPlatesAsync(db, userId, ct);
+        var list = await VehicleOwnership.VisiblePermits(db, userId, plates)
             .Include(p => p.User)
-            .Where(p => p.UserId == userId || plates.Contains(p.Plate))
             .OrderByDescending(p => p.Id)
             .ToListAsync(ct);
         var now = Now;
@@ -81,6 +76,7 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
         if (!ownsVehicle)
             throw AppException.BadRequest("Başvuru yapılan plaka hesabınıza kayıtlı araçlarınızdan biri olmalıdır.");
 
+        await using var tx = await WriteLock.ForPlateAsync(db, plate, ct);
         await EnsureNoActivePermitAsync(plate, ct);
 
         var now = Now;
@@ -95,6 +91,7 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
         };
         db.DisabledPermits.Add(permit);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await PublishPendingCountAsync(ct);
 
         await db.Entry(permit).Reference(p => p.User).LoadAsync(ct);
@@ -140,9 +137,9 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
         var permit = existing.FirstOrDefault(p => p.Status == PermitStatus.Pending);
         if (permit == null)
         {
-            // Plaka bir kullanıcının aracıysa izni o kullanıcıya bağla
+            // Plaka bir kullanıcının doğrulanmış aracıysa izni o kullanıcıya bağla (plakayı eklemiş olmak yetmez)
             var ownerId = await db.Vehicles.AsNoTracking()
-                .Where(v => v.Plate == plate)
+                .Where(v => v.Plate == plate && v.VerifiedAt != null)
                 .OrderBy(v => v.Id)
                 .Select(v => (int?)v.UserId)
                 .FirstOrDefaultAsync(ct);

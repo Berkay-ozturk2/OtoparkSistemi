@@ -123,6 +123,18 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
             }
         }
 
+        // İçerideki plakalar benzersizdir (bir araç aynı anda tek yerde olabilir)
+        var insidePlates = (await db.ParkingSessions
+            .Where(s => s.Status == SessionStatus.Active)
+            .Select(s => s.Plate)
+            .ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        string NewInsidePlate()
+        {
+            string plate;
+            do plate = RandomPlate(rnd); while (!insidePlates.Add(plate));
+            return plate;
+        }
+
         // Şu an içeride olan araçlar (her otoparkta birkaç tane)
         var activeCount = 0;
         foreach (var (lot, lotZoneList, capacity) in lotZones)
@@ -132,7 +144,7 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
             {
                 sessions.Add(new ParkingSession
                 {
-                    Plate = RandomPlate(rnd),
+                    Plate = NewInsidePlate(),
                     LotId = lot.Id,
                     ZoneId = lotZoneList[rnd.Next(lotZoneList.Count)].Id,
                     EntryTime = now.AddMinutes(-rnd.Next(10, 300)),
@@ -149,7 +161,7 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
             var (lot, lotZoneList, _) = lotZones[rnd.Next(lotZones.Count)];
             sessions.Add(new ParkingSession
             {
-                Plate = RandomPlate(rnd),
+                Plate = NewInsidePlate(),
                 LotId = lot.Id,
                 ZoneId = lotZoneList[rnd.Next(lotZoneList.Count)].Id,
                 EntryTime = now.AddHours(-(settings.AbandonedThresholdHours + rnd.Next(2, 49))),

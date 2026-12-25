@@ -89,6 +89,9 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
         if (type == SlotType.Disabled && !await PermitRules.HasValidPermitAsync(db, plate, Now, ct))
             throw AppException.Forbidden("Engelli park yeri rezervasyonu için onaylı engelli izni gerekir");
 
+        // Boş cep denetimi ile kayıt arasına başka rezervasyon giremez
+        await using var tx = await WriteLock.ForLotAndPlateAsync(db, lot.Id, plate, ct);
+
         var plateOverlap = await db.Reservations.AnyAsync(r =>
             r.Plate == plate
             && (r.Status == ReservationStatus.PendingPayment || r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn)
@@ -137,6 +140,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
         };
         db.Reservations.Add(reservation);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return ToDto(reservation);
     }
 
@@ -184,6 +188,9 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
 
     public async Task<ReservationDto> CancelAsync(int userId, int reservationId, CancellationToken ct = default)
     {
+        var plate = await db.Reservations.Where(x => x.Id == reservationId && x.UserId == userId).Select(x => x.Plate).FirstOrDefaultAsync(ct);
+        await using var tx = await WriteLock.ForPlateAsync(db, plate ?? string.Empty, ct);
+
         var r = await db.Reservations.Include(x => x.Zone).ThenInclude(z => z!.Lot)
                     .Include(x => x.Slot)
                     .FirstOrDefaultAsync(x => x.Id == reservationId && x.UserId == userId, ct)
@@ -212,6 +219,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
 
         r.Status = ReservationStatus.Cancelled;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return ToDto(r);
     }
 

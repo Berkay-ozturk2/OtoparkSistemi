@@ -81,6 +81,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 
 // ---------------- SignalR ----------------
+builder.Services.AddSingleton<HubConnectionRegistry>();
 builder.Services.AddSignalR().AddJsonProtocol(options =>
 {
     options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -119,6 +120,12 @@ builder.Services
                 if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                     context.Token = accessToken;
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async context =>
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                if (!await TokenService.IsAccountCurrentAsync(db, context.Principal, context.HttpContext.RequestAborted))
+                    context.Fail("Hesap pasif, silinmiş veya rolü değişmiş.");
             },
             OnChallenge = async context =>
             {
@@ -284,6 +291,7 @@ builder.Services.AddScoped<SlotAssignmentService>();
 builder.Services.AddScoped<GateService>();
 builder.Services.AddScoped<ReservationService>();
 builder.Services.AddScoped<PermitService>();
+builder.Services.AddScoped<VehicleOwnership>();
 builder.Services.AddSingleton(builder.Configuration.GetSection("Subscriptions").Get<SubscriptionPricing>() ?? new SubscriptionPricing());
 builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<PaymentService>();

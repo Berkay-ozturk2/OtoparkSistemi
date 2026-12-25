@@ -28,6 +28,9 @@ JWT Bearer. Roller: `Driver` (Sürücü), `Operator` (Otopark Görevlisi), `Admi
 | POST | /api/auth/register | herkes | `{fullName, email, phone, password, kvkkAccepted:true, marketingConsent:bool}` → login yanıtı ile aynı (rol `Driver`) |
 | GET | /api/auth/me | giriş yapmış | → `user` |
 
+Hesap her istekte denetlenir: pasifleştirilen, silinen veya rolü değişen kullanıcının token'ı süresi dolmadan geçersiz olur
+(`401`) ve görevli/yönetici SignalR bağlantısı kesilir. Kullanıcı yeniden giriş yapar.
+
 Parola güvenliği:
 
 - Parolalar veritabanında yalnızca bcrypt özeti olarak saklanır (`Users.PasswordHash`, iş faktörü 11, parolaya özel tuz).
@@ -125,14 +128,14 @@ Yanıt: `{paymentId, status:"Success"|"Failed", amount, message, transactionId}`
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | /api/vehicles/my | `[{id, plate, nickname}]` |
+| GET | /api/vehicles/my | `[{id, plate, nickname, isVerified}]` (`isVerified`: görevli ruhsatı görüp sahipliği doğruladı) |
 | POST | /api/vehicles | `{plate, nickname}` |
 | DELETE | /api/vehicles/{id} | |
 | GET | /api/reservations/my | `[Reservation]` |
 | POST | /api/reservations/quote | `{zoneCode, startTime, endTime}` → `{amount, available:bool, message}` |
 | POST | /api/reservations | `{plate, zoneCode, startTime, endTime}` → `Reservation` (Status `PendingPayment`) |
 | DELETE | /api/reservations/{id} | iptal (`Cancelled`). Ödenmişse ve başlangıç saati gelmediyse ön ödemenin tamamı iade edilir (`refundedAt` dolar, ödeme `Refunded` olur ve gelirden çıkar); başladıktan sonra iade yoktur |
-| GET | /api/sessions/my | sürücünün plakalarına ait oturum geçmişi `[Session]` |
+| GET | /api/sessions/my | doğrulanmış araçların oturum geçmişi `[Session]`; doğrulanmamış plakada yalnızca açık oturum (`isDisabledPermit` hep `false`) |
 
 `Reservation`: `{id, plate, zoneCode, zoneName, startTime, endTime, amount, status, createdAt}`;
 status: `PendingPayment | Confirmed | CheckedIn | Completed | Cancelled | Expired`.
@@ -158,6 +161,8 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/manual-exit | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/sessions/{id}/cash-payment | gişe nakit ödemesi → `{paymentId, status, amount, message}` |
+| GET | /api/operator/vehicles/{plate} | plakayı hesabına ekleyenler `[{id, plate, ownerName, ownerEmail, verifiedAt, verifiedBy}]` |
+| POST / DELETE | /api/operator/vehicles/{id}/verify | araç sahipliğini doğrula (ruhsat görüldü) / doğrulamayı kaldır |
 | POST | /api/operator/slots/{code}/override | `{occupied:bool}` el ile cep durumu düzeltme |
 | GET | /api/operator/agents | görüntü ajanlarının son heartbeat durumu |
 
@@ -287,12 +292,12 @@ Herkese açık:
 Sürücü:
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET | /api/permits/my | sürücünün başvuruları `[DisabledPermit]` |
+| GET | /api/permits/my | sürücünün başvuruları + doğrulanmış aracına gişede verilmiş izinler `[DisabledPermit]`. Başka hesabın izni dönmez |
 | POST | /api/permits | `{plate, holderName, documentNo}` → `DisabledPermit` (status `Pending`). Plaka sürücünün araçlarından biri olmalı. Aynı plaka için bekleyen/onaylı başvuru varsa 409. |
 | POST | /api/reservations/quote | gövdeye `lotCode` (zorunlu değil, vars. GAZI) ve `slotType` eklenir |
 | POST | /api/reservations | `{plate, lotCode, zoneCode, slotType, startTime, endTime}` |
 `Reservation` ve `Session` nesnelerine `lotCode, lotName` eklenir; Reservation'a `slotType`, Session'a `isDisabledPermit`.
-`GET /api/vehicles/my` öğelerine `disabledPermitStatus` (`null|"Pending"|"Approved"|...`) eklenir.
+`GET /api/vehicles/my` öğelerine `disabledPermitStatus` (`null|"Pending"|"Approved"|...`) eklenir; yalnızca `/api/permits/my` ile görülebilen izinlerden hesaplanır.
 
 Operatör (Operator veya Admin):
 | Yöntem | Yol | Açıklama |

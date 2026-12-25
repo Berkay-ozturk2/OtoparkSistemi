@@ -6,6 +6,7 @@ import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
 import PermitCheckBox from '../../components/PermitCheckBox';
+import VehicleVerifyBox from '../../components/operator/VehicleVerifyBox';
 import GateForm from '../../components/operator/ManualGateForm';
 import { useLot } from '../../lot/LotContext';
 import { parseManualPrefill } from '../../utils/manualPrefill';
@@ -75,6 +76,9 @@ export default function ManuelGecis() {
             İzinsiz araçlar, otoparkta yalnızca engelli cepleri boşsa giriş alamaz. İzinli araçlara engelli cebi önerilir.
             Belge gişede görüldüyse yönetici &quot;Engelli İzinleri&quot; ekranından doğrudan onaylı izin ekleyebilir.
           </div>
+        </div>
+        <div className="col-lg-6 col-xxl-4">
+          <VehicleVerifyBox />
         </div>
       </div>
 
