@@ -1,0 +1,26 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin: 0 0 .55rem;
+  padding: .35rem .55rem;
+  border: 1px solid var(--ap-border-strong);
+  background: var(--ap-surface-2);
+  font-size: var(--ap-text-sm);
+}
+
+.summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: .35rem;
+}
+
+.summary dt {
+  font-weight: 400;
+  color: var(--ap-text-secondary);
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 700;
+}

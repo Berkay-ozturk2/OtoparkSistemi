@@ -24,6 +24,7 @@ import { SkeletonMap } from '../../components/Skeleton';
 import ReviewQueueList from '../../components/operator/ReviewQueueList';
 import ReviewCard from '../../components/operator/ReviewCard';
 import DesktopReviewTable from '../../components/operator/DesktopReviewTable';
+import DesktopOccupancySummary from '../../components/operator/DesktopOccupancySummary';
 import ManualGatePanel from '../../components/operator/ManualGatePanel';
 import useNow from '../../hooks/useNow';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
@@ -37,6 +38,20 @@ import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel } fr
 
 const EMPTY = [];
 const QUEUE_PREVIEW = 6;
+const DATA_CONNECTION_LABELS = {
+  connected: 'Veri bağlantısı açık',
+  connecting: 'Veri bağlantısı kuruluyor…',
+  reconnecting: 'Veri bağlantısı yeniden kuruluyor…',
+  disconnected: 'Veri bağlantısı kapalı',
+};
+
+function cameraStatus(camera, query) {
+  if (query.isPending) return 'Kameralar yükleniyor…';
+  if (query.error) return 'Kamera durumu alınamadı';
+  if (!camera) return 'Kamera bulunamadı';
+  if (!camera.isOnline) return 'Kamera çevrim dışı';
+  return `Kamera durumu · ${agentStatusInfo(camera.status).label}`;
+}
 
 function cameraPriority(camera) {
   return Number(!camera.isOnline || !isCameraRunning(camera)) * 2 + Number(cameraKind(camera) !== 'Giriş');
@@ -54,7 +69,7 @@ export default function CanliOperasyon() {
   const { lotCode, lotName } = useLot();
 
   const live = useParkingLive({}, { withAuth: true });
-  const { lot, slots, zones, loading: mapLoading, error: mapError, lastUpdate, hubStatus, reload } = live;
+  const { lot, slots, zones, summary, loading: mapLoading, error: mapError, lastUpdate, hubStatus, reload } = live;
   const queueQ = useOperatorQueue(lotCode);
   const eventsQ = useGateEvents({ limit: 50, lot: lotCode });
   const agentsQ = useBackendAgents();
@@ -145,6 +160,7 @@ export default function CanliOperasyon() {
       </div>
       <div className={desktop ? styles.mapBody : 'card-body'}>
         <ErrorAlert error={mapError} onRetry={reload} className="mb-3" />
+        {desktop && <DesktopOccupancySummary summary={summary} />}
         {mapLoading ? <SkeletonMap label="Kroki yükleniyor…" /> : desktop ? (
           <ParkingMap lot={lot} slots={slots} zones={zones} minWidth={0} showControls={false} showLegend={false} />
         ) : <ParkingView lot={lot} lotCode={lotCode} slots={slots} zones={zones} />}
@@ -158,7 +174,7 @@ export default function CanliOperasyon() {
         <header className={styles.toolbar}>
           <h1>Canlı Operasyon</h1>
           {classic ? <StaffLotPicker /> : <LotSelector label="Otopark" />}
-          <LiveBadge status={hubStatus} />
+          <LiveBadge status={hubStatus} labels={DATA_CONNECTION_LABELS} />
           {classic && (
             <button type="button" className={desktopStyles.toolButton} onClick={() => openManual('', 'Entry')}>
               <i aria-hidden="true" className="bi bi-sign-turn-right" /> Manuel Geçiş
@@ -262,9 +278,8 @@ export default function CanliOperasyon() {
               </Link>
             </div>
             <div className={desktop ? styles.cameraBody : 'card-body'}>
-              {desktop && !camera ? (
-                <p className="small text-secondary mb-0">Bu otopark için kamera tanımlanmamış.</p>
-              ) : (
+              {desktop && <p role="status" className="small fw-semibold mb-2">{cameraStatus(camera, agentsQ)}</p>}
+              {(!desktop || camera) && (
                 <SnapshotPreview
                   agentId={cameraId || null}
                   running={cameraRunning}
