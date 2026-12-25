@@ -4480,6 +4480,8 @@ export interface components {
             /** Format: date-time */
             paidAt?: string | null;
             awaitingPayment?: boolean;
+            /** Format: date-time */
+            refundedAt?: string | null;
         };
         /** @enum {string} */
         SubscriptionPlan: "Monthly" | "Yearly";

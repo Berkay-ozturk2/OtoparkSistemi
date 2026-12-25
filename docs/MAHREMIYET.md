@@ -67,7 +67,7 @@ kuyruğu, rezervasyon) plakayı açık yazıyordu. Bu kayıtlar 90 gün, yani ot
 | Ne | Önce | Sonra |
 |---|---|---|
 | Saklama süresi sonunda plaka | `HASH:` + SHA-256 (anahtarsız) | `Privacy:Mode=Hmac` → `HMAC:` + HMAC-SHA256(gizli anahtar) ilk 24 hane (96 bit) · `Privacy:Mode=Delete` → `ANON:` + 96 bit rastgele belirteç |
-| KVKK silme talebi (Resolved) | SHA-256 özeti | Plaka **tamamen silinir**: her kayda farklı rastgele belirteç verilir (eşleştirilemez). Oturum, geçiş olayı (görüntüsüyle), sonuçlanmış onay kaydı ve kapanmış rezervasyon kapsanır. Başvurudaki plaka maskelenir. |
+| KVKK silme talebi (Resolved) | SHA-256 özeti | Plaka **tamamen silinir**: her kayda farklı rastgele belirteç verilir (eşleştirilemez). Oturum, geçiş olayı (görüntüsüyle), sonuçlanmış onay kaydı, kapanmış rezervasyon ve abonelik kapsanır. Abonelikte ad, telefon ve hesap bağlantısı da silinir; süresi devam eden ödenmiş abonelik önce iptal edilir. Başvurudaki plaka maskelenir. |
 | Eski `HASH:` değerleri | — | Açılışta ve `POST /api/admin/privacy/legacy-migration` ile rastgele `ANON:` belirtecine çevrilir. Aynı eski değer aynı belirteci alır, eşleme tablosu saklanmaz. |
 | Denetim kaydı | Açık plaka | `PlateHelper.Mask` → `34 *** 23`. `AuditService` ayrıca her metindeki TR plakasını maskeler. Eski kayıtlar geçişte maskelenir. |
 | Görüntü servisi logu | Açık plaka | `tr_plate.mask` → `34 *** 23` |
@@ -79,6 +79,7 @@ Eşleştirme gerekmiyorsa `Privacy:Mode=Delete` seçilir; bu kipte plaka tamamen
 
 Değişmeyenler: Engelli izinleri (`DisabledPermit`) izin süresi boyunca saklanır, yoksa izinli araç tanınamaz.
 Açık oturumlar, aktif rezervasyonlar, kayıtlı araçlar ve abonelikler de hizmetin sürmesi için açık plaka tutar.
+Kullanıcı silinince aboneliklerindeki plaka, ad ve telefon da silinir (`SubscriptionErasure`).
 
 ### 3.3 Anahtar yönetimi
 

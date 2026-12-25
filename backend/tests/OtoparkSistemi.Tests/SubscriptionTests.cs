@@ -14,7 +14,8 @@ public class SubscriptionTests : IDisposable
 
     public SubscriptionTests()
     {
-        _svc = new SubscriptionService(_t.Db, new SubscriptionPricing { MonthlyPrice = 1500m, YearlyPrice = 15000m }, _t.Clock);
+        _svc = new SubscriptionService(_t.Db, new SubscriptionPricing { MonthlyPrice = 1500m, YearlyPrice = 15000m },
+            new MockPaymentProvider(_t.Clock), _t.Clock);
         var driver = _t.Db.Users.First(u => u.Role == UserRole.Driver);
         _driverId = driver.Id;
         if (!_t.Db.Vehicles.Any(v => v.UserId == _driverId && v.Plate == Plate))
@@ -214,6 +215,69 @@ public class SubscriptionTests : IDisposable
         Assert.Equal(_t.Now.Date, sub.StartDate);
         Assert.Equal(_t.Now.Date.AddMonths(1), sub.EndDate);
     }
+
+    [Fact]
+    public async Task Cancelling_paid_subscription_refunds_it_and_removes_revenue()
+    {
+        await ApproveAsync(SubscriptionPlan.Yearly);
+        var id = (await _svc.GetMyAsync(_driverId)).Single().Id;
+        await PayAsync(id);
+
+        var cancelled = await CancelAsAdminAsync(id);
+        Assert.Equal(SubscriptionStatus.Cancelled, cancelled.Status);
+        Assert.NotNull(cancelled.RefundedAt);
+        Assert.Equal(PaymentStatus.Refunded, _t.Db.Payments.Single().Status);
+        Assert.Equal(0m, await RevenueAsync());
+        Assert.Equal(0m, (await _svc.GetReportAsync(_t.Now.Year, null)).Revenue);
+        await Assert.ThrowsAsync<AppException>(() => PayAsync(id));
+
+        // İptal edilen abonelik artık ücretsiz geçiş vermez
+        Assert.DoesNotContain("Aboneliğiniz geçerli", (await GateAsync(GateType.Entry)).Message);
+    }
+
+    [Fact]
+    public async Task Subscription_cancelled_before_refunds_existed_can_be_refunded_once()
+    {
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        var id = (await _svc.GetMyAsync(_driverId)).Single().Id;
+        await PayAsync(id);
+        var sub = _t.Db.Subscriptions.Single();
+        sub.Status = SubscriptionStatus.Cancelled; // eski sürümün bıraktığı durum
+        _t.Db.SaveChanges();
+        Assert.Equal(1500m, await RevenueAsync());
+
+        var refundedAt = (await CancelAsAdminAsync(id)).RefundedAt;
+        Assert.NotNull(refundedAt);
+        Assert.Equal(0m, await RevenueAsync());
+        _t.Clock.Advance(TimeSpan.FromHours(1));
+        Assert.Equal(refundedAt, (await CancelAsAdminAsync(id)).RefundedAt);
+    }
+
+    [Fact]
+    public async Task Cancel_without_payment_record_counts_no_revenue_and_expired_cannot_be_cancelled()
+    {
+        // Ödeme adımından önce onaylanmış kayıt: PaidAt dolu ama ödeme yok
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        var sub = _t.Db.Subscriptions.Single();
+        sub.PaidAt = _t.Now;
+        _t.Db.SaveChanges();
+        var cancelled = await CancelAsAdminAsync(sub.Id);
+        Assert.Null(cancelled.RefundedAt);
+        Assert.Equal(0m, (await _svc.GetReportAsync(_t.Now.Year, null)).Revenue);
+
+        await ApproveAsync(SubscriptionPlan.Monthly);
+        var id = (await _svc.GetMyAsync(_driverId)).First().Id;
+        await PayAsync(id);
+        _t.Clock.Advance(TimeSpan.FromDays(40));
+        Assert.Contains("Süresi dolmuş", (await Assert.ThrowsAsync<AppException>(() => CancelAsAdminAsync(id))).Message);
+        Assert.Equal(PaymentStatus.Success, _t.Db.Payments.Single().Status);
+    }
+
+    private Task<SubscriptionDto> CancelAsAdminAsync(int id) =>
+        _svc.AdminUpdateAsync(id, new UpdateSubscriptionRequest(SubscriptionStatus.Cancelled, null), "admin");
+
+    private async Task<decimal> RevenueAsync() =>
+        (await new ReportService(_t.Db, _t.Clock).GetRevenueAsync(_t.Now.AddDays(-2), _t.Now.AddDays(2), null)).Total;
 
     private async Task ApproveAsync(SubscriptionPlan plan)
     {

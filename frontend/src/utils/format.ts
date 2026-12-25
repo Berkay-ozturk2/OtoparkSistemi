@@ -306,7 +306,7 @@ const SUBSCRIPTION_STATUS: Record<Exclude<SubscriptionStatus, 'Active'>, StatusI
 
 /** Abonelik durumu: onaylı ama süresi dolmuşsa "Sona erdi", ücreti ödenmediyse "Ödeme bekliyor", başlamadıysa "Başlayacak". */
 export function subscriptionStatus(
-  s: { status: Key<SubscriptionStatus>; isExpired?: boolean; isCurrent?: boolean; awaitingPayment?: boolean } | null | undefined,
+  s: { status: Key<SubscriptionStatus>; isExpired?: boolean; isCurrent?: boolean; awaitingPayment?: boolean; refundedAt?: string | null } | null | undefined,
 ): StatusInfoWithIcon {
   if (!s) return { label: '—', variant: 'secondary', icon: 'bi-question-circle' };
   if (s.status === 'Active') {
@@ -315,6 +315,7 @@ export function subscriptionStatus(
     if (!s.isCurrent) return { label: 'Başlayacak', variant: 'info', icon: 'bi-calendar-event' };
     return { label: 'Aktif', variant: 'success', icon: 'bi-check-circle-fill' };
   }
+  if (s.refundedAt) return { label: 'İptal, iade edildi', variant: 'secondary', icon: 'bi-arrow-counterclockwise' };
   return (
     lookup(SUBSCRIPTION_STATUS, s.status) || { label: s.status ?? '', variant: 'secondary', icon: 'bi-question-circle' }
   );

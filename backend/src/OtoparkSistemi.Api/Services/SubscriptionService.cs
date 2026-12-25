@@ -18,7 +18,7 @@ public sealed class SubscriptionPricing
 }
 
 /// <summary>Abonelik başvurusu (sürücü), onay / ret / iptal ve raporlar (yönetici).</summary>
-public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, TimeProvider clock)
+public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, IPaymentProvider provider, TimeProvider clock)
 {
     /// <summary>İstenen başlangıç tarihi en fazla bu kadar gün ileride olabilir.</summary>
     public const int MaxStartDaysAhead = 60;
@@ -149,7 +149,11 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     public Task<int> CountPendingAsync(CancellationToken ct = default) =>
         db.Subscriptions.CountAsync(s => s.Status == SubscriptionStatus.Pending, ct);
 
-    /// <summary>Onay (Pending → Active), ret (Pending → Rejected, gerekçe zorunlu) veya iptal (→ Cancelled).</summary>
+    /// <summary>
+    /// Onay (Pending → Active), ret (Pending → Rejected, gerekçe zorunlu) veya iptal (→ Cancelled).
+    /// Süresi dolmamış ödenmiş abonelik iptal edilince ücretin tamamı iade edilir. İadesi yapılmadan iptal edilmiş eski
+    /// kayıtta Cancelled yeniden gönderilirse yalnızca iade yapılır.
+    /// </summary>
     public async Task<SubscriptionDto> AdminUpdateAsync(int id, UpdateSubscriptionRequest req, string? adminEmail, CancellationToken ct = default)
     {
         await using var tx = await LockAsync(id, ct);
@@ -161,7 +165,11 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         var now = Now;
         var note = string.IsNullOrWhiteSpace(req.Note) ? null : Truncate(req.Note.Trim(), 500);
 
-        if (req.Status.HasValue && req.Status.Value != sub.Status)
+        if (req.Status == SubscriptionStatus.Cancelled && sub.Status == SubscriptionStatus.Cancelled && AwaitsRefund(sub))
+        {
+            await RefundAsync(sub, now, ct);
+        }
+        else if (req.Status.HasValue && req.Status.Value != sub.Status)
         {
             switch (req.Status.Value)
             {
@@ -182,6 +190,9 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
                 case SubscriptionStatus.Cancelled:
                     if (sub.Status is not (SubscriptionStatus.Pending or SubscriptionStatus.Active))
                         throw AppException.BadRequest("Bu abonelik zaten kapanmış.");
+                    if (IsExpired(sub, now))
+                        throw AppException.BadRequest("Süresi dolmuş abonelik iptal edilemez.");
+                    if (AwaitsRefund(sub)) await RefundAsync(sub, now, ct);
                     break;
                 default:
                     throw AppException.BadRequest("Abonelik tekrar bekleme durumuna alınamaz.");
@@ -200,7 +211,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
 
     /// <summary>
     /// Yıllık rapor: onaylanan (Active ya da sonradan iptal edilen) abonelikler onay ayına göre sayılır; gelir yalnızca
-    /// ödenmiş aboneliklerin paket ücretleridir ve ödeme ayına yazılır. Anlık sayılar (aktif, bekleyen, yakında bitecek) yıl filtresinden bağımsızdır.
+    /// ödenmiş ve iade edilmemiş aboneliklerin paket ücretleridir, ödeme ayına yazılır. Anlık sayılar (aktif, bekleyen, yakında bitecek) yıl filtresinden bağımsızdır.
     /// </summary>
     public async Task<SubscriptionReportDto> GetReportAsync(int? year, string? lotCode, CancellationToken ct = default)
     {
@@ -221,7 +232,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
             .Where(s => s.EndDate.HasValue && s.ReviewedAt.HasValue && s.ReviewedAt.Value.Year == y &&
                         s.Status is SubscriptionStatus.Active or SubscriptionStatus.Cancelled)
             .ToList();
-        var paid = all.Where(s => s.PaidAt.HasValue && s.PaidAt.Value.Year == y).ToList();
+        var paid = all.Where(s => s.PaidAt.HasValue && !s.RefundedAt.HasValue && s.PaidAt.Value.Year == y).ToList();
         var months = Enumerable.Range(1, 12).Select(m =>
         {
             var inMonth = approved.Where(s => s.ReviewedAt!.Value.Month == m).ToList();
@@ -256,6 +267,18 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
         return await WriteLock.ForPlateAsync(db, plate ?? string.Empty, ct);
     }
 
+    private static bool AwaitsRefund(Subscription s) => s.PaidAt.HasValue && !s.RefundedAt.HasValue;
+
+    private async Task RefundAsync(Subscription sub, DateTime now, CancellationToken ct)
+    {
+        var refunded = await provider.RefundAllAsync(
+            db.Payments.Where(p => p.SubscriptionId == sub.Id), "İade yapılamadı, abonelik iptal edilmedi", ct);
+        if (refunded > 0)
+            sub.RefundedAt = now;
+        else
+            sub.PaidAt = null; // ödeme adımından önce onaylanmış kayıt: tahsilat yok, iade de gelir de yok
+    }
+
     /// <summary>Geçerli abonelik: onaylı, ödenmiş ve başlangıç–bitiş aralığında.</summary>
     public static bool IsCurrent(Subscription s, DateTime now) =>
         s.Status == SubscriptionStatus.Active && s.PaidAt.HasValue && s.EndDate.HasValue && s.StartDate <= now && s.EndDate.Value > now;
@@ -288,7 +311,7 @@ public class SubscriptionService(AppDbContext db, SubscriptionPricing pricing, T
     private static SubscriptionDto ToDto(Subscription s, DateTime now) =>
         new(s.Id, s.Plate, s.HolderName, s.Phone, s.UserId, s.User?.Email, s.Lot?.Code ?? string.Empty, s.Lot?.Name ?? string.Empty,
             s.Plan, s.Price, s.Status, s.StartDate, s.EndDate, s.Note, s.CreatedAt, s.ReviewedAt, s.ReviewedBy,
-            IsCurrent(s, now), IsExpired(s, now), s.PaidAt, IsAwaitingPayment(s, now));
+            IsCurrent(s, now), IsExpired(s, now), s.PaidAt, IsAwaitingPayment(s, now), s.RefundedAt);
 
     /// <summary>Aynı otoparkta aynı plakanın bekleyen veya süresi dolmamış onaylı aboneliği varsa 409.</summary>
     private async Task EnsureNoOpenSubscriptionAsync(string plate, int lotId, DateTime now, int? excludeId, CancellationToken ct)

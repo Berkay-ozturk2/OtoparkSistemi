@@ -76,6 +76,7 @@ public static class SchemaGuard
             ("Reservations", "RefundedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
             ("Payments", "SubscriptionId", sqlite ? "INTEGER" : "integer", null),
             ("Subscriptions", "PaidAt", sqlite ? "TEXT" : "timestamp with time zone", null),
+            ("Subscriptions", "RefundedAt", sqlite ? "TEXT" : "timestamp with time zone", null),
             // Araç sahipliği doğrulaması: var olan araçlar doğrulanmamış başlar (plaka eklemek sahiplik kanıtı değildi)
             ("Vehicles", "VerifiedBy", sqlite ? "TEXT" : "character varying(150)", null),
             ("Vehicles", "VerifiedAt", sqlite ? "TEXT" : "timestamp with time zone", null),

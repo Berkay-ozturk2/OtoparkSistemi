@@ -203,18 +203,9 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
         var now = Now;
         if (r.PaidAt.HasValue && now < r.StartTime)
         {
-            var paid = await db.Payments
-                .Where(p => p.ReservationId == r.Id && p.Status == PaymentStatus.Success)
-                .ToListAsync(ct);
-            foreach (var payment in paid)
-            {
-                var refund = await provider.RefundAsync(payment.TransactionId, payment.Amount, ct);
-                if (!refund.Success)
-                    throw AppException.BadRequest("İade yapılamadı, rezervasyon iptal edilmedi: " + refund.Message);
-                payment.Status = PaymentStatus.Refunded;
-                payment.Message = refund.Message;
-            }
-            if (paid.Count > 0) r.RefundedAt = now;
+            var refunded = await provider.RefundAllAsync(
+                db.Payments.Where(p => p.ReservationId == r.Id), "İade yapılamadı, rezervasyon iptal edilmedi", ct);
+            if (refunded > 0) r.RefundedAt = now;
         }
 
         r.Status = ReservationStatus.Cancelled;

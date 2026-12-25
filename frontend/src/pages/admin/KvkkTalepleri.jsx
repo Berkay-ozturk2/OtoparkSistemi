@@ -214,6 +214,8 @@ export default function KvkkTalepleri() {
                 <i aria-hidden="true" className="bi bi-info-circle me-1" />
                 Silme talebi çözüldü olarak kaydedilince plakaya ait tamamlanmış oturum, geçiş, onay ve rezervasyon
                 kayıtlarındaki plaka tamamen silinir (rastgele belirteçle değiştirilir); başvurudaki plaka maskelenir.
+                Aboneliklerde plakayla birlikte ad ve telefon da silinir. Süresi devam eden ödenmiş abonelik varsa önce
+                Abonelikler sayfasından iptal edilmelidir.
               </div>
             )}
             <div className="mb-3">
@@ -260,7 +262,7 @@ export default function KvkkTalepleri() {
         onCancel={() => setConfirmAnon(false)}
         message={
           editing?.plate
-            ? `${editing.plate} plakası tamamlanmış park oturumları, geçiş kayıtları, sonuçlanmış onay kayıtları ve kapanmış rezervasyonlardan silinecek; her kayda farklı rastgele belirteç verilir ve kayıtlar birbirine bağlanamaz. Bu işlem geri alınamaz. Talep sonuçlandırılsın mı?`
+            ? `${editing.plate} plakası tamamlanmış park oturumları, geçiş kayıtları, sonuçlanmış onay kayıtları, kapanmış rezervasyonlar ve aboneliklerden silinecek; aboneliklerdeki ad ve telefon da silinir, bekleyen başvuru iptal edilir. Kayıtlar birbirine bağlanamaz. Bu işlem geri alınamaz. Talep sonuçlandırılsın mı?`
             : ''
         }
       />

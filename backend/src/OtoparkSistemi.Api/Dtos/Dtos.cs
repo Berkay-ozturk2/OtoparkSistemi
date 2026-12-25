@@ -570,7 +570,8 @@ public record SubscriptionDto(
     bool IsCurrent,
     bool IsExpired,
     DateTime? PaidAt = null,
-    bool AwaitingPayment = false);
+    bool AwaitingPayment = false,
+    DateTime? RefundedAt = null);
 
 public record CreateSubscriptionRequest(
     string? Plate,
@@ -580,7 +581,7 @@ public record CreateSubscriptionRequest(
     string? Phone,
     DateTime? StartDate);
 
-/// <summary>Yönetici: Active (onay), Rejected (ret, gerekçe zorunlu), Cancelled (iptal).</summary>
+/// <summary>Yönetici: Active (onay), Rejected (ret, gerekçe zorunlu), Cancelled (iptal; ödenmişse ücret iade edilir).</summary>
 public record UpdateSubscriptionRequest(SubscriptionStatus? Status, string? Note);
 
 public record SubscriptionReportMonthDto(int Month, int NewMonthly, int NewYearly, decimal Revenue);

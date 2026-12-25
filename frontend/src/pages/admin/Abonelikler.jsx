@@ -36,6 +36,9 @@ function matchesFilter(s, key) {
   }
 }
 
+// İade özelliğinden önce iptal edilmiş, ücreti hâlâ gelirde görünen abonelik
+const awaitsRefund = (s) => s?.status === 'Cancelled' && !!s.paidAt && !s.refundedAt;
+
 function Delta({ now, before }) {
   if (before == null || !Number(before)) return null;
   const pct = Math.round(((now - before) / before) * 100);
@@ -107,8 +110,12 @@ export default function Abonelikler() {
   const cancelSub = async () => {
     setCancelBusy(true);
     try {
-      await updateSubscription(cancelling.id, { status: 'Cancelled', note: 'Yönetici tarafından iptal edildi.' });
-      toast.success(`${formatPlate(cancelling.plate)} aboneliği iptal edildi.`);
+      const updated = await updateSubscription(cancelling.id, { status: 'Cancelled', note: 'Yönetici tarafından iptal edildi.' });
+      toast.success(
+        updated?.refundedAt
+          ? `${formatPlate(cancelling.plate)} aboneliği iptal edildi, ${formatCurrency(updated.price)} iade edildi.`
+          : `${formatPlate(cancelling.plate)} aboneliği iptal edildi.`,
+      );
       setCancelling(null);
       load();
     } catch (err) {
@@ -403,6 +410,11 @@ export default function Abonelikler() {
                               İptal et
                             </button>
                           )}
+                          {awaitsRefund(s) && (
+                            <button type="button" className="btn btn-sm btn-light" onClick={() => setCancelling(s)}>
+                              Ücreti iade et
+                            </button>
+                          )}
                         </td>
                       </tr>
                     );
@@ -418,18 +430,19 @@ export default function Abonelikler() {
 
       <ConfirmModal
         show={!!cancelling}
-        title="Aboneliği iptal et"
+        title={awaitsRefund(cancelling) ? 'Abonelik ücretini iade et' : 'Aboneliği iptal et'}
         icon="bi-slash-circle"
         variant="danger"
-        confirmText="Aboneliği iptal et"
+        confirmText={awaitsRefund(cancelling) ? 'Ücreti iade et' : 'Aboneliği iptal et'}
         busy={cancelBusy}
         onConfirm={cancelSub}
         onCancel={() => setCancelling(null)}
       >
         {cancelling && (
           <p className="mb-0">
-            <strong>{cancelling.plate}</strong> plakalı aracın {planLabel(cancelling.plan).toLocaleLowerCase('tr-TR')} aboneliği hemen sona erer. Ücret iadesi bu
-            ekrandan yapılmaz.
+            <strong>{formatPlate(cancelling.plate)}</strong> plakalı aracın {planLabel(cancelling.plan).toLocaleLowerCase('tr-TR')} aboneliği{' '}
+            {awaitsRefund(cancelling) ? 'iptal edilmişti.' : 'hemen sona erer.'}
+            {cancelling.paidAt && ` Ödenen ${formatCurrency(cancelling.price)} tamamen karta iade edilir ve gelirden düşer.`}
           </p>
         )}
       </ConfirmModal>

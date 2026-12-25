@@ -57,7 +57,7 @@ public class AdminSubscriptionsController(SubscriptionService subscriptions, Aud
     {
         var email = User.GetEmail();
         var dto = await subscriptions.AdminUpdateAsync(id, request, email, ct);
-        await audit.LogAsync("Abonelik güncellendi", $"Abonelik #{dto.Id} ({PlateHelper.Mask(dto.Plate)}) → {dto.Status}", email, ct);
+        await audit.LogAsync("Abonelik güncellendi", $"Abonelik #{dto.Id} ({PlateHelper.Mask(dto.Plate)}) → {dto.Status}{(dto.RefundedAt.HasValue ? $", {Money.Format(dto.Price)} TL iade edildi" : "")}", email, ct);
         return Ok(dto);
     }
 

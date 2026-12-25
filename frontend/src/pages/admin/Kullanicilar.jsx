@@ -358,7 +358,7 @@ export default function Kullanicilar() {
         busy={deleting}
         onConfirm={doDelete}
         onCancel={() => setToDelete(null)}
-        message={toDelete ? `${toDelete.fullName} (${toDelete.email}) kullanıcısı silinecek. Bu işlem geri alınamaz.` : ''}
+        message={toDelete ? `${toDelete.fullName} (${toDelete.email}) kullanıcısı silinecek. Aboneliklerindeki plaka, ad ve telefon da silinir, bekleyen başvuruları iptal edilir. Bu işlem geri alınamaz.` : ''}
       />
 
       <Modal

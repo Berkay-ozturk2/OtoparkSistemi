@@ -319,6 +319,9 @@ using (var scope = app.Services.CreateScope())
     if (legacy.Total > 0)
         app.Logger.LogWarning("KVKK geçişi: {Tokenized} eski plaka özeti rastgele belirteçle değiştirildi, {Masked} denetim kaydı maskelendi.",
             legacy.TokenizedPlates, legacy.MaskedAuditLogs);
+    var orphans = await SubscriptionErasure.EraseOrphansAsync(db, DateTime.UtcNow);
+    if (orphans > 0)
+        app.Logger.LogWarning("KVKK: silinmiş kullanıcılardan kalan {Count} abonelikte plaka, ad ve telefon silindi.", orphans);
     var anonymizer = scope.ServiceProvider.GetRequiredService<PlateAnonymizer>();
     app.Logger.LogInformation("Plaka anonimleştirme kipi: {Mode} ({KeyState} anahtar)", anonymizer.Mode,
         anonymizer.KeyIsEphemeral ? "geçici" : "yapılandırılmış");

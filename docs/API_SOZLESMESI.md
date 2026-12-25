@@ -148,7 +148,9 @@ Araç yalnızca girdiği otoparktan çıkabilir: başka otoparkta manuel çıkı
 **Abonelik:** başvuru (`Pending`) → yönetici onayı (`Active`, `awaitingPayment: true`) → sürücünün ödemesi (`paidAt`).
 Ödenen abonelik `startDate`–`endDate` arasında kendi otoparkında geçerlidir (`isCurrent`) ve park ücreti alınmaz; park
 sırasında biterse yalnızca sonraki süre ücretlenir. Ödeme başlangıç gününden sonraysa süre ödeme gününden başlar.
-Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri çekebilir.
+Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri çekebilir. Süresi dolmamış ödenmiş aboneliği yönetici iptal
+edince (`PUT /api/admin/subscriptions/{id}`, `status: "Cancelled"`) ücretin tamamı iade edilir: `refundedAt` dolar, ödeme `Refunded` olur ve
+gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek yalnızca iadeyi yapar. Süresi dolmuş abonelik iptal edilemez.
 
 ## 6. Operatör (rol: Operator veya Admin)
 
@@ -179,7 +181,7 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | GET | /api/admin/users | `[{id, fullName, email, phone, role, isActive, createdAt}]` (UC-13) |
 | POST | /api/admin/users | `{fullName, email, phone, password, role}` |
 | PUT | /api/admin/users/{id} | `{fullName, phone, role, isActive}` |
-| DELETE | /api/admin/users/{id} | |
+| DELETE | /api/admin/users/{id} | kullanıcının aboneliklerinde plaka, ad, telefon ve hesap bağlantısı da silinir, açık başvurusu iptal edilir; süresi devam eden ödenmiş abonelik varsa 409 |
 | GET | /api/admin/abandoned | azami süreyi aşan açık oturumlar: `[Session + overdueHours]` (UC-09) |
 | GET | /api/admin/reports/occupancy?from=&to= | UC-10 — aşağıda |
 | GET | /api/admin/reports/revenue?from=&to=&groupBy=day\|week\|month | UC-11 — aşağıda |
@@ -423,6 +425,7 @@ Ayrıntı ve gerekçeler: [MAHREMIYET.md](MAHREMIYET.md).
 - Saklama süresi (`dataRetentionDays`) sonunda plaka, `Privacy:Mode`'a göre değiştirilir:
   `Hmac` (varsayılan) → `"HMAC:" + 24 onaltılık hane` (gizli anahtarlı HMAC-SHA256), `Delete` → `"ANON:" + 24 onaltılık hane` (rastgele).
 - KVKK silme talebi (`PUT /api/admin/privacy-requests/{id}` → `Resolved`, tür `Delete`) her zaman `ANON:` kullanır.
+  Aboneliklerde ad, telefon ve hesap bağlantısı da silinir; süresi devam eden ödenmiş abonelik varsa 409 döner (önce iptal edilir).
 - Eski `"HASH:"` değerleri (anahtarsız SHA-256) açılışta `ANON:` belirtecine çevrilir; yeni kayıtta üretilmez.
 - İstemciler `:` içeren plaka değerini "anonim" olarak göstermelidir (`PlateHelper.IsAnonymized`).
 - Denetim kaydı ayrıntılarında plaka maskelidir: `34 *** 23`.

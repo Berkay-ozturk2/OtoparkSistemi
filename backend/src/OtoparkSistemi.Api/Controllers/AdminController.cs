@@ -182,9 +182,15 @@ public class AdminController(
     public async Task<IActionResult> DeleteUser(int id, CancellationToken ct)
     {
         if (id == User.GetUserId()) throw AppException.BadRequest("Kendi hesabınızı silemezsiniz.");
+        var plates = await db.Subscriptions.Where(s => s.UserId == id).Select(s => s.Plate).ToListAsync(ct);
+        await using var tx = await WriteLock.ForPlatesAsync(db, plates, ct);
         var account = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı bulunamadı.");
+        // Abonelik kaydı gelir raporu için kalır; plaka, ad ve telefon hesapla birlikte silinir
+        var subscriptions = await db.Subscriptions.Where(s => s.UserId == id).ToListAsync(ct);
+        SubscriptionErasure.CloseAndErase(subscriptions, Now, User.GetEmail());
         db.Users.Remove(account);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         hubConnections.Disconnect(id);
         await audit.LogAsync("Kullanıcı silindi", $"#{id} {account.Email}", ct: ct);
         return NoContent();
@@ -397,11 +403,14 @@ public class AdminController(
     /// Talep durumunu günceller. "Delete" türündeki talep Resolved yapılırsa plakaya ait tamamlanmış oturum,
     /// geçiş olayı (görüntüsüyle), sonuçlanmış onay kaydı ve kapanmış rezervasyonlarda plaka TAMAMEN SİLİNİR
     /// (yerine her kayıtta farklı rastgele belirteç; eşleştirilemez, geri bulunamaz). Başvurudaki plaka maskelenir.
-    /// Açık oturum, aktif rezervasyon ve engelli izni hizmetin sürmesi için korunur.
+    /// Aboneliklerde plakayla birlikte ad, telefon ve hesap bağlantısı da silinir (bkz. <see cref="SubscriptionErasure"/>);
+    /// süresi devam eden ödenmiş abonelik varsa 409 döner. Açık oturum, aktif rezervasyon ve engelli izni korunur.
     /// </summary>
     [HttpPut("privacy-requests/{id:int}")]
     public async Task<ActionResult<PrivacyRequestDto>> UpdatePrivacy(int id, [FromBody] UpdatePrivacyRequest r, CancellationToken ct)
     {
+        var lockPlate = await db.PrivacyRequests.Where(p => p.Id == id).Select(p => p.Plate).FirstOrDefaultAsync(ct);
+        await using var tx = await WriteLock.ForPlateAsync(db, lockPlate ?? string.Empty, ct);
         var entity = await db.PrivacyRequests.FirstOrDefaultAsync(p => p.Id == id, ct) ?? throw AppException.NotFound("Başvuru bulunamadı.");
         entity.Status = r.Status;
         entity.Note = string.IsNullOrWhiteSpace(r.Note) ? entity.Note : r.Note.Trim();
@@ -432,11 +441,14 @@ public class AdminController(
                              && (rs.Status == ReservationStatus.Completed || rs.Status == ReservationStatus.Cancelled || rs.Status == ReservationStatus.Expired))
                 .ToListAsync(ct);
             foreach (var rs in reservations) rs.Plate = anonymizer.Erase(rs.Plate);
-            anonymized = sessions.Count + events.Count + reviews.Count + reservations.Count;
+            var subscriptions = await db.Subscriptions.Where(s => s.Plate == plate).ToListAsync(ct);
+            SubscriptionErasure.CloseAndErase(subscriptions, Now, User.GetEmail());
+            anonymized = sessions.Count + events.Count + reviews.Count + reservations.Count + subscriptions.Count;
             entity.Plate = PlateHelper.Mask(plate);
         }
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await audit.LogAsync("KVKK başvurusu güncellendi", $"#{id} → {entity.Status}; anonimleştirilen kayıt: {anonymized}", ct: ct);
         return Ok(PrivacyRequestDto.From(entity));
     }

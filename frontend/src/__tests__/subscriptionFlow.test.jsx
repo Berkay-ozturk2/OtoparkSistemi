@@ -19,7 +19,11 @@ describe('totalPaid', () => {
           { amount: 40, paidAt: '2026-12-01T10:00:00Z', refundedAt: '2026-12-01T11:00:00Z' },
           { amount: 20, paidAt: null },
         ],
-        subscriptions: [{ price: 1500, paidAt: '2026-12-01T10:00:00Z' }, { price: 1500, paidAt: null }],
+        subscriptions: [
+          { price: 1500, paidAt: '2026-12-01T10:00:00Z' },
+          { price: 1500, paidAt: null },
+          { price: 15000, paidAt: '2026-12-01T10:00:00Z', refundedAt: '2026-12-02T10:00:00Z' },
+        ],
       }),
     ).toBe(1695);
     expect(totalPaid({ sessions: undefined, reservations: [], subscriptions: [] })).toBe(0);
@@ -30,6 +34,7 @@ describe('durum etiketleri', () => {
   it('onaylı ama ödenmemiş abonelik "Ödeme bekliyor" görünür', () => {
     expect(subscriptionStatus({ status: 'Active', awaitingPayment: true, isCurrent: false }).label).toBe('Ödeme bekliyor');
     expect(subscriptionStatus({ status: 'Active', isCurrent: true }).label).toBe('Aktif');
+    expect(subscriptionStatus({ status: 'Cancelled', refundedAt: '2026-12-02T10:00:00Z' }).label).toBe('İptal, iade edildi');
   });
 
   it('kamera görevi gate alanından, yoksa addan okunur', () => {

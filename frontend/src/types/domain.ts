@@ -800,6 +800,8 @@ export interface SubscriptionDto {
   paidAt?: IsoDateTime | null;
   /** Onaylandı, ücreti henüz ödenmedi */
   awaitingPayment?: boolean;
+  /** Ödenmiş abonelik iptal edilince ücretin iade anı */
+  refundedAt?: IsoDateTime | null;
 }
 
 export interface CreateSubscriptionRequest {

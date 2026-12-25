@@ -387,6 +387,9 @@ public class Subscription
 
     /// <summary>Abonelik ücretinin ödendiği an. Boşsa abonelik onaylı olsa bile henüz geçerli değildir.</summary>
     public DateTime? PaidAt { get; set; }
+
+    /// <summary>Ücretin iade edildiği an (süresi dolmadan iptal edilen ödenmiş abonelik).</summary>
+    public DateTime? RefundedAt { get; set; }
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }

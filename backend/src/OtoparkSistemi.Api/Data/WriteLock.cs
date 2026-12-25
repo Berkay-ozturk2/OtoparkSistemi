@@ -17,6 +17,10 @@ public static class WriteLock
     public static Task<IDbContextTransaction> ForPlateAsync(AppDbContext db, string plate, CancellationToken ct = default) =>
         BeginAsync(db, ct, PlateKey(plate));
 
+    /// <summary>Birden çok aracı etkileyen işlemler (kullanıcı silme). Kilitler hep aynı sırayla alınır.</summary>
+    public static Task<IDbContextTransaction> ForPlatesAsync(AppDbContext db, IEnumerable<string> plates, CancellationToken ct = default) =>
+        BeginAsync(db, ct, plates.Distinct().Order(StringComparer.Ordinal).Select(PlateKey).ToArray());
+
     /// <summary>Otoparkın kapasitesini de kullanan işlemler: giriş ve rezervasyon.</summary>
     public static Task<IDbContextTransaction> ForLotAndPlateAsync(AppDbContext db, int lotId, string plate, CancellationToken ct = default) =>
         BeginAsync(db, ct, $"lot:{lotId}", PlateKey(plate));
