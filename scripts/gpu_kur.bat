@@ -76,7 +76,7 @@ echo ===============================================================
 echo  GPU destegi kuruldu.
 if "%RESTART%"=="1" (
   echo  Goruntu isleme servisi yeniden baslatiliyor: http://localhost:8000
-  start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+  start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8000"
 ) else (
   echo  Sistemi 2_baslat.bat ile acin.
 )

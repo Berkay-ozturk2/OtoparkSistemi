@@ -221,6 +221,9 @@ Operatör/Yönetici, bağlantı kurarken `?access_token=<JWT>` ile bağlanırsa 
 
 ## 9. Görüntü işleme servisi uç noktaları (http://localhost:8000)
 
+Servis giriş istemez; bu yüzden yalnızca çalıştığı bilgisayardan erişilir (`LOCAL_ONLY=true`). Başka cihazdan veya yabancı bir
+web sitesinden gelen istek `403 {message}` alır.
+
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | /health | `{status:"ok", models:{plateDetector:bool, vehicleDetector:bool, ocr:"easyocr"|"yolo-char"|"none"}}` |

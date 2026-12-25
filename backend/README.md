@@ -167,7 +167,7 @@ yönlendirme kuralı ve doğrulama, CO₂ hesabı ve özet, demo verisinin örne
 |---|---|---|
 | `Urls` | Dinlenen adres | `http://localhost:5080` |
 | `Database:Provider` | `Sqlite` veya `PostgreSQL` | `Sqlite` |
-| `Jwt:Key` | İmza anahtarı (≥ 32 bayt). **Üretimde değiştirin.** | geliştirme anahtarı |
+| `Jwt:Key` | İmza anahtarı (≥ 32 bayt). **Depoya yazmayın**; yayında `Jwt__Key` ortam değişkeni. Boşsa ilk açılışta kuruluma özel anahtar üretilip `jwt-anahtari.local` dosyasında saklanır (git dışı) | — |
 | `Jwt:ExpiresMinutes` | Token süresi | 480 |
 | `Vision:ApiKey` | Görüntü servisinin `X-Api-Key` değeri | `dev-vision-key` |
 | `Payment:Provider` | `Mock` (iyzico için `IPaymentProvider` uygulanmalı) | `Mock` |

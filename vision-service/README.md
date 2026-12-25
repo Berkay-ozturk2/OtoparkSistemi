@@ -74,6 +74,7 @@ uvicorn app.main:app --port 8000
 ```
 
 - Etkileşimli API belgesi: http://localhost:8000/docs
+- Servis yalnızca bu bilgisayardan kullanılabilir (`LOCAL_ONLY=true`); ağdaki başka cihazlar 403 alır.
 - Modeller arka planda yüklenir; servis hemen açılır. Durum: http://localhost:8000/health
 - Model yüklenemezse servis yine çalışır; `/health` hangi modelin eksik olduğunu gösterir ve `/recognize` **503** + Türkçe açıklama döner.
 

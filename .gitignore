@@ -47,6 +47,8 @@ graphify-out/*
 analytics/cikti/
 # Konu 1: veri_topla.py'nin topladığı açık veri CSV'leri (yerel; lisans/boyut nedeniyle repoya girmez)
 analytics/veri/
+# Bu kuruluma özel JWT imza anahtarı (backend ilk açılışta üretir; gizli, yalnızca yerel)
+jwt-anahtari.local
 # Ortak Neon veritabani baglanti bilgileri (gizli, yalnizca yerel)
 backend/src/OtoparkSistemi.Api/appsettings.Neon.json
 

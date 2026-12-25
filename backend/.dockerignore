@@ -3,6 +3,7 @@
 **/*.db
 **/*.db-shm
 **/*.db-wal
+**/*.local
 tests/
 .vs/
 .vscode/

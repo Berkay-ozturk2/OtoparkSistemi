@@ -88,10 +88,10 @@ builder.Services.AddSignalR().AddJsonProtocol(options =>
 });
 
 // ---------------- JWT ----------------
-builder.Services.Configure<JwtOptions>(config.GetSection("Jwt"));
+// Anahtar depoda tutulmaz: Jwt__Key ortam değişkeni; yoksa bu kuruluma özel anahtar üretilir (JwtKeyProvider)
 var jwt = config.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
-if (Encoding.UTF8.GetByteCount(jwt.Key) < 32)
-    throw new InvalidOperationException("Jwt:Key en az 32 bayt olmalıdır.");
+(jwt.Key, var jwtKeyWarning) = JwtKeyProvider.Resolve(jwt.Key, builder.Environment.ContentRootPath);
+builder.Services.AddSingleton(Options.Create(jwt));
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -303,6 +303,7 @@ builder.Services.AddHostedService<DataRetentionWorker>();
 builder.Services.AddHostedService<ReservationExpiryWorker>();
 
 var app = builder.Build();
+if (jwtKeyWarning != null) app.Logger.LogWarning("{Message}", jwtKeyWarning);
 
 // ---------------- Veritabanı oluşturma + seed ----------------
 // Not: Migration yerine EnsureCreated kullanılır (README'de migration'a geçiş anlatılmıştır).
