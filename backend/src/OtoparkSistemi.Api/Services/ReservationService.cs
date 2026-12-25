@@ -10,11 +10,20 @@ namespace OtoparkSistemi.Api.Services;
 /// Cep oluştururken otomatik atanır (ücretsiz); sürücü kendisi seçerse ayarlardaki yer seçim ücreti eklenir.
 /// Kapasite kuralı korunur: bölgedeki uygun cep sayısı − çakışan rezervasyon sayısı &gt; 0 olmalı
 /// (bu özellikten önceki, cebi olmayan eski rezervasyonlar da kapasiteden düşer).
+/// Ödenmemiş rezervasyon yeri kısa süre tutar (<see cref="PaymentHoldMinutes"/>) ve hesap başına en çok bir tanedir;
+/// böylece ödeme yapmadan otopark doldurulamaz.
 /// </summary>
 public class ReservationService(AppDbContext db, ParkingService parking, IPaymentProvider provider, TimeProvider clock)
 {
     public const int MaxDurationHours = 24;
     public const int MaxDaysAhead = 30;
+
+    /// <summary>Ön ödeme bu süre içinde yapılmazsa yer serbest kalır (bkz. ReservationExpiryWorker).</summary>
+    public const int PaymentHoldMinutes = 5;
+
+    /// <summary>Bekleyen rezervasyonun ödeme süresi doldu mu?</summary>
+    public static bool IsPaymentOverdue(Reservation r, DateTime now) =>
+        r.Status == ReservationStatus.PendingPayment && r.CreatedAt.AddMinutes(PaymentHoldMinutes) <= now;
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -90,7 +99,18 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
             throw AppException.Forbidden("Engelli park yeri rezervasyonu için onaylı engelli izni gerekir");
 
         // Boş cep denetimi ile kayıt arasına başka rezervasyon giremez
-        await using var tx = await WriteLock.ForLotAndPlateAsync(db, lot.Id, plate, ct);
+        await using var tx = await WriteLock.ForReservationAsync(db, lot.Id, plate, userId, ct);
+
+        // Ödeme süresi dolmuş kayıt kısa süre sonra iptal edilir; yeni rezervasyonu engellemez
+        var holdStart = Now.AddMinutes(-PaymentHoldMinutes);
+        if (await db.Reservations.AnyAsync(r => r.UserId == userId && r.Status == ReservationStatus.PendingPayment && r.CreatedAt > holdStart, ct))
+            throw AppException.Conflict("Ödemesi bekleyen bir rezervasyonunuz var. Yeni rezervasyon için önce onu ödeyin ya da iptal edin.");
+
+        // Aynı plakanın süresi dolmuş ödenmemiş kaydı (plaka kilidi elimizde) hemen kapatılır, yeri bu isteğe açılır
+        foreach (var overdue in await db.Reservations
+                     .Where(r => r.Plate == plate && r.Status == ReservationStatus.PendingPayment && r.CreatedAt <= holdStart).ToListAsync(ct))
+            overdue.Status = ReservationStatus.Cancelled;
+        await db.SaveChangesAsync(ct);
 
         var plateOverlap = await db.Reservations.AnyAsync(r =>
             r.Plate == plate
@@ -218,7 +238,8 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
     public static ReservationDto ToDto(Reservation r) =>
         new(r.Id, r.Plate, r.Zone?.Lot?.Code, r.Zone?.Lot?.Name, r.Zone?.Code ?? string.Empty, r.Zone?.Name ?? string.Empty,
             r.SlotType, r.StartTime, r.EndTime, r.Amount, r.Status, r.CreatedAt,
-            r.Slot?.Code, r.SlotChosen, r.SlotSelectionFee, r.PaidAt, r.RefundedAt);
+            r.Slot?.Code, r.SlotChosen, r.SlotSelectionFee, r.PaidAt, r.RefundedAt,
+            r.Status == ReservationStatus.PendingPayment ? r.CreatedAt.AddMinutes(PaymentHoldMinutes) : null);
 
     // ---------------- yardımcılar ----------------
 

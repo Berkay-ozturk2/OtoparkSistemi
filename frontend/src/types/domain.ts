@@ -362,6 +362,8 @@ export interface ReservationDto {
   paidAt?: IsoDateTime | null;
   /** Başlamadan iptalde ön ödemenin iade anı */
   refundedAt?: IsoDateTime | null;
+  /** Ödeme bekleyen rezervasyonda son ödeme anı; geçince yer serbest kalır */
+  paymentDueAt?: IsoDateTime | null;
 }
 
 export interface ReservationQuoteRequest {

@@ -4266,6 +4266,8 @@ export interface components {
             paidAt?: string | null;
             /** Format: date-time */
             refundedAt?: string | null;
+            /** Format: date-time */
+            paymentDueAt?: string | null;
         };
         ReservationQuoteDto: {
             /** Format: double */

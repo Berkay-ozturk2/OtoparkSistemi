@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import EmptyState from '../../../components/EmptyState';
 import ReservationTicket from '../../../components/reservation/ReservationTicket';
-import { reservationStatus } from '../../../utils/format';
+import { formatTime, reservationStatus } from '../../../utils/format';
+import { isAwaitingPayment } from '../utils';
 
 const CANCELLABLE = ['PendingPayment', 'Confirmed'];
 const ROUTABLE = ['PendingPayment', 'Confirmed', 'CheckedIn'];
@@ -31,10 +32,10 @@ export default function MyReservations({ reservations, lotName, onReload, onPay,
               const showRoute = ROUTABLE.includes(r.status) && r.lotCode;
               return (
                 <div className="col" key={r.id}>
-                  <ReservationTicket reservation={r} lotLabel={r.lotName || lotName(r.lotCode)} statusLabel={r.refundedAt ? 'İade edildi' : st.label}>
-                    {r.status === 'PendingPayment' && (
+                  <ReservationTicket reservation={r} lotLabel={r.lotName || lotName(r.lotCode)} statusLabel={r.refundedAt ? 'İade edildi' : r.status === 'PendingPayment' && !isAwaitingPayment(r) ? 'Süresi doldu' : st.label}>
+                    {isAwaitingPayment(r) && (
                       <button type="button" className="btn btn-sm btn-accent" onClick={() => onPay(r)}>
-                        Öde
+                        {r.paymentDueAt ? `Öde (son ${formatTime(r.paymentDueAt)})` : 'Öde'}
                       </button>
                     )}
                     {showRoute && (

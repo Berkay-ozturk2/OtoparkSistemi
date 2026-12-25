@@ -1,0 +1,24 @@
+# İmaja girmemesi gerekenler: yerel bağımlılıklar, derleme çıktıları ve gizli ortam değerleri
+node_modules/
+dist/
+.vite/
+*.log
+
+# Yerel ortam dosyaları (geliştirme parolaları içerebilir). Vite bunları derlemeye gömer.
+.env
+.env.local
+.env.*.local
+
+# Test ve araç çıktıları
+e2e/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Depo dosyaları
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+*.md

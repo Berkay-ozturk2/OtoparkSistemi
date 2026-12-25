@@ -16,7 +16,8 @@ public record GateInput(
     string? ImageBase64 = null,
     DateTime? CapturedAt = null,
     string? OperatorEmail = null,
-    string? LotCode = null);
+    string? LotCode = null,
+    int? ReviewId = null);
 
 /// <summary>Giriş/çıkış karar mantığı (API sözleşmesi bölüm 3 ve 11.2).</summary>
 public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotifier notifier, TimeProvider clock)
@@ -54,6 +55,16 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         await using var tx = input.Gate == GateType.Entry
             ? await WriteLock.ForLotAndPlateAsync(db, lot.Id, plate, ct)
             : await WriteLock.ForPlateAsync(db, plate, ct);
+
+        // Onay kuyruğundan geliyorsa kayıt kilit altında yeniden okunur: iki görevli aynı okumayı birlikte onaylayamaz
+        PlateReview? review = null;
+        if (input.ReviewId is { } reviewId)
+        {
+            review = await db.PlateReviews.FirstAsync(r => r.Id == reviewId, ct);
+            await db.Entry(review).ReloadAsync(ct);
+            if (review.Status != ReviewStatus.Pending)
+                throw AppException.BadRequest("Bu kayıt zaten sonuçlandırılmış.");
+        }
 
         Outcome outcome;
         if (plate.Length == 0)
@@ -103,6 +114,15 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         };
         db.GateEvents.Add(ev);
 
+        // Bariyer açılmadıysa (ör. ödenmemiş ücret) araç hâlâ kapıdadır: kayıt kuyrukta kalır, sonra yeniden onaylanır
+        if (review != null && outcome.Decision == GateDecision.Allowed)
+        {
+            review.Status = ReviewStatus.Approved;
+            review.CorrectedPlate = plate;
+            review.ResolvedAt = now;
+            review.ResolvedBy = input.OperatorEmail;
+        }
+
         var isReview = outcome.Decision == GateDecision.PendingReview;
         if (isReview)
         {
@@ -146,7 +166,10 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             ev.SuggestedSlot, ev.IsDisabledPermit, ev.LotCode, ev.SuggestedSlotType);
     }
 
-    /// <summary>Onay kuyruğundaki kaydı sonuçlandırır. Onaylanırsa aynı karar fonksiyonu isManual=true ile çalışır.</summary>
+    /// <summary>
+    /// Onay kuyruğundaki kaydı sonuçlandırır. Onaylanırsa aynı karar fonksiyonu isManual=true ile çalışır; kayıt yalnızca
+    /// geçişe izin verilirse kapanır, reddedilirse (ör. ödeme gerekli) kuyrukta kalır.
+    /// </summary>
     public async Task<GateDecisionResponse> ResolveReviewAsync(int reviewId, string? correctedPlate, bool approve, string? operatorEmail, CancellationToken ct = default)
     {
         var review = await db.PlateReviews.Include(r => r.GateEvent).FirstOrDefaultAsync(r => r.Id == reviewId, ct)
@@ -154,12 +177,10 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         if (review.Status != ReviewStatus.Pending)
             throw AppException.BadRequest("Bu kayıt zaten sonuçlandırılmış.");
 
-        var now = clock.GetUtcNow().UtcDateTime;
-        review.ResolvedAt = now;
-        review.ResolvedBy = operatorEmail;
-
         if (!approve)
         {
+            review.ResolvedAt = clock.GetUtcNow().UtcDateTime;
+            review.ResolvedBy = operatorEmail;
             review.Status = ReviewStatus.Rejected;
             if (review.GateEvent != null)
             {
@@ -177,14 +198,10 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             throw AppException.BadRequest("Onay için geçerli bir plaka giriniz.");
         EnsureEntryPlate(review.Gate, plate);
 
-        review.Status = ReviewStatus.Approved;
-        review.CorrectedPlate = plate;
-        await db.SaveChangesAsync(ct);
-
         var result = await ProcessAsync(new GateInput(
             review.CameraId, review.Gate, plate, review.Confidence, FormatValid: true, IsManual: true,
             ImageBase64: null, CapturedAt: review.GateEvent?.CapturedAt, OperatorEmail: operatorEmail,
-            LotCode: review.LotCode), ct);
+            LotCode: review.LotCode, ReviewId: review.Id), ct);
 
         await notifier.ReviewQueueChangedAsync(await CountPendingReviewsAsync(ct), review.LotCode);
         return result;

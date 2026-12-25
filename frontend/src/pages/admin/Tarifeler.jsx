@@ -9,6 +9,7 @@ import ConfirmModal from '../../components/ConfirmModal';
 import { useToast } from '../../components/Toast';
 import TariffHistory from '../../components/admin/TariffHistory';
 import { formatCurrency, formatDuration } from '../../utils/format';
+import { overlappingTariff } from '../../utils/tariffOverlap';
 
 const EMPTY_TARIFF = { name: '', minMinutes: 0, maxMinutes: 60, price: 0, isActive: true };
 
@@ -69,12 +70,14 @@ function TariffForm({ value, onChange }) {
   );
 }
 
-function validateTariff(t) {
+function validateTariff(t, tariffs) {
   if (!String(t.name).trim()) return 'Dilim adı zorunludur.';
   if (t.minMinutes === '' || t.maxMinutes === '' || t.price === '') return 'Tüm alanları doldurunuz.';
   if (t.minMinutes < 0) return 'Başlangıç negatif olamaz.';
   if (t.maxMinutes <= t.minMinutes) return 'Bitiş süresi başlangıçtan büyük olmalıdır.';
   if (t.price < 0) return 'Ücret negatif olamaz.';
+  const other = overlappingTariff(t, tariffs);
+  if (other) return `Bu aralık "${other.name}" dilimiyle (${other.minMinutes}–${other.maxMinutes} dk) çakışıyor. Önce o dilimi düzeltin ya da pasif yapın.`;
   return null;
 }
 
@@ -126,7 +129,7 @@ export default function Tarifeler() {
   }
 
   const saveTariff = async () => {
-    const v = validateTariff(editing);
+    const v = validateTariff(editing, tariffs);
     setFormError(v);
     if (v) return;
     setSaving(true);

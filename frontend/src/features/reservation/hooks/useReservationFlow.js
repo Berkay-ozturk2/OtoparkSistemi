@@ -14,7 +14,8 @@ import { pay } from '../../../api/payments';
 import { useLot } from '../../../lot/LotContext';
 import { useToast } from '../../../components/Toast';
 import { normalizePlate } from '../../../utils/plate';
-import { formatCurrency, fromDateTimeInput, isPermitValid, nextRoundHour, toDateTimeInput } from '../../../utils/format';
+import { formatCurrency, formatTime, fromDateTimeInput, isPermitValid, nextRoundHour, toDateTimeInput } from '../../../utils/format';
+import { isAwaitingPayment } from '../utils';
 import { FLOW_STEP, MAX_DURATION_MIN, MIN_DURATION_MIN, QUOTE_DEBOUNCE_MS, SLOTS_DEBOUNCE_MS } from '../constants';
 
 /**
@@ -241,7 +242,7 @@ export function useReservationFlow() {
       setReservations((list) => [r, ...list]);
       setSlotCode('');
       openPayment(r);
-      toast.info('Rezervasyon oluşturuldu. Onaylanması için ön ödemeyi tamamlayın.');
+      toast.info(`Yeriniz ayrıldı. Ön ödemeyi ${formatTime(r.paymentDueAt)} saatine kadar tamamlayın.`);
     } catch (err) {
       toast.error(err);
     } finally {
@@ -264,6 +265,7 @@ export function useReservationFlow() {
       }
     } catch (err) {
       setPayError(err);
+      if (err.status === 409) load(); // ödeme süresi dolmuş: liste güncel durumu göstersin
     } finally {
       setPaying(false);
     }
@@ -338,6 +340,8 @@ export function useReservationFlow() {
       quoteError,
       creating,
       onCreate,
+      unpaid: reservations.find((r) => isAwaitingPayment(r)),
+      onPayUnpaid: openPayment,
     },
 
     // 2–3) ön ödeme ve onay adımları

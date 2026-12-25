@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLot } from '../../../lot/LotContext';
 import LotSelector from '../../../components/LotSelector';
 import Stepper from '../../../components/flow/Stepper';
+import { formatPlate } from '../../../utils/plate';
 import { RES_STEPS } from '../constants';
 import VehicleSelect from './VehicleSelect';
 import DisabledSlotToggle from './DisabledSlotToggle';
@@ -79,6 +80,17 @@ export default function SelectionStep({ selection: s, flowStep }) {
           </SlotModePicker>
 
           <QuoteSummary formError={s.formError} quoting={s.quoting} quoteError={s.quoteError} quote={s.quote} />
+
+          {s.unpaid && (
+            <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2">
+              <span className="me-auto small">
+                {formatPlate(s.unpaid.plate)} için ödemesi bekleyen rezervasyonunuz var. Yenisi için önce onu ödeyin ya da iptal edin.
+              </span>
+              <button type="button" className="btn btn-sm btn-warning" onClick={() => s.onPayUnpaid(s.unpaid)}>
+                Öde
+              </button>
+            </div>
+          )}
 
           <button
             type="submit"

@@ -69,9 +69,24 @@ public sealed class ConcurrencyTests : IDisposable
     [Fact]
     public async Task Ayni_cep_ayni_aralikta_bir_kez_ayrilir()
     {
-        var (userId, zone, slot) = await FirstSlotAsync();
-        var results = await RaceAsync((db, i) => Reservations(db).CreateAsync(userId,
+        var (_, zone, slot) = await FirstSlotAsync();
+        await using var setup = NewDb();
+        var users = Enumerable.Range(0, Parallel)
+            .Select(i => new User { FullName = $"Sürücü {i}", Email = $"yaris{i}@test.co", Role = UserRole.Driver, CreatedAt = Now }).ToList();
+        setup.Users.AddRange(users);
+        await setup.SaveChangesAsync();
+        var results = await RaceAsync((db, i) => Reservations(db).CreateAsync(users[i].Id,
             new CreateReservationRequest($"34RZV{100 + i}", LotDefaults.DefaultLotCode, zone, SlotType.Standard, Now.AddHours(5), Now.AddHours(7), slot)));
+
+        Assert.Single(results);
+    }
+
+    [Fact]
+    public async Task Bir_hesap_ayni_anda_istek_gonderse_de_tek_odenmemis_yer_tutar()
+    {
+        var (userId, zone, _) = await FirstSlotAsync();
+        var results = await RaceAsync((db, i) => Reservations(db).CreateAsync(userId,
+            new CreateReservationRequest($"34RZV{100 + i}", LotDefaults.DefaultLotCode, zone, SlotType.Standard, Now.AddHours(5), Now.AddHours(7))));
 
         Assert.Single(results);
     }

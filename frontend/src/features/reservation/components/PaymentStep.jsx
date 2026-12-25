@@ -1,7 +1,7 @@
 import PlateBadge from '../../../components/PlateBadge';
 import ErrorAlert from '../../../components/ErrorAlert';
 import CardPaymentForm from '../../../components/CardPaymentForm';
-import { formatCurrency, formatDateTime } from '../../../utils/format';
+import { formatCurrency, formatDateTime, formatTime } from '../../../utils/format';
 
 /** Adım 2 — Ön ödeme: rezervasyon özeti + kart formu */
 export default function PaymentStep({ reservation: r, payError, onClearError, onPay, busy }) {
@@ -41,6 +41,12 @@ export default function PaymentStep({ reservation: r, payError, onClearError, on
         </div>
       </div>
       <div className="col-md-7">
+        {r.paymentDueAt && (
+          <div className="alert alert-info small py-2">
+            <i aria-hidden="true" className="bi bi-clock me-1" />
+            Yeriniz <strong>{formatTime(r.paymentDueAt)}</strong> saatine kadar sizin için tutuluyor. Ödeme yapılmazsa serbest kalır.
+          </div>
+        )}
         <ErrorAlert error={payError} title="Ödeme başarısız" className="mb-3" onClose={onClearError} />
         <CardPaymentForm amount={r.amount} onPay={onPay} busy={busy} />
       </div>

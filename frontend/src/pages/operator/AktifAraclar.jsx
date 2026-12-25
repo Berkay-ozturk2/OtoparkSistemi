@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { cashPayment, getActiveSessions, manualExit } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
@@ -27,7 +28,8 @@ export default function AktifAraclar() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [query, setQuery] = useState('');
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('plaka') || ''); // onay kuyruğundan gelen plaka aranmış açılır
   const [filter, setFilter] = useState('all'); // all | unpaid | paid
   const [sort, setSort] = useState('entryDesc');
   const [cashFor, setCashFor] = useState(null);

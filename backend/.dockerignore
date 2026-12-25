@@ -4,6 +4,11 @@
 **/*.db-shm
 **/*.db-wal
 **/*.local
+# Ortak Neon veritabanının parolası (yalnızca yerel); sunucuda ortam değişkeni kullanılır
+**/appsettings.Neon.json
+**/*.user
+**/.env
+.test-artifacts/
 tests/
 .vs/
 .vscode/

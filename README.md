@@ -66,7 +66,7 @@ Ayrıntılı adımlar: **[docs/DEMO_TEST_REHBERI.md](docs/DEMO_TEST_REHBERI.md)*
 
 - `scripts\6_demo_baslat.bat` → sentetik videolarla demo kameraları (gerçek YOLO + OCR, doluluk ve harita).
 - `scripts\7_demo_senaryo.bat` → adım adım, doğrulamalı uçtan uca senaryo (26 kontrol).
-- Yönetici › Panel › **Demo verisi üret** → son 30 güne ait örnek veriler (raporlar dolu görünür).
+- Yönetici › Panel › **Demo verisi üret** → son 30 güne ait örnek veriler (raporlar dolu görünür). Yeniden basılınca önceki örnek verinin yerine geçer.
 - Operatör › **Kamera Testi** → bir araç fotoğrafı yükleyip plaka okumayı canlı deneyin.
 
 Test kartı (sandbox): `5528 7900 0000 0008`, SKT 12/30, CVC 123.

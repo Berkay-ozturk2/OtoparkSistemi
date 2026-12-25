@@ -9,7 +9,7 @@ namespace OtoparkSistemi.Api.Data;
 ///  - PostgreSQL: anahtar başına pg_advisory_xact_lock; farklı plakalar birbirini beklemez.
 ///  - SQLite: işlem BEGIN IMMEDIATE ile açılır; aynı anda tek yazar olduğu için anahtar gerekmez.
 /// Kilitli bölümde kullanılacak kayıtlar kilit ALINDIKTAN SONRA okunmalıdır.
-/// Kilitlenme (deadlock) olmaması için sıra hep aynıdır: önce otopark, sonra plaka.
+/// Kilitlenme (deadlock) olmaması için sıra hep aynıdır: önce otopark, sonra plaka, sonra hesap.
 /// </summary>
 public static class WriteLock
 {
@@ -21,9 +21,17 @@ public static class WriteLock
     public static Task<IDbContextTransaction> ForPlatesAsync(AppDbContext db, IEnumerable<string> plates, CancellationToken ct = default) =>
         BeginAsync(db, ct, plates.Distinct().Order(StringComparer.Ordinal).Select(PlateKey).ToArray());
 
-    /// <summary>Otoparkın kapasitesini de kullanan işlemler: giriş ve rezervasyon.</summary>
+    /// <summary>Otoparkın kapasitesini de kullanan işlemler: giriş.</summary>
     public static Task<IDbContextTransaction> ForLotAndPlateAsync(AppDbContext db, int lotId, string plate, CancellationToken ct = default) =>
         BeginAsync(db, ct, $"lot:{lotId}", PlateKey(plate));
+
+    /// <summary>Rezervasyon: kapasiteyle birlikte hesabın ödenmemiş rezervasyon sınırına da bakılır.</summary>
+    public static Task<IDbContextTransaction> ForReservationAsync(AppDbContext db, int lotId, string plate, int userId, CancellationToken ct = default) =>
+        BeginAsync(db, ct, $"lot:{lotId}", PlateKey(plate), $"user:{userId}");
+
+    /// <summary>Aynı anda yalnızca bir kez çalışması gereken yönetici işlemleri (tarife kaydı, demo verisi).</summary>
+    public static Task<IDbContextTransaction> ForAdminTaskAsync(AppDbContext db, string task, CancellationToken ct = default) =>
+        BeginAsync(db, ct, $"admin:{task}");
 
     private static string PlateKey(string plate) => $"plate:{plate}";
 

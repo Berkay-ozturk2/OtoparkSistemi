@@ -34,7 +34,9 @@ export default function ReviewCard({ item, onResolved, lotLabel, onManual }) {
       if (res?.decision === 'Allowed') toast.success(msg);
       else if (res?.decision === 'Denied') toast.warning(msg);
       else toast.info(msg);
-      onResolved(item.id);
+      // Geçişe izin verilmediyse kayıt sunucuda kuyrukta kalır; kart da kalır
+      if (approve && res?.decision !== 'Allowed') setBusy(null);
+      else onResolved(item.id);
     } catch (err) {
       toast.error(err);
       setBusy(null);

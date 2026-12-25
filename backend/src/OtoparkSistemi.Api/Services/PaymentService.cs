@@ -95,6 +95,8 @@ public class PaymentService(
                           ?? throw AppException.NotFound("Rezervasyon bulunamadı.");
             if (reservation.Status != ReservationStatus.PendingPayment)
                 throw AppException.BadRequest("Bu rezervasyon ödeme beklemiyor.");
+            if (ReservationService.IsPaymentOverdue(reservation, now))
+                throw AppException.Conflict("Ödeme süresi doldu ve yeriniz serbest bırakıldı. Lütfen yeniden rezervasyon yapın.");
             amount = reservation.Amount;
             description = $"Rezervasyon ön ödemesi - {reservation.Plate}";
         }

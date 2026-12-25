@@ -14,6 +14,7 @@ namespace OtoparkSistemi.Api.Services;
 /// Akıllı ulaşım için de örnek veri üretir: oturumlardan türetilen 15 dakikalık doluluk geçmişi (tahmin modeli ve
 /// grafikler) ve örnek yönlendirme kayıtları (tahmini CO2). Bunlar IsSample = true ile işaretlenir; arayüzde
 /// "örnek veri" yazar ve her üretimde öncekiler silinip yeniden oluşturulur.
+/// Yeniden üretildiğinde önceki demo oturumları ve ödemeleri silinir; gelir ve doluluk katlanmaz.
 /// Yalnızca /api/admin/demo-data ile çağrılır; uygulama açılışında otomatik çalışmaz.
 /// Plakalar rastgele üretilir (gerçek araç plakası kullanılmaz).
 /// </summary>
@@ -24,6 +25,8 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
     {
         0, 0, 0, 0, 0, 1, 2, 6, 12, 12, 6, 5, 6, 6, 5, 5, 6, 11, 12, 9, 5, 3, 2, 1
     };
+
+    private const string TransactionPrefix = "DEMO-";
 
     private const string PlateLetters = "ABCDEFGHJKLMNPRSTUVYZ";
 
@@ -56,6 +59,11 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
 
         var ctx = await parking.GetFeeContextAsync(ct);
         var settings = ctx.Settings;
+
+        // Düğmeye iki kez basılsa da (aynı anda bile) tek set kalır; hata olursa eski veri geri gelir
+        await using var tx = await WriteLock.ForAdminTaskAsync(db, "demo-data", ct);
+        await RemovePreviousAsync(ct);
+
         var todayLocal = TurkeyTime.ToLocal(now).Date;
 
         var sessions = new List<ParkingSession>();
@@ -113,7 +121,7 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
                             Method = isCard ? PaymentMethod.Card : PaymentMethod.Cash,
                             Status = PaymentStatus.Success,
                             Provider = isCard ? "Mock" : "Gise",
-                            TransactionId = "DEMO-" + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant(),
+                            TransactionId = TransactionPrefix + Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant(),
                             CardLast4 = isCard ? "0008" : null,
                             Message = "Demo verisi",
                             CreatedAt = paidAt.Value
@@ -188,11 +196,26 @@ public class DemoDataService(AppDbContext db, ParkingService parking, TimeProvid
         var guidance = SampleGuidance(rnd, lotZones.Select(x => x.Lot.Code).ToList(), todayLocal, now);
         db.GuidanceEvents.AddRange(guidance);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         var completed = sessions.Count - activeCount - abandonedCount;
         return new DemoDataResultDto(completed, payments.Count, activeCount, abandonedCount,
-            $"{completed} tamamlanmış oturum, {payments.Count} ödeme, {activeCount} açık ve {abandonedCount} terk edilmiş oturum üretildi. " +
+            $"Demo verisi yenilendi: {completed} tamamlanmış oturum, {payments.Count} ödeme, {activeCount} açık ve {abandonedCount} terk edilmiş oturum. " +
             $"Akıllı ulaşım için {observationCount} örnek doluluk gözlemi ve {guidance.Count} örnek yönlendirme kaydı eklendi.");
+    }
+
+    /// <summary>
+    /// Önceki üretimin ödemelerini ve oturumlarını siler. Gerçek oturum her zaman bir geçiş olayıyla açılır; demo oturumunun
+    /// geçiş olayı yoktur. Görevlinin sonradan işlem yaptığı demo aracı (çıkış, gerçek ödeme, cep ataması) korunur.
+    /// </summary>
+    private async Task RemovePreviousAsync(CancellationToken ct)
+    {
+        await db.Payments.Where(p => p.TransactionId != null && p.TransactionId.StartsWith(TransactionPrefix)).ExecuteDeleteAsync(ct);
+        await db.ParkingSessions
+            .Where(s => !s.IsManualEntry && s.ReservationId == null && s.SlotId == null
+                        && !db.GateEvents.Any(e => e.SessionId == s.Id)
+                        && !db.Payments.Any(p => p.SessionId == s.Id))
+            .ExecuteDeleteAsync(ct);
     }
 
     /// <summary>

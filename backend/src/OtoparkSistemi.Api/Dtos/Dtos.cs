@@ -232,7 +232,8 @@ public record ReservationDto(
     bool SlotChosen = false,
     decimal SlotSelectionFee = 0m,
     DateTime? PaidAt = null,
-    DateTime? RefundedAt = null);
+    DateTime? RefundedAt = null,
+    DateTime? PaymentDueAt = null);
 
 /// <summary>
 /// lotCode verilmezse varsayılan otopark (GAZI), slotType verilmezse Standard.

@@ -1,0 +1,26 @@
+# İmaja girmemesi gerekenler: yerel sanal ortam, gizli ortam değerleri ve kamera kayıtları
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+
+# Kamera adresi/parolası ve API anahtarı içerebilir; konteynerde ortam değişkeni kullanılır
+.env
+.env.*
+!.env.example
+
+# Örnek videolar ve çalışma çıktıları (gerçek plaka görüntüsü içerebilir)
+samples/*
+!samples/.gitkeep
+runs/
+annotated*.jpg
+*.mp4
+*.log
+
+tests/
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+*.md

@@ -8,13 +8,11 @@ namespace OtoparkSistemi.Api.BackgroundServices;
 /// <summary>
 /// Dakikada bir:
 ///  - Bitiş zamanı geçmiş Confirmed rezervasyonlar → Expired
-///  - 15 dakikadır ödenmemiş PendingPayment rezervasyonlar → Cancelled
+///  - Ödeme süresi (ReservationService.PaymentHoldMinutes) dolmuş PendingPayment rezervasyonlar → Cancelled
 /// </summary>
 public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProvider clock, ILogger<ReservationExpiryWorker> logger)
     : BackgroundService
 {
-    public const int PendingPaymentTimeoutMinutes = 15;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
@@ -49,10 +47,10 @@ public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProv
 
     public static async Task<int> ApplyAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
     {
-        var pendingCutoff = nowUtc.AddMinutes(-PendingPaymentTimeoutMinutes);
+        var pendingCutoff = nowUtc.AddMinutes(-ReservationService.PaymentHoldMinutes);
         var overdue = db.Reservations.Where(r =>
             (r.Status == ReservationStatus.Confirmed && r.EndTime < nowUtc) ||
-            (r.Status == ReservationStatus.PendingPayment && r.CreatedAt < pendingCutoff));
+            (r.Status == ReservationStatus.PendingPayment && r.CreatedAt <= pendingCutoff));
 
         var changed = 0;
         foreach (var candidate in await overdue.Select(r => new { r.Id, r.Plate }).ToListAsync(ct))

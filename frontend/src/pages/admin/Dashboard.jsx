@@ -447,8 +447,8 @@ export default function Dashboard() {
         onCancel={() => setConfirmDemo(false)}
       >
         <p className="mb-0">
-          Son 30 güne ait örnek park oturumları ve ödemeler üretilecek. Bu işlem doluluk ve gelir raporlarını göstermek
-          içindir; gerçek kayıtlarla karışabilir. Devam edilsin mi?
+          Son 30 güne ait örnek park oturumları ve ödemeler üretilecek. Önceki demo verisi silinip yenisiyle değiştirilir;
+          gerçek kayıtlara dokunulmaz ama raporlarda örnek verilerle birlikte görünürler. Devam edilsin mi?
         </p>
       </ConfirmModal>
     </div>

@@ -17,6 +17,10 @@ public class ReservationSlotTests : IDisposable
     private async Task<int> DriverIdAsync() =>
         (await _t.Db.Users.SingleAsync(u => u.Email == "surucu@otopark.local")).Id;
 
+    /// <summary>Ödenmiş sayılsın: bir hesap aynı anda yalnızca bir ödenmemiş rezervasyon tutabilir.</summary>
+    private Task ConfirmAsync(int id) => _t.Db.Reservations.Where(r => r.Id == id)
+        .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Confirmed));
+
     [Fact]
     public async Task Otomatik_atamada_her_rezervasyona_ayri_cep_verilir_ucret_eklenmez()
     {
@@ -31,6 +35,7 @@ public class ReservationSlotTests : IDisposable
         Assert.Equal(15m, quote.SelectionFee); // arayüzde "+15 TL" göstermek için
 
         var r1 = await _t.Reservations.CreateAsync(driverId, new CreateReservationRequest("34ABC101", "GAZI", "B", null, start, end));
+        await ConfirmAsync(r1.Id);
         var r2 = await _t.Reservations.CreateAsync(driverId, new CreateReservationRequest("34ABC102", "GAZI", "B", null, start, end));
 
         Assert.Equal("B01", r1.SlotCode);
@@ -60,6 +65,8 @@ public class ReservationSlotTests : IDisposable
         Assert.True(chosen.SlotChosen);
         Assert.Equal(15m, chosen.SlotSelectionFee);
         Assert.Equal(55m, chosen.Amount);
+
+        await ConfirmAsync(chosen.Id);
 
         // Aynı cep, çakışan aralık → seçilemez
         var again = await _t.Reservations.QuoteAsync("GAZI", "B", SlotType.Standard, start.AddMinutes(30), end, "B05");

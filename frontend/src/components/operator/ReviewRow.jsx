@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { resolveReview } from '../../api/operator';
 import { useToast } from '../Toast';
 import { isValidPlate, normalizePlate } from '../../utils/plate';
@@ -13,12 +14,14 @@ import styles from './ReviewRow.module.css';
  *  lotLabel   : otopark adı (tüm otoparklar gösteriliyorsa)
  *  onManual   : (plate, item) => void — verilirse "Manuel" düğmesi görünür (formu doldurur, göndermez)
  *  stale      : eski okuma (soluk gösterilir)
+ * Geçişe izin verilmezse (ör. ödenmemiş ücret) kayıt sunucuda kuyrukta kalır; satır da nedeniyle birlikte kalır.
  */
 export default function ReviewRow({ group, onResolved, lotLabel, onManual, stale = false }) {
   const { item, duplicates = [] } = group;
   const toast = useToast();
   const [plate, setPlate] = useState(normalizePlate(item.plateRead));
   const [busy, setBusy] = useState(null); // 'approve' | 'reject'
+  const [denied, setDenied] = useState(null); // onaylandı ama bariyer açılmadı: sunucu yanıtı
   const conf = Number(item.confidence) || 0;
   const confVariant = conf >= 0.7 ? 'success' : conf >= 0.4 ? 'warning' : 'danger';
   const valid = isValidPlate(plate);
@@ -48,12 +51,16 @@ export default function ReviewRow({ group, onResolved, lotLabel, onManual, stale
     setBusy(approve ? 'approve' : 'reject');
     try {
       const res = await resolveReview(item.id, { correctedPlate: normalizePlate(plate), approve });
+      if (approve && res?.decision !== 'Allowed') {
+        setDenied({ ...res, plate: normalizePlate(plate) });
+        setBusy(null);
+        return;
+      }
       const closed = await closeDuplicates();
       const info = decisionInfo(res?.decision);
       const extra = closed > 0 ? ` (${closed} tekrar okuma kapatıldı)` : '';
       const msg = `${normalizePlate(plate) || item.plateRead}: ${res?.message || info.label}${extra}`;
-      if (res?.decision === 'Allowed') toast.success(msg);
-      else if (res?.decision === 'Denied') toast.warning(msg);
+      if (approve) toast.success(msg);
       else toast.info(msg);
       onResolved(item.id);
     } catch (err) {
@@ -128,6 +135,19 @@ export default function ReviewRow({ group, onResolved, lotLabel, onManual, stale
           </button>
         )}
       </div>
+
+      {denied && (
+        <div className={`alert alert-warning small py-2 mb-0 ${styles.denied}`} role="status">
+          <strong>{denied.message || 'Geçişe izin verilmedi.'}</strong>{' '}
+          {Number(denied.fee) > 0 ? (
+            <>
+              Kayıt kuyrukta bekliyor. <Link to={`/operator/aktif-araclar?plaka=${denied.plate}`}>Ödemeyi alın</Link>, sonra yeniden onaylayın.
+            </>
+          ) : (
+            'Kayıt kuyrukta bekliyor. Plakayı düzeltip yeniden onaylayın ya da reddedin.'
+          )}
+        </div>
+      )}
     </li>
   );
 }

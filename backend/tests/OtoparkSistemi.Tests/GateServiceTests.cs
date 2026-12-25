@@ -244,7 +244,10 @@ public class GateServiceTests : IDisposable
 
         // C bölgesi 8 cep
         for (var i = 0; i < 8; i++)
+        {
             await _t.Reservations.CreateAsync(driverId, new CreateReservationRequest($"34ABC{100 + i}", "GAZI", "C", SlotType.Standard, start, end));
+            await PayPendingAsync();
+        }
 
         var quote = await _t.Reservations.QuoteAsync("GAZI", "C", SlotType.Standard, start, end);
         Assert.False(quote.Available);
@@ -253,14 +256,14 @@ public class GateServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Odenmeyen_rezervasyon_15_dk_sonra_iptal_edilir()
+    public async Task Odenmeyen_rezervasyon_5_dk_sonra_iptal_edilir()
     {
         var driverId = (await _t.Db.Users.SingleAsync(u => u.Email == "surucu@otopark.local")).Id;
         await _t.Reservations.CreateAsync(driverId,
             new CreateReservationRequest("06ABC123", null, "A", null, _t.Now.AddHours(1), _t.Now.AddHours(2)));
 
-        var changed = await ReservationExpiryWorker.ApplyAsync(_t.Db, _t.Now.AddMinutes(16));
-        Assert.Equal(1, changed);
+        Assert.Equal(0, await ReservationExpiryWorker.ApplyAsync(_t.Db, _t.Now.AddMinutes(4)));
+        Assert.Equal(1, await ReservationExpiryWorker.ApplyAsync(_t.Db, _t.Now.AddMinutes(5)));
         Assert.Equal(ReservationStatus.Cancelled, (await _t.Db.Reservations.SingleAsync()).Status);
     }
 
@@ -330,5 +333,90 @@ public class GateServiceTests : IDisposable
         });
         await _t.Db.SaveChangesAsync();
         Assert.Equal(GateDecision.Allowed, (await ManualAsync(GateType.Exit, "X")).Decision);
+    }
+
+    private Task PayPendingAsync() => _t.Db.Reservations
+        .Where(r => r.Status == ReservationStatus.PendingPayment)
+        .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, ReservationStatus.Confirmed).SetProperty(r => r.PaidAt, _t.Now));
+
+    [Fact]
+    public async Task Borclu_aracin_cikisi_onaylaninca_kayit_kuyrukta_kalir_odemeden_sonra_kapanir()
+    {
+        await CameraAsync(GateType.Entry, "34ABC123");
+        _t.Clock.Advance(TimeSpan.FromMinutes(50));
+        await CameraAsync(GateType.Exit, "34ABC128", confidence: 0.40);
+        var id = await _t.Db.PlateReviews.Select(r => r.Id).SingleAsync();
+
+        var denied = await _t.Gate.ResolveReviewAsync(id, "34ABC123", approve: true, "operator@otopark.local");
+        Assert.Equal(GateDecision.Denied, denied.Decision);
+        Assert.True(denied.Fee > 0m);
+        var pending = await _t.Db.PlateReviews.AsNoTracking().SingleAsync();
+        Assert.Equal(ReviewStatus.Pending, pending.Status);
+        Assert.Null(pending.ResolvedAt);
+        Assert.Null(pending.CorrectedPlate);
+        Assert.Equal(1, await _t.Gate.CountPendingReviewsAsync());
+
+        await _t.Payments.CashPaymentAsync(denied.SessionId!.Value, "operator@otopark.local");
+        var allowed = await _t.Gate.ResolveReviewAsync(id, "34ABC123", approve: true, "operator@otopark.local");
+        Assert.Equal(GateDecision.Allowed, allowed.Decision);
+        var done = await _t.Db.PlateReviews.AsNoTracking().SingleAsync();
+        Assert.Equal(ReviewStatus.Approved, done.Status);
+        Assert.Equal("34ABC123", done.CorrectedPlate);
+        Assert.Equal("operator@otopark.local", done.ResolvedBy);
+    }
+
+    [Fact]
+    public async Task Gecise_izin_verilmeyen_okuma_reddedilerek_kuyruktan_cikarilabilir()
+    {
+        await CameraAsync(GateType.Entry, "34ABC123");
+        await CameraAsync(GateType.Entry, "34ABC123", confidence: 0.40); // araç zaten içeride
+        var id = await _t.Db.PlateReviews.Select(r => r.Id).SingleAsync();
+
+        Assert.Equal(GateDecision.Denied, (await _t.Gate.ResolveReviewAsync(id, null, approve: true, "o@test.co")).Decision);
+        Assert.Equal(1, await _t.Gate.CountPendingReviewsAsync());
+        await _t.Gate.ResolveReviewAsync(id, null, approve: false, "o@test.co");
+        Assert.Equal(0, await _t.Gate.CountPendingReviewsAsync());
+    }
+
+    [Fact]
+    public async Task Bir_hesap_odemeden_yalnizca_bir_yer_tutabilir()
+    {
+        var driverId = (await _t.Db.Users.SingleAsync(u => u.Email == "surucu@otopark.local")).Id;
+        Task<ReservationDto> Reserve(string plate) => _t.Reservations.CreateAsync(driverId,
+            new CreateReservationRequest(plate, "GAZI", "B", null, _t.Now.AddHours(3), _t.Now.AddHours(4)));
+
+        var first = await Reserve("34ABC101");
+        Assert.Equal(first.CreatedAt.AddMinutes(5), first.PaymentDueAt);
+        var ex = await Assert.ThrowsAsync<AppException>(() => Reserve("34ABC102"));
+        Assert.Equal(409, ex.StatusCode);
+        Assert.Contains("Ödemesi bekleyen", ex.Message);
+        _t.Db.ChangeTracker.Clear();
+
+        // İptal edince ya da ödeyince yenisi açılır
+        await _t.Reservations.CancelAsync(driverId, first.Id);
+        var second = await Reserve("34ABC102");
+        await _t.Payments.PayAsync(new PayRequest(null, second.Id, GoodCard));
+        var third = await Reserve("34ABC103");
+        Assert.Equal(ReservationStatus.PendingPayment, third.Status);
+    }
+
+    [Fact]
+    public async Task Odeme_suresi_dolan_rezervasyon_odenemez_ve_yenisini_engellemez()
+    {
+        var driverId = (await _t.Db.Users.SingleAsync(u => u.Email == "surucu@otopark.local")).Id;
+        var start = _t.Now.AddHours(3);
+        Task<ReservationDto> Reserve() => _t.Reservations.CreateAsync(driverId,
+            new CreateReservationRequest("34ABC101", "GAZI", "B", null, start, start.AddHours(1), "B05"));
+        var old = await Reserve();
+        _t.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        var ex = await Assert.ThrowsAsync<AppException>(() => _t.Payments.PayAsync(new PayRequest(null, old.Id, GoodCard)));
+        Assert.Equal(409, ex.StatusCode);
+        Assert.Equal(0, await _t.Db.Payments.CountAsync(p => p.ReservationId == old.Id));
+        _t.Db.ChangeTracker.Clear();
+
+        var renewed = await Reserve(); // süre aşımı görevi henüz çalışmamış olsa da aynı cep yeniden alınabilir
+        Assert.Equal("B05", renewed.SlotCode);
+        Assert.Equal(ReservationStatus.Cancelled, (await _t.Db.Reservations.AsNoTracking().SingleAsync(r => r.Id == old.Id)).Status);
     }
 }

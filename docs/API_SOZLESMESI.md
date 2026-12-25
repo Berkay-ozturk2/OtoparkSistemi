@@ -133,7 +133,7 @@ Yanıt: `{paymentId, status:"Success"|"Failed", amount, message, transactionId}`
 | DELETE | /api/vehicles/{id} | |
 | GET | /api/reservations/my | `[Reservation]` |
 | POST | /api/reservations/quote | `{zoneCode, startTime, endTime}` → `{amount, available:bool, message}` |
-| POST | /api/reservations | `{plate, zoneCode, startTime, endTime}` → `Reservation` (Status `PendingPayment`) |
+| POST | /api/reservations | `{plate, zoneCode, startTime, endTime}` → `Reservation` (Status `PendingPayment`). Yer `paymentDueAt` anına kadar (5 dk) tutulur; ödenmezse serbest kalır. Hesapta süresi dolmamış ödenmemiş rezervasyon varsa 409 |
 | DELETE | /api/reservations/{id} | iptal (`Cancelled`). Ödenmişse ve başlangıç saati gelmediyse ön ödemenin tamamı iade edilir (`refundedAt` dolar, ödeme `Refunded` olur ve gelirden çıkar); başladıktan sonra iade yoktur |
 | GET | /api/sessions/my | doğrulanmış araçların oturum geçmişi `[Session]`; doğrulanmamış plakada yalnızca açık oturum (`isDisabledPermit` hep `false`) |
 
@@ -157,7 +157,7 @@ gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek y
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | /api/operator/review-queue | `[{id, gateEventId, cameraId, gate, plateRead, confidence, imageBase64, createdAt}]` (UC-07) |
-| POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …); girişte plaka TR biçiminde değilse 400, kayıt beklemede kalır |
+| POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …); girişte plaka TR biçiminde değilse 400, kayıt beklemede kalır. Onaylanan geçişe izin çıkmazsa (`Denied`, ör. ödenmemiş ücret) kayıt da beklemede kalır; ödeme alınınca yeniden onaylanır |
 | GET | /api/operator/sessions/active | `[Session]` |
 | GET | /api/operator/gate-events?limit=50 | `[GateEvent]` (yeniden eskiye) |
 | POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı; plaka TR biçiminde değilse 400 |
@@ -175,7 +175,7 @@ gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek y
 
 | Yöntem | Yol | Açıklama |
 |---|---|---|
-| GET/POST | /api/admin/tariffs | `Tariff`: `{id, name, minMinutes, maxMinutes, price, isActive}` — süre dilimi tarifesi (UC-12) |
+| GET/POST | /api/admin/tariffs | `Tariff`: `{id, name, minMinutes, maxMinutes, price, isActive}` — süre dilimi tarifesi (UC-12). Aktif dilimler çakışamaz (409); alt sınır hariç, üst sınır dâhildir (0-60 ile 60-120 çakışmaz) |
 | PUT/DELETE | /api/admin/tariffs/{id} | |
 | GET/PUT | /api/admin/settings | `{confidenceThreshold, abandonedThresholdHours, gracePeriodMinutes, freeMinutes, dailyMaxFee, reservationHourlyPrice, dataRetentionDays}` |
 | GET | /api/admin/users | `[{id, fullName, email, phone, role, isActive, createdAt}]` (UC-13) |
@@ -188,7 +188,7 @@ gelirden çıkar. İadesi yapılmadan iptal edilmiş eski kayıtta aynı istek y
 | GET | /api/admin/audit-logs?limit=100 | `[{id, userEmail, action, details, ipAddress, createdAt}]` |
 | GET | /api/admin/privacy-requests | KVKK talepleri |
 | PUT | /api/admin/privacy-requests/{id} | `{status:"Open"|"Resolved"|"Rejected", note, plate?}`; yanıtta `erasedRecords`. `plate`: plakasız silme talebinde başvurandan öğrenilen plaka(lar), virgülle ayrılır (bkz. §15.1) |
-| POST | /api/admin/demo-data | son 30 güne ait örnek oturum/ödeme üretir (rapor demosu için) |
+| POST | /api/admin/demo-data | son 30 güne ait örnek oturum/ödeme üretir (rapor demosu için); önceki demo verisinin yerine geçer, geçiş olayı olan gerçek oturumlara dokunmaz |
 
 Ücret hesabı: `freeMinutes` (vars. 15 dk) altı ücretsiz; aksi hâlde süreyi kapsayan aktif tarife dilimi uygulanır;
 24 saati aşan sürelerde her tam gün için `dailyMaxFee` + kalan süre dilimi. Sonuç `dailyMaxFee × gün` tavanını geçmez.

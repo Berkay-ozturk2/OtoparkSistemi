@@ -45,6 +45,10 @@
   font-weight: 700;
 }
 
+.denied {
+  flex: 1 1 100%;
+}
+
 .stale {
   background: var(--ap-surface-2);
 }

@@ -38,6 +38,8 @@ public class AdminController(
     public async Task<ActionResult<TariffDto>> CreateTariff([FromBody] TariffRequest request, CancellationToken ct)
     {
         ValidateTariff(request);
+        await using var tx = await WriteLock.ForAdminTaskAsync(db, "tariffs", ct);
+        await EnsureNoOverlapAsync(request, request.IsActive ?? true, exceptId: null, ct);
         var tariff = new Tariff
         {
             Name = request.Name!.Trim(),
@@ -48,6 +50,7 @@ public class AdminController(
         };
         db.Tariffs.Add(tariff);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await audit.LogAsync("Tarife eklendi", $"#{tariff.Id} {tariff.Name}: {tariff.MinMinutes}-{tariff.MaxMinutes} dk, {tariff.Price} TL", ct: ct);
         return StatusCode(StatusCodes.Status201Created, TariffDto.From(tariff));
     }
@@ -56,13 +59,16 @@ public class AdminController(
     public async Task<ActionResult<TariffDto>> UpdateTariff(int id, [FromBody] TariffRequest request, CancellationToken ct)
     {
         ValidateTariff(request);
+        await using var tx = await WriteLock.ForAdminTaskAsync(db, "tariffs", ct);
         var tariff = await db.Tariffs.FirstOrDefaultAsync(t => t.Id == id, ct) ?? throw AppException.NotFound("Tarife bulunamadı.");
+        await EnsureNoOverlapAsync(request, request.IsActive ?? tariff.IsActive, exceptId: id, ct);
         tariff.Name = request.Name!.Trim();
         tariff.MinMinutes = request.MinMinutes;
         tariff.MaxMinutes = request.MaxMinutes;
         tariff.Price = request.Price;
         if (request.IsActive.HasValue) tariff.IsActive = request.IsActive.Value;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         await audit.LogAsync("Tarife güncellendi", $"#{tariff.Id} {tariff.Name}: {tariff.MinMinutes}-{tariff.MaxMinutes} dk, {tariff.Price} TL, aktif: {tariff.IsActive}", ct: ct);
         return Ok(TariffDto.From(tariff));
     }
@@ -83,6 +89,22 @@ public class AdminController(
         if (r.MinMinutes < 0) throw AppException.BadRequest("Alt sınır negatif olamaz.");
         if (r.MaxMinutes <= r.MinMinutes) throw AppException.BadRequest("Üst sınır alt sınırdan büyük olmalıdır.");
         if (r.Price < 0m) throw AppException.BadRequest("Ücret negatif olamaz.");
+    }
+
+    /// <summary>
+    /// Bir süre yalnızca tek aktif dilime girebilir; yoksa ücret, hangi dilimin önce geldiğine göre değişir. Dilim alt
+    /// sınırı hariç, üst sınırı dâhil sayıldığından 0-60 ile 60-120 çakışmaz. Pasif dilim ücrete girmediği için denetlenmez.
+    /// </summary>
+    private async Task EnsureNoOverlapAsync(TariffRequest r, bool active, int? exceptId, CancellationToken ct)
+    {
+        if (!active) return;
+        var other = await db.Tariffs.AsNoTracking()
+            .Where(t => t.IsActive && t.Id != exceptId && t.MinMinutes < r.MaxMinutes && t.MaxMinutes > r.MinMinutes)
+            .OrderBy(t => t.MinMinutes)
+            .FirstOrDefaultAsync(ct);
+        if (other != null)
+            throw AppException.Conflict($"Bu aralık \"{other.Name}\" dilimiyle ({other.MinMinutes}-{other.MaxMinutes} dk) çakışıyor. "
+                                        + "Önce o dilimin aralığını düzeltin ya da dilimi pasif yapın.");
     }
 
     // ======================= Ayarlar =======================
