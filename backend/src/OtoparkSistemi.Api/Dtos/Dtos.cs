@@ -207,7 +207,10 @@ public record AgentStatusDto(
     string? Gate = null);
 
 // ---------- Araçlar ----------
-public record VehicleDto(int Id, string Plate, string? Nickname, PermitStatus? DisabledPermitStatus);
+public record VehicleDto(int Id, string Plate, string? Nickname, PermitStatus? DisabledPermitStatus, bool IsVerified);
+
+/// <summary>Gişe: plakayı hesabına eklemiş kullanıcı ve sahiplik doğrulaması.</summary>
+public record VehicleOwnerDto(int Id, string Plate, string OwnerName, string OwnerEmail, DateTime? VerifiedAt, string? VerifiedBy);
 
 public record CreateVehicleRequest(string? Plate, string? Nickname);
 

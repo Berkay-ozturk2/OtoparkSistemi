@@ -46,6 +46,14 @@ public class PaymentService(
         if (cardRequest == null || string.IsNullOrWhiteSpace(cardRequest.Number))
             throw AppException.BadRequest("Kart bilgileri eksik.");
 
+        // Aynı aracın ödeme, iptal ve çıkış işlemleri sıraya girer; durum kilit alındıktan sonra okunur
+        var lockPlate = request.SessionId.HasValue
+            ? await db.ParkingSessions.Where(s => s.Id == request.SessionId.Value).Select(s => s.Plate).FirstOrDefaultAsync(ct)
+            : request.ReservationId.HasValue
+                ? await db.Reservations.Where(r => r.Id == request.ReservationId.Value).Select(r => r.Plate).FirstOrDefaultAsync(ct)
+                : await db.Subscriptions.Where(s => s.Id == request.SubscriptionId!.Value).Select(s => s.Plate).FirstOrDefaultAsync(ct);
+        await using var tx = await WriteLock.ForPlateAsync(db, lockPlate ?? string.Empty, ct);
+
         var now = Now;
         ParkingSession? session = null;
         Reservation? reservation = null;
@@ -124,6 +132,7 @@ public class PaymentService(
         }
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         var target = session != null ? $"oturum #{session.Id}"
             : subscription != null ? $"abonelik #{subscription.Id}"
@@ -137,6 +146,9 @@ public class PaymentService(
     /// <summary>Gişe nakit ödemesi (operatör).</summary>
     public async Task<PaymentResultDto> CashPaymentAsync(int sessionId, string? operatorEmail, CancellationToken ct = default)
     {
+        var plate = await db.ParkingSessions.Where(s => s.Id == sessionId).Select(s => s.Plate).FirstOrDefaultAsync(ct);
+        await using var tx = await WriteLock.ForPlateAsync(db, plate ?? string.Empty, ct);
+
         var session = await db.ParkingSessions.Include(s => s.Reservation)
                           .FirstOrDefaultAsync(s => s.Id == sessionId, ct)
                       ?? throw AppException.NotFound("Park kaydı bulunamadı.");
@@ -165,6 +177,7 @@ public class PaymentService(
         db.Payments.Add(payment);
         ApplySessionPayment(session, charge, amount, now);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         await audit.LogAsync("Nakit ödeme", $"Ödeme #{payment.Id}, oturum #{session.Id}, tutar {Money.Format(amount)} TL", operatorEmail, ct);
         return new PaymentResultDto(payment.Id, payment.Status, amount, $"Nakit ödeme alındı: {Money.Format(amount)} TL", payment.TransactionId);

@@ -1,6 +1,8 @@
 # SharkPark — Docker Compose
 #  Yalnızca veritabanı:   docker compose up -d db
 #  Tüm sistem (sunucu):   docker compose --profile tam up -d --build
+#  "tam" profili yalnızca bu bilgisayardan açılır (görüntü servisi giriş istemez). Güvenilen bir ağa açmak için
+#  .env dosyasına SHARKPARK_BIND=0.0.0.0 yazın.
 #
 # Doluluk tahmin servisi (Konu 1) "tam" profilinde 8100 portunda açılır; kapalıysa backend anlık değerle çalışır.
 #
@@ -43,10 +45,13 @@ services:
       # (en az 32 karakter; ör. PowerShell: [Convert]::ToBase64String((1..32|%{Get-Random -Max 256})) → "base64:..." ).
       # Boş bırakılırsa her açılışta geçici anahtar üretilir (güvenli, ancak takma adlar yeniden başlatmada eşleşmez).
       Privacy__PlateHmacKey: ${PLATE_HMAC_KEY:-}
+      # JWT imza anahtarı: .env dosyasına JWT_KEY yazın (en az 32 karakter). Boşsa konteynere özel anahtar üretilir
+      # (güvenli, ancak konteyner yeniden oluşturulunca oturumlar kapanır).
+      Jwt__Key: ${JWT_KEY:-}
       # Konu 1: doluluk tahmin servisi (kapalıysa /forecast anlık boş yer sayısını döndürür)
       Forecast__BaseUrl: http://forecast:8100
     ports:
-      - "5080:5080"
+      - "${SHARKPARK_BIND:-127.0.0.1}:5080:5080"
 
   forecast:
     profiles: ["tam"]
@@ -70,8 +75,10 @@ services:
     environment:
       BACKEND_URL: http://backend:5080
       VISION_API_KEY: dev-vision-key
+      # İstekler nginx konteynerinden gelir; dışarıya açıklığı yukarıdaki port bağlaması (SHARKPARK_BIND) belirler
+      LOCAL_ONLY: "false"
     ports:
-      - "8000:8000"
+      - "${SHARKPARK_BIND:-127.0.0.1}:8000:8000"
 
   frontend:
     profiles: ["tam"]
@@ -80,7 +87,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "5173:80"
+      - "${SHARKPARK_BIND:-127.0.0.1}:5173:80"
 
 volumes:
   otopark-pgdata:

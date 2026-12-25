@@ -41,6 +41,20 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider clock)
         return CreateToken(user, now, now.AddMinutes(options.Value.ExpiresMinutes));
     }
 
+    /// <summary>
+    /// Token'daki hesap hâlâ var, aktif ve rolü değişmemiş mi? Her istekte bakılır: pasifleştirilen, silinen veya rolü
+    /// değişen kullanıcının eski token'ı süresi dolmadan geçersiz olur.
+    /// </summary>
+    public static async Task<bool> IsAccountCurrentAsync(AppDbContext db, ClaimsPrincipal? principal, CancellationToken ct = default)
+    {
+        if (!int.TryParse(principal?.FindFirst(SubjectClaim)?.Value, out var id)) return false;
+        var account = await db.Users.AsNoTracking()
+            .Where(u => u.Id == id)
+            .Select(u => new { u.IsActive, u.Role })
+            .FirstOrDefaultAsync(ct);
+        return account is { IsActive: true } && account.Role.ToString() == principal!.FindFirst(RoleClaim)?.Value;
+    }
+
     internal static bool CanUseRefreshSession(User user) =>
         user.IsActive && user.Role is UserRole.Admin or UserRole.Operator;
 

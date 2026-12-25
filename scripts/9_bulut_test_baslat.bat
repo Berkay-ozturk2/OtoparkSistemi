@@ -58,7 +58,7 @@ if not exist "%ROOT%\frontend\node_modules\leaflet\package.json" (
 
 echo.
 echo Goruntu servisi aciliyor (okumalar: %API%)
-start "SharkPark BULUT - Goruntu Isleme (8000)" cmd /k "set "BACKEND_URL=%API%" && set "VISION_API_KEY=%VISION_API_KEY%" && cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+start "SharkPark BULUT - Goruntu Isleme (8000)" cmd /k "set "BACKEND_URL=%API%" && set "VISION_API_KEY=%VISION_API_KEY%" && cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8000"
 
 echo Arayuz aciliyor (veri: %API%)
 start "SharkPark BULUT - Arayuz (5174)" cmd /k "set "PROXY_API_TARGET=%API%" && set "VITE_API_URL=" && cd /d "%ROOT%\frontend" && npm run dev -- --port 5174"
