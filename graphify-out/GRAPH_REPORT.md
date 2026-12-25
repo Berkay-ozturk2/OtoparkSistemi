@@ -1,9 +1,9 @@
 # Graph Report - OtoparkSistemi  (2026-12-25)
 
 ## Corpus Check
-- 548 files · ~303,251 words
+- 548 files · ~303,272 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 48 file(s) not represented in the graph (top: (none) 18, .bat 16, .example 4)
+- Unclassified: 49 file(s) not represented in the graph (top: (none) 18, .bat 17, .example 4)
 
 ## Summary
 - 5397 nodes · 15103 edges · 211 communities (171 shown, 40 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4c82921b`
+- Built from commit: `5d556978`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -238,8 +238,8 @@
   docs/desktop-api-notes.md → backend/src/OtoparkSistemi.Api/Domain/Entities.cs
 - `2. Tehdit modeli` --references--> `mask()`  [INFERRED]
   docs/MAHREMIYET.md → vision-service/app/pipeline/tr_plate.py
-- `3.2 Düzeltme` --references--> `AuditService`  [INFERRED]
-  docs/MAHREMIYET.md → backend/src/OtoparkSistemi.Api/Services/AuditService.cs
+- `3.2 Düzeltme` --references--> `DisabledPermit`  [INFERRED]
+  docs/MAHREMIYET.md → backend/src/OtoparkSistemi.Api/Domain/Entities.cs
 
 ## Import Cycles
 - None detected.
@@ -941,7 +941,7 @@ Cohesion: 0.40
 Nodes (5): healthcheck, interval, retries, test, timeout
 
 ## Knowledge Gaps
-- **486 isolated node(s):** `Now`, `Amount`, `CreatedAt`, `EndTime`, `Id` (+481 more)
+- **486 isolated node(s):** `Amount`, `CreatedAt`, `EndTime`, `Id`, `PaidAt` (+481 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1779 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -949,16 +949,16 @@ Nodes (5): healthcheck, interval, retries, test, timeout
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `1. Kısaca` connect `AppDbContext` to `RelayCommand`, `agentStatusInfo`, `MobilityImpactService`?**
-  _High betweenness centrality (0.411) - this node is a cross-community bridge._
-- **What connects `Now`, `Amount`, `CreatedAt` to the rest of the system?**
+  _High betweenness centrality (0.392) - this node is a cross-community bridge._
+- **What connects `Amount`, `CreatedAt`, `EndTime` to the rest of the system?**
   _486 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `model.py` be split into smaller, more focused modules?**
   _Cohesion score 0.12554112554112554 - nodes in this community are weakly interconnected._
 - **Why does `useSmartGuidance()` connect `RelayCommand` to `HeroStage.jsx`, `CityMap.jsx`, `AppDbContext`?**
-  _High betweenness centrality (0.407) - this node is a cross-community bridge._
+  _High betweenness centrality (0.389) - this node is a cross-community bridge._
 - **Should `BaseCameraAgent` be split into smaller, more focused modules?**
   _Cohesion score 0.05261261261261261 - nodes in this community are weakly interconnected._
 - **Why does `MobilityImpactService` connect `MobilityImpactService` to `CancellationToken`, `AuditService.LogAsync`, `MobilityImpactService`, `DateTime`, `Program.cs`, `Dtos.cs`, `AppDbContext`?**
-  _High betweenness centrality (0.375) - this node is a cross-community bridge._
+  _High betweenness centrality (0.340) - this node is a cross-community bridge._
 - **Should `forecast-service/app/main.py` be split into smaller, more focused modules?**
   _Cohesion score 0.1225071225071225 - nodes in this community are weakly interconnected._
