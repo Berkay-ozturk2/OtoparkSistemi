@@ -540,6 +540,10 @@ export interface SlotDetailDto {
   isDisabledPermit: boolean | null;
   /** Elektrikli araç şarj ünitesi var mı (Konu 1). */
   hasCharger?: boolean;
+  /** Cebin süren ya da 30 dk içinde başlayacak rezervasyonu (araç henüz giriş yapmadı) */
+  reservedPlate?: string | null;
+  reservedFrom?: IsoDateTime | null;
+  reservedUntil?: IsoDateTime | null;
 }
 
 export interface AssignSlotRequest {

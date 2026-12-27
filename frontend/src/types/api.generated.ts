@@ -4460,6 +4460,11 @@ export interface components {
             entryTime?: string | null;
             isDisabledPermit?: boolean | null;
             hasCharger?: boolean;
+            reservedPlate?: string | null;
+            /** Format: date-time */
+            reservedFrom?: string | null;
+            /** Format: date-time */
+            reservedUntil?: string | null;
         };
         SlotDto: {
             /** Format: int32 */

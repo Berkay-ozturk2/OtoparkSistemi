@@ -210,6 +210,7 @@ tests/OtoparkSistemi.Tests/
 
 - **Doluluk:** `dolu = max(kameranın dolu dediği cep, aktif oturum sayısı)`; böylece doluluk kamerası çalışmasa da sistem
   giriş/çıkış oturumlarıyla çalışır. `boş = toplam − dolu − şu an geçerli onaylı rezervasyonlar`.
+  Başlangıç saati gelen rezervasyonun cebi, araç gelmese de bitiş saatine kadar dolu sayılır.
 - **Ücret:** `freeMinutes` (dahil) ücretsiz; süre yukarı yuvarlanan dakikayla dilime eşlenir (`min < dk ≤ max`);
   24 saati aşan her tam gün `dailyMaxFee`. Çıkış ücreti = tarife − rezervasyon ön ödemesi − ödenen.
   Ödemeden sonra `gracePeriodMinutes` içinde çıkış ücretsizdir; aşılırsa fark ücreti istenir.

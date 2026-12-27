@@ -143,6 +143,8 @@ Rezervasyon ön ödemesi `/api/payments/pay` ile `reservationId` verilerek yapı
 Rezervasyon sırasında bölgede çakışan rezervasyon sayısı bölge kapasitesini aşamaz.
 Ön ödenen tutar çıkışta oturum ücretinden düşülür.
 Rezervasyonla giren aracın cebi oturuma yazılır; araç çıkana kadar krokide boş görünmez.
+Onaylı rezervasyonun cebi başlangıçtan 30 dk önce `isReserved` olur, başlangıç saatinde `isOccupied`'a geçer (araç henüz gelmese de) ve
+bitiş saatine kadar dolu sayılır. Değişiklik en geç bir dakika içinde `SlotsUpdated` ve `SummaryUpdated` ile yayınlanır.
 Araç yalnızca girdiği otoparktan çıkabilir: başka otoparkta manuel çıkış `Denied`, kamera okuması `PendingReview` olur.
 
 **Abonelik:** başvuru (`Pending`) → yönetici onayı (`Active`, `awaitingPayment: true`) → sürücünün ödemesi (`paidAt`).
@@ -410,7 +412,7 @@ Arayüz krokiyi varsayılan olarak 3D (three.js) gösterir; WebGL yoksa, cihaz d
 
 | Yöntem | Yol | Rol | Açıklama |
 |---|---|---|---|
-| GET | `/api/operator/slots/{id}/detail` | Operator, Admin | `SlotDetailDto`: durum + atanmış aracın `plate`, `entryTime`, `isDisabledPermit` (yoksa null) |
+| GET | `/api/operator/slots/{id}/detail` | Operator, Admin | `SlotDetailDto`: durum + atanmış aracın `plate`, `entryTime`, `isDisabledPermit` (yoksa null); araç giriş yapmadıysa süren/yaklaşan rezervasyonun `reservedPlate`, `reservedFrom`, `reservedUntil` alanları |
 | POST | `/api/operator/slots/{id}/assign` | Operator, Admin | `{ plate }` — otoparktaki aktif oturumu cebe atar; önceki cebi boşaltır |
 | DELETE | `/api/operator/slots/{id}/assign` | Operator, Admin | Cepteki atamayı kaldırır, cebi boş işaretler |
 

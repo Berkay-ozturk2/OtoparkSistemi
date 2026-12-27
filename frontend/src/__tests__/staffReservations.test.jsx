@@ -13,6 +13,7 @@ vi.mock('../lot/LotContext', () => {
 });
 
 import Rezervasyonlar from '../pages/operator/Rezervasyonlar';
+import { formatDateTime } from '../utils/format';
 import { OPERATOR_LINKS, buildMenu } from '../components/nav/menuConfig';
 
 const reservation = (over) => ({
@@ -43,7 +44,7 @@ describe('Rezervasyonlar (görevli ve yönetici)', () => {
     const rows = (await screen.findAllByRole('row')).slice(1);
     expect(lastCall()).toEqual({ lot: 'GAZI', when: 'Today', plate: undefined });
 
-    for (const text of ['34 ABC 123', 'B07', 'B Bölgesi', /10[.:]00/, /12[.:]00/, /40,00/, 'Ödendi', 'Onaylandı']) {
+    for (const text of ['34 ABC 123', 'B07', 'B Bölgesi', formatDateTime(reservation().startTime), formatDateTime(reservation().endTime), /40,00/, 'Ödendi', 'Onaylandı']) {
       expect(within(rows[0]).getByText(text)).toBeInTheDocument();
     }
     expect(within(rows[1]).getByText('Ödenmedi')).toBeInTheDocument();

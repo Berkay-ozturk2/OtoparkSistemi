@@ -45,13 +45,13 @@ public class TypeCounts
     public int Free { get; set; }
 
     /// <summary>
-    /// dolu = min(toplam, max(kameranın dolu dediği, aktif oturum)),
-    /// ayrılmış = min(geçerli onaylı rezervasyon, toplam − dolu), boş = toplam − dolu − ayrılmış.
+    /// dolu = min(toplam, max(kameranın dolu dediği, aktif oturum) + saati gelmiş rezervasyonların cepleri),
+    /// ayrılmış = min(kalan geçerli onaylı rezervasyon, toplam − dolu), boş = toplam − dolu − ayrılmış.
     /// </summary>
-    public void Compute(int reservationsWanted)
+    public void Compute(int reservationsWanted, int started)
     {
-        Occupied = Math.Min(Total, Math.Max(CameraOccupied, Sessions));
-        Reserved = Math.Max(0, Math.Min(reservationsWanted, Total - Occupied));
+        Occupied = Math.Min(Total, Math.Max(CameraOccupied, Sessions) + started);
+        Reserved = Math.Max(0, Math.Min(reservationsWanted - started, Total - Occupied));
         Free = Math.Max(0, Total - Occupied - Reserved);
     }
 }
@@ -67,6 +67,9 @@ public class ZoneState(Zone zone, List<ParkingSlot> slots)
     public int ActiveSessions { get; set; }
     public HashSet<int> ReservedSlotIds { get; } = new();
 
+    /// <summary>Rezervasyon saati gelmiş cepler: araç henüz gelmese de rezervasyon bitene kadar dolu sayılır.</summary>
+    public HashSet<int> StartedSlotIds { get; } = new();
+
     public int Total => Standard.Total + Disabled.Total;
     public int Occupied => Standard.Occupied + Disabled.Occupied;
     public int Reserved => Standard.Reserved + Disabled.Reserved;
@@ -78,7 +81,11 @@ public class ZoneState(Zone zone, List<ParkingSlot> slots)
     public int EvTotal => Slots.Count(s => s.IsActive && s.HasCharger);
 
     /// <summary>Şarj üniteli ve krokiye göre boş (dolu değil, ayrılmamış) cep sayısı.</summary>
-    public int EvFree => Slots.Count(s => s.IsActive && s.HasCharger && !s.IsOccupied && !ReservedSlotIds.Contains(s.Id));
+    public int EvFree => Slots.Count(s => s.IsActive && s.HasCharger && IsFree(s));
+
+    /// <summary>Krokiye göre boş: dolu değil, ayrılmamış, rezervasyon saati gelmemiş.</summary>
+    public bool IsFree(ParkingSlot slot) =>
+        !slot.IsOccupied && !ReservedSlotIds.Contains(slot.Id) && !StartedSlotIds.Contains(slot.Id);
 
     public TypeCounts Counts(SlotType type) => type == SlotType.Disabled ? Disabled : Standard;
 }
@@ -143,7 +150,7 @@ public class OccupancySnapshot(ParkingLot lot)
     /// <summary>İlk boş cep; şarj üniteli cepler en sona bırakılır (elektrikli araçlar için boş kalsın).</summary>
     public static string? FirstFreeSlotCode(ZoneState zone, SlotType type) =>
         zone.Slots
-            .Where(s => s.IsActive && s.Type == type && !s.IsOccupied && !zone.ReservedSlotIds.Contains(s.Id))
+            .Where(s => s.IsActive && s.Type == type && zone.IsFree(s))
             .OrderBy(s => s.HasCharger)
             .ThenBy(s => s.Code, StringComparer.Ordinal)
             .Select(s => s.Code)
@@ -313,8 +320,8 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
 
     /// <summary>
     /// Doluluk kuralı (kamera olmasa da sistem çalışsın diye), her cep türü için ayrı:
-    ///  dolu = min(toplam, max(kameranın dolu dediği cep sayısı, aktif oturum sayısı))
-    ///  ayrılmış = şu an geçerli Confirmed rezervasyon sayısı (boş cep sayısıyla sınırlı)
+    ///  dolu = min(toplam, max(kameranın dolu dediği cep sayısı, aktif oturum sayısı) + saati gelmiş rezervasyonların cepleri)
+    ///  ayrılmış = saati henüz gelmemiş (30 dk içinde başlayacak) Confirmed rezervasyon sayısı (boş cep sayısıyla sınırlı)
     ///  boş = toplam − dolu − ayrılmış
     /// Engelli izinli oturumlar önce engelli cepleri doldurur (taşan kısım Standard'a sayılır), diğer oturumlar Standard'a.
     /// Kullanım dışı (IsActive=false) cepler sayılmaz. Bölge bazında aynı kural oturumun yazıldığı bölgeye göre uygulanır.
@@ -339,7 +346,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .Where(r => r.Status == ReservationStatus.Confirmed
                         && r.StartTime <= windowStart && r.EndTime > now
                         && zoneIds.Contains(r.ZoneId))
-            .Select(r => new { r.ZoneId, r.SlotType, r.SlotId })
+            .Select(r => new { r.ZoneId, r.SlotType, r.SlotId, r.StartTime })
             .ToListAsync(ct);
 
         // Rezervasyonla giren aracın cebi: kamera henüz dolu görmese de krokide boş gösterilmez
@@ -353,6 +360,14 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             .Select(v => v.SlotId)
             .ToListAsync(ct);
 
+        // Saati gelen rezervasyonun cebi dolu sayılır. Cepte zaten araç varsa cep iki kez sayılmaz;
+        // o rezervasyon "ayrılmış" sayımında kalır (gelen araca başka bir cep tutulur).
+        var startedSlots = (from r in reservations
+                            where r.SlotId.HasValue && r.StartTime <= now
+                            from s in zones.SelectMany(z => z.Slots)
+                            where s.Id == r.SlotId && s.IsActive && !s.IsOccupied && s.Type == r.SlotType && s.ZoneId == r.ZoneId
+                            select s).DistinctBy(s => s.Id).ToList();
+
         var snap = new OccupancySnapshot(lot);
         foreach (var id in violationSlotIds) snap.ViolationSlotIds.Add(id);
 
@@ -362,11 +377,14 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             var state = new ZoneState(zone, slots);
             var zoneSessions = sessions.Where(s => s.ZoneId == zone.Id).ToList();
             state.ActiveSessions = zoneSessions.Count;
+            var zoneStarted = startedSlots.Where(s => s.ZoneId == zone.Id).ToList();
+            foreach (var slot in zoneStarted) state.StartedSlotIds.Add(slot.Id);
             FillCounts(state.Standard, state.Disabled, slots,
                 permitSessions: zoneSessions.Count(s => s.IsDisabledPermit),
                 otherSessions: zoneSessions.Count(s => !s.IsDisabledPermit),
                 reservedStandard: reservations.Count(r => r.ZoneId == zone.Id && r.SlotType == SlotType.Standard),
-                reservedDisabled: reservations.Count(r => r.ZoneId == zone.Id && r.SlotType == SlotType.Disabled));
+                reservedDisabled: reservations.Count(r => r.ZoneId == zone.Id && r.SlotType == SlotType.Disabled),
+                started: zoneStarted);
 
             // Ayrılmış cepler: cebi atanmış rezervasyonlarda o cep; cebi olmayan (eski) rezervasyonlar için
             // kameranın boş gördüğü ceplerin sonundan (öneri baştan seçer)
@@ -376,7 +394,7 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
                 .ToHashSet();
             MarkReserved(state, SlotType.Standard, assigned);
             MarkReserved(state, SlotType.Disabled, assigned);
-            foreach (var slot in slots.Where(s => s.IsActive && !s.IsOccupied && arrivedSlotIds.Contains(s.Id)))
+            foreach (var slot in slots.Where(s => s.IsActive && !s.IsOccupied && arrivedSlotIds.Contains(s.Id) && !state.StartedSlotIds.Contains(s.Id)))
                 state.ReservedSlotIds.Add(slot.Id);
 
             snap.Zones.Add(state);
@@ -387,12 +405,13 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             permitSessions: sessions.Count(s => s.IsDisabledPermit),
             otherSessions: sessions.Count(s => !s.IsDisabledPermit),
             reservedStandard: reservations.Count(r => r.SlotType == SlotType.Standard),
-            reservedDisabled: reservations.Count(r => r.SlotType == SlotType.Disabled));
+            reservedDisabled: reservations.Count(r => r.SlotType == SlotType.Disabled),
+            started: startedSlots);
         return snap;
     }
 
     private static void FillCounts(TypeCounts standard, TypeCounts disabled, List<ParkingSlot> slots,
-        int permitSessions, int otherSessions, int reservedStandard, int reservedDisabled)
+        int permitSessions, int otherSessions, int reservedStandard, int reservedDisabled, List<ParkingSlot> started)
     {
         var active = slots.Where(s => s.IsActive).ToList();
         standard.Total = active.Count(s => s.Type == SlotType.Standard);
@@ -403,15 +422,15 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
         disabled.Sessions = Math.Min(permitSessions, disabled.Total);
         standard.Sessions = otherSessions + (permitSessions - disabled.Sessions);
 
-        standard.Compute(reservedStandard);
-        disabled.Compute(reservedDisabled);
+        standard.Compute(reservedStandard, started.Count(s => s.Type == SlotType.Standard));
+        disabled.Compute(reservedDisabled, started.Count(s => s.Type == SlotType.Disabled));
     }
 
     private static void MarkReserved(ZoneState state, SlotType type, HashSet<int> assignedSlotIds)
     {
         var count = state.Counts(type).Reserved;
         if (count <= 0) return;
-        var free = state.Slots.Where(s => s.IsActive && s.Type == type && !s.IsOccupied).ToList();
+        var free = state.Slots.Where(s => s.IsActive && s.Type == type && !s.IsOccupied && !state.StartedSlotIds.Contains(s.Id)).ToList();
         // Önce rezervasyona atanmış cepler (sayım kadar)
         foreach (var slot in free.Where(s => assignedSlotIds.Contains(s.Id)).Take(count))
             state.ReservedSlotIds.Add(slot.Id);
@@ -443,7 +462,8 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
     public static List<SlotDto> ToSlotDtos(OccupancySnapshot snap) =>
         snap.Zones
             .SelectMany(z => z.Slots.Select(s => new SlotDto(
-                s.Id, s.Code, snap.Lot.Code, z.Zone.Code, z.Zone.Floor, s.Type, s.IsOccupied,
+                s.Id, s.Code, snap.Lot.Code, z.Zone.Code, z.Zone.Floor, s.Type,
+                s.IsOccupied || z.StartedSlotIds.Contains(s.Id),
                 z.ReservedSlotIds.Contains(s.Id), snap.ViolationSlotIds.Contains(s.Id), s.IsActive, s.UpdatedAt,
                 s.MapX, s.MapY, s.MapW, s.MapH, s.HasCharger)))
             .ToList();

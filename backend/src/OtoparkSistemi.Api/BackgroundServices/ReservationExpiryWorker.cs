@@ -9,6 +9,7 @@ namespace OtoparkSistemi.Api.BackgroundServices;
 /// Dakikada bir:
 ///  - Bitiş zamanı geçmiş Confirmed rezervasyonlar → Expired
 ///  - 15 dakikadır ödenmemiş PendingPayment rezervasyonlar → Cancelled
+///  - Krokide görünümü zamanla değişen cepler (rezerve → dolu → boş) açık ekranlara yayınlanır
 /// </summary>
 public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProvider clock, ILogger<ReservationExpiryWorker> logger)
     : BackgroundService
@@ -20,18 +21,22 @@ public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProv
         try
         {
             using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+            var lastCheck = clock.GetUtcNow().UtcDateTime;
             do
             {
                 try
                 {
                     using var scope = scopeFactory.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                    var changed = await ApplyAsync(db, clock.GetUtcNow().UtcDateTime, stoppingToken);
+                    var now = clock.GetUtcNow().UtcDateTime;
+                    var changed = await ApplyAsync(db, now, stoppingToken);
+                    var parking = scope.ServiceProvider.GetRequiredService<ParkingService>();
+                    var notifier = scope.ServiceProvider.GetRequiredService<IRealtimeNotifier>();
+                    await BroadcastDueSlotsAsync(db, parking, notifier, lastCheck, now, stoppingToken);
+                    lastCheck = now;
                     if (changed > 0)
                     {
                         logger.LogInformation("{Count} rezervasyonun durumu güncellendi (süre aşımı).", changed);
-                        var parking = scope.ServiceProvider.GetRequiredService<ParkingService>();
-                        var notifier = scope.ServiceProvider.GetRequiredService<IRealtimeNotifier>();
                         await parking.BroadcastAllSummariesAsync(notifier, stoppingToken);
                     }
                 }
@@ -44,6 +49,31 @@ public class ReservationExpiryWorker(IServiceScopeFactory scopeFactory, TimeProv
         catch (OperationCanceledException)
         {
             // Uygulama kapanıyor
+        }
+    }
+
+    /// <summary>
+    /// Kroki rengi saatle değişir; bunu tetikleyen bir giriş/çıkış olayı yoktur. (from, to] aralığında rezervasyonu
+    /// ödenen, ayrılma penceresine giren, başlayan ya da biten cepleri yayınlar.
+    /// </summary>
+    public static async Task BroadcastDueSlotsAsync(AppDbContext db, ParkingService parking, IRealtimeNotifier notifier,
+        DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        var windowFrom = from.AddMinutes(ParkingService.ReservationEarlyArrivalMinutes);
+        var windowTo = to.AddMinutes(ParkingService.ReservationEarlyArrivalMinutes);
+        var due = await db.Reservations.AsNoTracking()
+            .Where(r => r.SlotId != null
+                        && (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.Expired)
+                        && ((r.StartTime > from && r.StartTime <= to)
+                            || (r.StartTime > windowFrom && r.StartTime <= windowTo)
+                            || (r.EndTime > from && r.EndTime <= to)
+                            || (r.PaidAt > from && r.PaidAt <= to)))
+            .Select(r => new { r.Zone!.LotId, r.Slot!.Code })
+            .ToListAsync(ct);
+        foreach (var group in due.GroupBy(x => x.LotId))
+        {
+            var lot = await db.ParkingLots.AsNoTracking().FirstAsync(l => l.Id == group.Key, ct);
+            await parking.BroadcastSlotChangesAsync(notifier, lot, group.Select(x => x.Code).Distinct().ToList(), ct);
         }
     }
 

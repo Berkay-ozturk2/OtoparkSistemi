@@ -78,13 +78,16 @@ export function useSlotDetail(slotId, options = {}) {
   });
 }
 
-/** El ile cep durumu düzeltme; başarıda kroki önbelleği SlotsUpdated gelmiş gibi güncellenir */
+/**
+ * El ile cep durumu düzeltme; başarıda kroki önbelleği SlotsUpdated gelmiş gibi güncellenir.
+ * Yanıttaki durum istenenden farklı olabilir: rezervasyon saati gelen cep boş işaretlense de dolu kalır.
+ */
 export function useOverrideSlot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ code, occupied, lot }) => overrideSlot(code, occupied, lot),
-    onSuccess: (_res, { code, occupied, lot }) => {
-      applySlotsUpdated(queryClient, [{ code, lotCode: lot, isOccupied: occupied }]);
+    onSuccess: (slot, { code, occupied, lot }) => {
+      applySlotsUpdated(queryClient, [{ code, lotCode: lot, isOccupied: occupied, ...slot }]);
     },
   });
 }

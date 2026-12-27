@@ -110,9 +110,17 @@ public class SlotAssignmentService(
             .OrderByDescending(s => s.EntryTime)
             .FirstOrDefaultAsync(ct);
         bool? permit = session == null ? null : await HasPermitAsync(session, ct);
+        // Cebin süren ya da birazdan başlayacak rezervasyonu (araç henüz giriş yapmadı)
+        var now = UtcNow;
+        var windowStart = now.AddMinutes(ParkingService.ReservationEarlyArrivalMinutes);
+        var reservation = await db.Reservations.AsNoTracking()
+            .Where(r => r.SlotId == slot.Id && r.Status == ReservationStatus.Confirmed && r.StartTime <= windowStart && r.EndTime > now)
+            .OrderBy(r => r.StartTime)
+            .FirstOrDefaultAsync(ct);
         return new SlotDetailDto(
             dto.Id, dto.Code, dto.LotCode, dto.ZoneCode, slot.Zone?.Name, dto.Floor, dto.Type,
             dto.IsOccupied, dto.IsReserved, dto.HasViolation, dto.IsActive, dto.UpdatedAt,
-            session?.Id, session?.Plate, session?.EntryTime, permit, dto.HasCharger);
+            session?.Id, session?.Plate, session?.EntryTime, permit, dto.HasCharger,
+            reservation?.Plate, reservation?.StartTime, reservation?.EndTime);
     }
 }
