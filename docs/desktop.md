@@ -45,6 +45,7 @@ uygulama yeniden yüklenir ve oturum yeni sunucu için yeniden açılır.
 | Canlı Operasyon | `/operator/canli-operasyon` | Seçili otoparkın kamerası ve son okuması, hızlı plaka arama, kompakt onay kuyruğu, kroki |
 | Onay Kuyruğu | `/operator/onay-kuyrugu` | Düşük güvenli okumayı düzeltip onaylayın veya reddedin; plakayı Manuel Geçiş'e aktarın |
 | Aktif Araçlar | `/operator/aktif-araclar` | İçerideki araçlar, gişede nakit ödeme, manuel çıkış; masaüstünde **Fiş Yazdır** |
+| Rezervasyonlar | `/operator/rezervasyonlar` | Bugünkü, yaklaşan ve geçmiş rezervasyonlar, plaka araması; yalnızca bilgi, onay ve iptal yoktur |
 | Manuel Geçiş | `/operator/manuel-gecis` | Plaka ile giriş/çıkış. `?lot=&plate=&gate=` yalnızca formu doldurur, göndermez |
 | İhlaller | `/operator/ihlaller` | Engelli yeri ihlalleri |
 | Canlı Kamera | `/operator/kamera` | Kamera seçimi, canlı MJPEG akışı, son okumalar, bariyer paneli (masaüstünde el ile açma) |

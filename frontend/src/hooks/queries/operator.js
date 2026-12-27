@@ -3,6 +3,7 @@ import {
   getActiveSessions,
   getBackendAgents,
   getGateEvents,
+  getReservations,
   getReviewQueue,
   getSlotDetail,
   getViolations,
@@ -36,6 +37,15 @@ export function useActiveSessions(lot, options = {}) {
   return useQuery({
     queryKey: queryKeys.operator.activeSessions(lot),
     queryFn: async () => asArray(await getActiveSessions(lot)),
+    ...options,
+  });
+}
+
+/** Görevli rezervasyon listesi. Araç girişinde (GateEvent) durum değiştiği için tazelenir. */
+export function useStaffReservations({ lot, when, plate } = {}, options = {}) {
+  return useQuery({
+    queryKey: queryKeys.operator.reservations({ lot, when, plate }),
+    queryFn: async () => asArray(await getReservations({ lot, when, plate })),
     ...options,
   });
 }

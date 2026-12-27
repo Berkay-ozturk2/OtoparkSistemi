@@ -158,6 +158,7 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …) |
 | GET | /api/operator/sessions/active | `[Session]` |
 | GET | /api/operator/gate-events?limit=50 | `[GateEvent]` (yeniden eskiye) |
+| GET | /api/operator/reservations?lot=&when=&plate= | `[Reservation]` (en çok 500, salt okunur); süzgeçler isteğe bağlı |
 | POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/manual-exit | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/sessions/{id}/cash-payment | gişe nakit ödemesi → `{paymentId, status, amount, message}` |
@@ -165,6 +166,10 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | POST / DELETE | /api/operator/vehicles/{id}/verify | araç sahipliğini doğrula (ruhsat görüldü) / doğrulamayı kaldır |
 | POST | /api/operator/slots/{code}/override | `{occupied:bool}` el ile cep durumu düzeltme |
 | GET | /api/operator/agents | görüntü ajanlarının son heartbeat durumu |
+
+`reservations`: `when` Türkiye takvim gününe göredir: `Today` bugüne değen, `Upcoming` yarın ve sonrasında başlayan, `Past` bugünden önce biten;
+verilmezse tüm tarihler. `plate` plakanın bir bölümü olabilir (anonimleştirilmiş kayıtlar aramada çıkmaz). `Today` ve `Upcoming` yakından uzağa,
+diğerleri yeniden eskiye sıralanır. Görevli rezervasyonu onaylayamaz ve iptal edemez: onay ödemeyle otomatik gelir, iptali sürücü yapar.
 
 `Session`: `{id, plate, zoneCode, entryTime, exitTime, durationMinutes, fee, paidAmount, isPaid, status:"Active"|"Completed"}`
 `GateEvent`: `{id, cameraId, gate, plate, confidence, decision, message, isManual, createdAt}`

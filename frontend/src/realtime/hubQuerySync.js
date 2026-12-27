@@ -89,6 +89,8 @@ export function applyGateEvent(queryClient, ev) {
   });
   // Giriş/çıkış oturum sayısını ve paneldeki gelir/aktif oturum özetini değiştirir
   invalidateSoon(queryClient, queryKeys.operator.activeSessionsAll, SUMMARY_LISTS_DELAY_MS);
+  // Rezervasyonlu araç girince/çıkınca rezervasyonun durumu da değişir
+  invalidateSoon(queryClient, queryKeys.operator.reservationsAll, SUMMARY_LISTS_DELAY_MS);
   invalidateSoon(queryClient, queryKeys.admin.dashboardAll, SUMMARY_LISTS_DELAY_MS);
 }
 

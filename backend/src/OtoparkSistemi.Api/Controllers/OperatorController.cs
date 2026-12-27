@@ -77,6 +77,25 @@ public class OperatorController(
         return Ok(sessions.Select(s => parking.ToSessionDto(s, ctx, now)).ToList());
     }
 
+    /// <summary>
+    /// Rezervasyonlar (salt okunur): lot, when (Today | Upcoming | Past) ve plate isteğe bağlı.
+    /// Onay ve iptal burada yoktur: onay ödemeyle otomatik gelir, iptali sürücü yapar.
+    /// </summary>
+    [HttpGet("reservations")]
+    public async Task<ActionResult<List<ReservationDto>>> Reservations([FromQuery] string? lot, [FromQuery] string? when, [FromQuery] string? plate,
+        [FromServices] ReservationService reservations, CancellationToken ct)
+    {
+        ReservationPeriod? period = null;
+        if (!string.IsNullOrWhiteSpace(when))
+        {
+            if (!Enum.TryParse<ReservationPeriod>(when.Trim(), ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
+                throw AppException.BadRequest("Geçersiz dönem. Today, Upcoming veya Past olmalıdır.");
+            period = parsed;
+        }
+        var lotFilter = await parking.ResolveOptionalLotAsync(lot, ct);
+        return Ok(await reservations.GetForStaffAsync(lotFilter?.Id, period, plate, ct));
+    }
+
     [HttpGet("gate-events")]
     public async Task<ActionResult<List<GateEventDto>>> GateEvents([FromQuery] string? lot, [FromQuery] int limit = 50, CancellationToken ct = default)
     {

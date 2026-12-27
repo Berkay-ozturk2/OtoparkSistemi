@@ -59,6 +59,7 @@ Giriş sayfasındaki demo hesap kartlarına tıklayınca form otomatik dolar.
 | `/operator/ihlaller` | Engelli yeri ihlalleri: otopark/durum filtresi, Çözüldü / Yanlış alarm, CSV | Operator, Admin | UC-16 |
 | `/operator/onay-kuyrugu` | Onay Kuyruğu: düşük güvenli okumalar (otopark filtresi) | Operator, Admin | UC-07 |
 | `/operator/aktif-araclar` | Aktif Araçlar: otopark filtresi, arama, nakit ödeme, manuel çıkış | Operator, Admin | UC-03, UC-02 |
+| `/operator/rezervasyonlar` | Rezervasyonlar (salt okunur): Bugün / Yaklaşan / Geçmiş / Tümü, plaka araması; park yeri, saat, ücret, ödeme ve durum | Operator, Admin | UC-04 |
 | `/operator/manuel-gecis` | Manuel giriş / çıkış (otopark seçimi) + gişede engelli izni kontrolü | Operator, Admin | UC-01, UC-02, UC-15 |
 | `/operator/kamera-testi` | Görüntü servisi: sağlık, ajanlar, canlı kare, test yüklemesi | Operator, Admin | — |
 | `/yonetim` | Yönetim paneli (otopark filtresi, "Tüm otoparklar") + "Demo verisi üret" | Admin | — |

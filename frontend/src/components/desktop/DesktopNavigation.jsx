@@ -3,8 +3,8 @@ import { ADMIN_LINKS, ADMIN_MANAGE_LINKS, ADMIN_REPORT_LINKS, OPERATOR_LINKS } f
 import ThemeToggle from '../ThemeToggle';
 import styles from './DesktopNavigation.module.css';
 
-const [monitor, queue, active, violations, manual, cameraTest, agents, camera, operations] = OPERATOR_LINKS;
-const primaryOperatorLinks = [operations, active, violations, camera];
+const [monitor, queue, active, violations, manual, cameraTest, agents, camera, operations, reservations] = OPERATOR_LINKS;
+const primaryOperatorLinks = [operations, active, reservations, violations, camera];
 const operatorTools = [monitor, queue, manual];
 const adminGroups = [
   { title: 'Operasyon', links: [...primaryOperatorLinks, ...operatorTools] },
@@ -26,7 +26,7 @@ function MenuLink({ link }) {
 export default function DesktopNavigation({ user, onLogout, classic = false }) {
   const admin = user.role === 'Admin';
   const { pathname } = useLocation();
-  const primary = admin ? [ADMIN_LINKS[0]] : classic ? [operations, active, manual, camera, violations] : primaryOperatorLinks;
+  const primary = admin ? [ADMIN_LINKS[0]] : classic ? [operations, active, reservations, manual, camera, violations] : primaryOperatorLinks;
   const groups = admin ? adminGroups : [{ title: 'Diğer işlemler', links: classic ? [monitor, queue] : operatorTools }];
 
   return (
