@@ -22,17 +22,39 @@ export function isCameraActive(agent) {
   return s === 'running' || s === 'error';
 }
 
+const isExit = (agent) => String(agent?.gate || '').toLowerCase() === 'exit';
+
 /** Giriş kameraları önce, sonra çıkış; her grupta kimliğe göre */
 export function sortPlateCameras(list) {
-  const rank = (a) => (String(a?.gate || '').toLowerCase() === 'exit' ? 1 : 0);
   return (Array.isArray(list) ? list : [])
     .filter(isPlateCamera)
-    .sort((a, b) => rank(a) - rank(b) || String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => isExit(a) - isExit(b) || String(a.id).localeCompare(String(b.id)));
+}
+
+const sameLot = (agent, lot) => String(agent?.lotCode || '').toUpperCase() === String(lot || '').toUpperCase();
+
+/**
+ * Kamera ortak mı: kendi yönündeki (giriş ya da çıkış) tek kamera, seçili otoparkı izler. Aynı yönde birden çok
+ * kamera tanımlıysa her biri kendi otoparkının kapısındadır ve taşınmaz.
+ */
+function isSharedCamera(camera, cameras) {
+  return cameras.filter((c) => isExit(c) === isExit(camera)).length === 1;
+}
+
+/** Seçili otoparkta kullanılacak plaka kameraları: otoparkın kendi kameraları ve ortak kameralar */
+export function camerasForLot(list, lot) {
+  const cameras = sortPlateCameras(list);
+  return cameras.filter((c) => sameLot(c, lot) || isSharedCamera(c, cameras));
+}
+
+/** Seçili otoparka bağlanması gereken (şu an başka otoparka bağlı) ortak kameralar */
+export function camerasToBind(list, lot) {
+  return camerasForLot(list, lot).filter((c) => !sameLot(c, lot));
 }
 
 /** Seçici için görünen ad: "Giriş · giris-1 · GAZI" */
 export function plateCameraLabel(agent) {
-  const kind = String(agent?.gate || '').toLowerCase() === 'exit' ? 'Çıkış' : 'Giriş';
+  const kind = isExit(agent) ? 'Çıkış' : 'Giriş';
   return [kind, agent?.id || '—', agent?.lotCode].filter(Boolean).join(' · ');
 }
 

@@ -46,6 +46,7 @@ class AgentManager:
         self.backend = backend
         self.agents: Dict[str, BaseCameraAgent] = {}
         self._hb_stop = threading.Event()
+        self._hb_wake = threading.Event()  # sıradaki heartbeat'i beklemeden gönder
         self._hb_thread: Optional[threading.Thread] = None
 
     # ------------------------------------------------------------------
@@ -125,11 +126,12 @@ class AgentManager:
 
     def _heartbeat_loop(self) -> None:
         while not self._hb_stop.is_set():
+            self._hb_wake.clear()
             try:
                 self.backend.send_heartbeat(self.heartbeat_payload())
             except Exception as exc:  # heartbeat asla servisi düşürmesin
                 log.debug("Heartbeat hatası: %s", exc)
-            self._hb_stop.wait(self.settings.HEARTBEAT_INTERVAL)
+            self._hb_wake.wait(self.settings.HEARTBEAT_INTERVAL)
 
     def heartbeat_payload(self) -> List[Dict[str, Any]]:
         return [a.heartbeat_info() for a in self.agents.values()]
@@ -162,24 +164,25 @@ class AgentManager:
 
     def assign(self, agent_id: str, lot_code: str, layout=None) -> Optional[BaseCameraAgent]:
         """Ajanı başka bir otoparka (doluluk ajanında: başka bir krokiye/kata) bağlar.
-        Çalışan ajan durdurulup yeni ayarla yeniden başlatılır. Değişiklik servis yeniden
-        başlayana kadar geçerlidir (kalıcı ayar için cameras.yaml)."""
+        Giriş/çıkış kamerası görüntü kesilmeden geçer; çalışan doluluk ajanı yeni krokiyle yeniden
+        başlatılır. Değişiklik servis yeniden başlayana kadar geçerlidir (kalıcı ayar için cameras.yaml)."""
         agent = self.agents.get(agent_id)
         if agent is None:
             return None
-        was_running = agent.running
-        if was_running:
-            agent.stop()
         if isinstance(agent, OccupancyAgent):
             if layout is None:
                 raise ValueError("Doluluk ajanı için cep yerleşimi (layout) gerekli")
+            was_running = agent.running
+            if was_running:
+                agent.stop()
             agent.set_layout(layout.path, layout.id, layout.lot_code)
+            if was_running:
+                self.start(agent.id)
         else:
             agent.lot_code = (lot_code or "GAZI").upper()
         log.info("[%s] otopark ataması: %s%s", agent.id, agent.lot_code,
                  f" / {layout.id}" if layout is not None and isinstance(agent, OccupancyAgent) else "")
-        if was_running:
-            self.start(agent.id)
+        self._hb_wake.set()  # arayüz yeni otoparkı bir sonraki heartbeat'i beklemeden görsün
         return agent
 
     def set_webcam(self, agent_id: str, index: int) -> Optional[BaseCameraAgent]:
@@ -238,6 +241,7 @@ class AgentManager:
 
     def shutdown(self) -> None:
         self._hb_stop.set()
+        self._hb_wake.set()
         for agent in self.agents.values():
             try:
                 agent.stop(timeout=3)

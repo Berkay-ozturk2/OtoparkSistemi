@@ -16,7 +16,9 @@
 #              paylaşılır. Aynı webcam'deki giriş ve çıkıştan birini başlatmak diğerini durdurur.
 #   enabled  : true ise servis açılırken otomatik başlar (AUTOSTART_AGENTS=true iken)
 #              false olanlar arayüzden / POST /agents/{id}/start ile başlatılabilir
-#   lotCode  : kameranın bağlı olduğu otopark kodu (GAZI, MERKEZ, AVM, HASTANE — vars. GAZI)
+#   lotCode  : kameranın servis açılırken bağlı olduğu otopark kodu (GAZI, MERKEZ, AVM, HASTANE — vars. GAZI).
+#              Tek giriş ve tek çıkış kamerası varsa bunlar arayüzde seçilen otoparka geçer. Aynı yönde (giriş
+#              ya da çıkış) birden çok kamera tanımlanırsa o yöndeki kameralar burada yazan otoparkta kalır.
 #   fps      : plaka tespitinin EN FAZLA kaç kare/sn yapılacağı (0 = donanım ne kadar izin verirse).
 #              Kamera görüntüsü bundan bağımsız olarak tam hızında okunur ve önizlenir.
 #   width/height : adıyla açılan kamerada (iriun) istenen çözünürlük (vars. .env CAMERA_WIDTH/HEIGHT = 1280x720;

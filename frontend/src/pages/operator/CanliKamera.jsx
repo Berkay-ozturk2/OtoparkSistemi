@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getGateEvents } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
 import StaffToolbar from '../../components/desktop/StaffToolbar';
+import LotSelector from '../../components/LotSelector';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
 import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import PlateBadge from '../../components/PlateBadge';
@@ -15,6 +17,8 @@ import PlateCameraBar from '../../components/operator/PlateCameraBar';
 import WebcamPicker from '../../components/operator/WebcamPicker';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
 import usePlateCameras from '../../hooks/usePlateCameras';
+import { useLot } from '../../lot/LotContext';
+import { isDesktop } from '../../platform/bridge';
 import { decisionInfo, formatCurrency, formatTime, gateLabel, timeAgo } from '../../utils/format';
 
 const READINGS = 30;
@@ -22,20 +26,28 @@ const READINGS = 30;
 /**
  * Canlı kamera: plaka tanıma kamerası (görüntü işleme servisindeki giriş/çıkış ajanı) seçimi, başlat/durdur,
  * webcam kaynağı (telefonla Iriun Webcam), canlı MJPEG akışı, son plaka okumaları ve bariyer paneli.
+ * Kameralar, okumalar ve bariyerler seçili otoparka aittir; okunan plaka o otoparka yazılır.
  * Akış doğrudan görüntü servisinden <img> ile alınır (CORS gerekmez); bariyer kontrolü yalnızca masaüstünde etkindir.
  */
 export default function CanliKamera({ classic = false }) {
+  const { lotCode, lotName } = useLot();
   const cam = usePlateCameras();
   const [events, setEvents] = useState([]);
+  const activeLot = useRef(lotCode);
 
   const { selected } = cam;
   const selectedId = selected?.id || '';
-  const lotCode = selected?.lotCode || undefined;
+
+  // Otopark değişince önceki otoparkın okumaları ekranda kalmasın
+  useEffect(() => {
+    activeLot.current = lotCode;
+    setEvents([]);
+  }, [lotCode]);
 
   const loadEvents = useCallback(async () => {
     try {
       const list = await getGateEvents(READINGS * 2, lotCode);
-      setEvents(Array.isArray(list) ? list : []);
+      if (activeLot.current === lotCode) setEvents(Array.isArray(list) ? list : []);
     } catch {
       // okumalar yüklenemezse akış yine gösterilir
     }
@@ -48,7 +60,7 @@ export default function CanliKamera({ classic = false }) {
   const { status } = useParkingHub(
     {
       onGateEvent: (ev) => {
-        if (!ev || (lotCode && ev.lotCode && ev.lotCode !== lotCode)) return;
+        if (!ev || (ev.lotCode && ev.lotCode !== lotCode)) return;
         setEvents((cur) => [ev, ...cur.filter((e) => e.id == null || e.id !== ev.id)].slice(0, READINGS * 2));
       },
       onAgentsUpdated: () => cam.reload(),
@@ -74,6 +86,8 @@ export default function CanliKamera({ classic = false }) {
 
   const actions = (
     <>
+      {/* Webde otopark üst bardan seçilir; masaüstünde üst bar olmadığından burada */}
+      {classic ? <StaffLotPicker /> : isDesktop() && <LotSelector label="Otopark" />}
       <LiveBadge status={status} />
       <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={cam.reload}>
         <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
@@ -95,7 +109,7 @@ export default function CanliKamera({ classic = false }) {
 
       {cam.cameras.length === 0 ? (
         <div className={classic ? desktopStyles.panel : 'card'}>
-          {classic ? <p className={desktopStyles.status} role="status">{cam.error ? 'Kameralar alınamadı.' : 'Plaka kamerası tanımlı değil.'}</p> : <EmptyState icon="bi-camera-video-off" title={cam.error ? 'Kameralar alınamadı' : 'Plaka kamerası tanımlı değil'}>
+          {classic ? <p className={desktopStyles.status} role="status">{cam.error ? 'Kameralar alınamadı.' : 'Bu otoparkta plaka kamerası tanımlı değil.'}</p> : <EmptyState icon="bi-camera-video-off" title={cam.error ? 'Kameralar alınamadı' : 'Bu otoparkta plaka kamerası tanımlı değil'}>
             {cam.error
               ? 'Görüntü işleme servisini başlatın (scripts klasöründeki başlatıcı); kameralar burada listelenir.'
               : 'vision-service/config/cameras.yaml dosyasına giriş ya da çıkış kamerası (type: Gate) ekleyin.'}
@@ -131,6 +145,17 @@ export default function CanliKamera({ classic = false }) {
                   <div className="small text-secondary mt-2">
                     <i aria-hidden="true" className="bi bi-info-circle me-1" />
                     Kamera durduruldu. Plaka okumak için <strong>Başlat</strong>'a basın.
+                  </div>
+                )}
+                {cam.otherLot && (
+                  <div className="alert alert-warning small d-flex flex-wrap align-items-center gap-2 mt-2 mb-0" role="status">
+                    <span>
+                      <i aria-hidden="true" className="bi bi-exclamation-triangle me-1" />
+                      Bu kamera başka bir otoparka bağlı: {lotName(cam.otherLot)}. Okunan plakalar oraya yazılır.
+                    </span>
+                    <button type="button" className="btn btn-sm btn-outline-primary ms-auto" onClick={cam.rebind}>
+                      Bu otoparka bağla
+                    </button>
                   </div>
                 )}
                 {selected?.lastError && (

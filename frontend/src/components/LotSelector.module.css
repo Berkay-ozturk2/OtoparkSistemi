@@ -1,5 +1,10 @@
 /* Otopark seçici açılır listesi: cam panel, yaylı açılış (utils/motion.js → dropdownPop) */
 .menu {
+  /* Uzun otopark adı ve adresi menüyü genişletmesin (sığmayan kısaltılır); dar ekranda iki yanda boşluk kalır */
+  --lot-menu-room: calc(100vw - 2 * var(--ap-space-2));
+  width: max-content;
+  min-width: min(20rem, var(--lot-menu-room));
+  max-width: min(28rem, var(--lot-menu-room));
   transform-origin: top left;
   margin-top: var(--ap-space-1);
   padding: var(--ap-space-1);

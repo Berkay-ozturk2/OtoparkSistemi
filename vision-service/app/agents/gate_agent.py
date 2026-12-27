@@ -40,6 +40,7 @@ class GateAgent(BaseCameraAgent):
         self.voter = voter
         self.send_crop = send_crop
         self.roi = roi  # [x1, y1, x2, y2] — yalnızca bu bölgede plaka ara (isteğe bağlı)
+        self._voting_lot = self.lot_code  # toplanan oyların ait olduğu otopark
         self.last_plate: Optional[str] = None
         self.last_plate_at: Optional[str] = None   # son kararın zamanı (UTC ISO) — Ajan Ofisi'nde gösterilir
         self.plates_decided = 0
@@ -71,6 +72,12 @@ class GateAgent(BaseCameraAgent):
             return _banner(frame, "Model bekleniyor...", (0, 140, 255))
         self._model_ready()
 
+        # Kamera çalışırken başka otoparka geçebilir: eski otoparkta toplanan oylar yenisine taşınmaz
+        lot = self.lot_code
+        if lot != self._voting_lot:
+            self.voter.reset()
+            self._voting_lot = lot
+
         work = frame
         ox, oy = 0, 0
         if self.roi:
@@ -86,7 +93,7 @@ class GateAgent(BaseCameraAgent):
                 r.track_bbox = _shift(r.track_bbox, ox, oy)
 
         for decision in self.voter.update(results, now):
-            self._emit(decision)
+            self._emit(decision, lot)
 
         self._last_tracks = self._track_labels(now)
         self._night = bool(getattr(recognizer, "last_enhanced", False))
@@ -129,7 +136,7 @@ class GateAgent(BaseCameraAgent):
         return annotated
 
     # ------------------------------------------------------------------
-    def _emit(self, decision: VoteResult) -> None:
+    def _emit(self, decision: VoteResult, lot: str) -> None:
         self.last_plate = decision.plate
         self.last_plate_at = utc_now_iso()
         self.plates_decided += 1
@@ -141,12 +148,13 @@ class GateAgent(BaseCameraAgent):
         if self.backend is None:
             return
         ts = utc_now_iso()
-        self.backend.submit(self._send, decision, image_b64, ts)
+        # Otopark karar anında sabitlenir: gönderim beklerken kamera başka otoparka geçse de araç doğru yere yazılır
+        self.backend.submit(self._send, decision, image_b64, ts, lot)
 
-    def _send(self, decision: VoteResult, image_b64: Optional[str], ts: str) -> None:
+    def _send(self, decision: VoteResult, image_b64: Optional[str], ts: str, lot: str) -> None:
         ok, body = self.backend.send_plate_event(
             self.id, self.gate, decision.plate, decision.confidence, decision.valid, image_b64, ts,
-            lot_code=self.lot_code)
+            lot_code=lot)
         if ok and isinstance(body, dict):
             self.last_decision = body
             self._overlay_text = f"{tr_plate.format_display(decision.plate)}: {body.get('decision')}"
