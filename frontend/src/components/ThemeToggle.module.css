@@ -1,42 +1,46 @@
 /*
-  From Uiverse.io by EddyBel - https://uiverse.io/EddyBel/slimy-penguin-36
-  MIT License, Copyright (c) EddyBel (Eduardo Rangel)
+  From Uiverse.io by MuhammadHasann - https://uiverse.io/MuhammadHasann/nasty-moth-15
+  MIT License, Copyright (c) MuhammadHasann (Muhammad Hasan)
 
   Tema anahtarı. Görünüm ve hareket Uiverse'teki gibi; uyarlamalar:
-  - Yatay durur: 3B eğiklik (rotateX/rotateY, perspective) kaldırıldı, süzülme hareketi kaldı.
-  - Süzülme aralığı yine 10px, ama -10..0 yerine -5..+5: menü satırında dikey ortada kalır.
-  - Onay kutusu 0 boyutlu yerine görünmez ve tam boy (klavye + ekran okuyucu + odak halkası).
+  - Ölçüler em'e çevrildi (1em = kaynaktaki 16px) ve font-size ile küçültüldü: menü satırına sığar.
+  - Dıştaki gri çerçeve (::before) anahtarın kendisi oldu; komşu düğmelerin üstüne taşmaz.
+  - Parçacıkların width animasyonu aynı yolu izleyen transform'a çevrildi (frontend/AGENTS.md §2).
+  - @container style() yerine :checked (her tarayıcıda çalışır).
+  - Onay kutusu display:none yerine görünmez (klavye + ekran okuyucu + odak halkası).
   - Renkler tokens.css --ap-switch-* (iki modda aynı).
 */
 .switch {
-  --switch-transition: 0.4s ease;
+  --switch-transition: 0.3s ease-in-out;
 
   position: relative;
-  isolation: isolate; /* ışıma (z-index:-1) anahtarın arkasında, menü zemininin önünde kalsın */
+  isolation: isolate;
   flex: none;
   display: inline-block;
-  width: 3.5em;
-  height: 2em;
-  font-size: 17px;
-  animation: float 3s ease infinite;
+  box-sizing: border-box;
+  width: 9.375em;
+  height: 5.625em;
+  font-size: 7px;
+  line-height: 0;
+  border: 1px solid var(--ap-switch-edge);
+  border-bottom: 0;
+  border-radius: var(--ap-radius-pill);
+  background-color: var(--ap-switch-frame);
 }
 
-/* Arkadaki renkli ışıma */
+/* Koyu modda alttaki mavi ışıma */
 .switch::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 50px;
-  background-color: var(--ap-switch-glow);
-  background-image: radial-gradient(at 21% 46%, var(--ap-switch-glow-1) 0px, transparent 50%),
-    radial-gradient(at 23% 25%, var(--ap-switch-glow-2) 0px, transparent 50%),
-    radial-gradient(at 20% 1%, var(--ap-switch-glow-3) 0px, transparent 50%),
-    radial-gradient(at 86% 87%, var(--ap-switch-glow-4) 0px, transparent 50%),
-    radial-gradient(at 99% 41%, var(--ap-switch-glow-5) 0px, transparent 50%),
-    radial-gradient(at 55% 24%, var(--ap-switch-glow-6) 0px, transparent 50%);
-  filter: blur(20px);
-  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: 0 1em 2.5em -2em var(--ap-switch-glow);
+  opacity: 0;
+  transition: opacity var(--switch-transition);
+}
+.switch:has(.checkbox:checked)::before {
+  opacity: 1;
 }
 
 .checkbox {
@@ -49,59 +53,116 @@
   opacity: 0;
   cursor: pointer;
 }
-.checkbox:focus-visible + .slider {
+.switch:has(.checkbox:focus-visible) {
   outline: 2px solid var(--ap-cta); /* koyu üst menüde de açık yan menüde de görünür */
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-.slider {
+.track {
   position: absolute;
-  inset: 0;
-  border-radius: 30px;
-  background-color: var(--ap-switch-track);
-  transition: background-color var(--switch-transition);
+  inset: 0.6875em;
+  box-sizing: border-box;
+  border: 1px solid var(--ap-switch-edge);
+  border-bottom: 0;
+  border-radius: var(--ap-radius-pill);
+  background-image: radial-gradient(circle at 50% -100%, var(--ap-switch-track-on) 0%, var(--ap-switch-track-on-edge) 80%);
+  transition: border-color var(--switch-transition);
 }
-
-.slider::before {
+/* Açık modda mavi geçişi örten koyu zemin */
+.track::before {
   content: '';
   position: absolute;
-  left: 0.3em;
-  bottom: 0.35em;
-  width: 1.4em;
-  height: 1.4em;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--ap-switch-track);
+  transition: opacity var(--switch-transition);
+}
+
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 0.5em;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 3.125em;
+  height: 3.125em;
+  margin-top: -1.5625em;
+  overflow: clip;
+  border: 1px solid var(--ap-switch-knob-edge);
+  border-bottom: 0;
   border-radius: 50%;
-  background-color: var(--ap-switch-knob);
-  background-image: radial-gradient(at 81% 39%, var(--ap-switch-knob-1) 0px, transparent 50%),
-    radial-gradient(at 11% 72%, var(--ap-switch-knob-2) 0px, transparent 50%),
-    radial-gradient(at 23% 20%, var(--ap-switch-knob-3) 0px, transparent 50%);
-  box-shadow: var(--ap-switch-knob-shadow);
+  background-image: radial-gradient(circle at 50% 0%, var(--ap-switch-knob-top) 0%, var(--ap-switch-frame) 100%);
   transition: transform var(--switch-transition);
 }
 
-/* Koyu mod */
-.checkbox:checked + .slider {
-  background-color: var(--ap-switch-track-on);
-}
-.checkbox:checked + .slider::before {
-  transform: translateX(1.5em);
+.icon {
+  width: 1.1em;
+  height: 1.1em;
+  fill: var(--ap-switch-star);
 }
 
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(-5px);
+/* --size, --deg, --speed bileşenden gelir */
+.sparkle {
+  --dot: calc(var(--size) * 0.09em);
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background-color: var(--ap-switch-star);
+  rotate: calc(1deg * var(--deg));
+  transform: translate(-50%, -50%);
+  animation: sparkle calc(100s / var(--speed)) linear infinite;
+  pointer-events: none;
+}
+
+@keyframes sparkle {
+  to {
+    transform: translate(calc(var(--size) * 3.125em), -50%);
   }
-  50% {
-    transform: translateY(5px);
+}
+
+/* Koyu mod */
+.checkbox:checked + .track {
+  border-color: var(--ap-switch-edge-on);
+}
+.checkbox:checked + .track::before {
+  opacity: 0;
+}
+.checkbox:checked + .track .knob {
+  overflow: visible;
+  border-color: var(--ap-switch-knob-on);
+  background-image: radial-gradient(circle at 50% 0%, var(--ap-switch-knob-on-top) 0%, var(--ap-switch-knob-on) 100%);
+  transform: translateX(calc(100% + 0.625em)) rotate(-225deg);
+}
+.checkbox:checked + .track .sparkle {
+  --dot: calc(var(--size) * 0.135em);
+
+  z-index: -1;
+  background-color: var(--ap-switch-sparkle-on);
+  /* Kaynakta genişlik de küçüldüğü için yol giderek yavaşlar; eğri bunun transform karşılığıdır */
+  animation: sparkleOn calc(100s / var(--speed)) cubic-bezier(0.333, 0.5, 0.667, 0.833) calc(10s / var(--speed)) infinite;
+}
+
+@keyframes sparkleOn {
+  to {
+    transform: translate(calc(var(--size) * 3.125em), -50%) scale(0.667);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .switch {
-    animation: none;
-  }
-  .slider,
-  .slider::before {
+  .switch::before,
+  .track,
+  .track::before,
+  .knob {
     transition: none;
+  }
+  .sparkle,
+  .checkbox:checked + .track .sparkle {
+    animation: none;
   }
 }
