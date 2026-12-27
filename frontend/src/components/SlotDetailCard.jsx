@@ -53,7 +53,7 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
 
   const st = slotState(slot);
   const dis = isDisabledSlot(slot);
-  const reqKey = `${slot.id}-${slot.isOccupied}-${slot.updatedAt}`;
+  const reqKey = `${slot.id}-${slot.isOccupied}-${slot.isReserved}-${slot.updatedAt}`;
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -80,6 +80,7 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
   }, [canManage, reqKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const assigned = canManage && detail?.id === slot.id && detail?.plate;
+  const reserved = canManage && detail?.id === slot.id && !assigned && detail?.reservedPlate;
   const canAssign = canManage && slot.isActive !== false && !assigned;
 
   useEffect(() => {
@@ -197,6 +198,11 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
               <span className="placeholder col-6" />
             ) : assigned ? (
               <PlateBadge plate={detail.plate} size="sm" />
+            ) : reserved ? (
+              <>
+                <PlateBadge plate={detail.reservedPlate} size="sm" />
+                <div className="text-secondary small">Rezervasyonlu, henüz giriş yapmadı</div>
+              </>
             ) : slot.isOccupied ? (
               <span className="text-secondary">Atanmamış (kamera algıladı)</span>
             ) : (
@@ -216,6 +222,14 @@ export default function SlotDetailCard({ slot, lotCode, canManage, zoneLabel, on
               '—'
             )}
           </dd>
+          {reserved && (
+            <>
+              <dt>Rezervasyon</dt>
+              <dd>
+                {formatDateTime(detail.reservedFrom)} – {formatDateTime(detail.reservedUntil)}
+              </dd>
+            </>
+          )}
           {assigned && dis && (
             <>
               <dt>Engelli izni</dt>

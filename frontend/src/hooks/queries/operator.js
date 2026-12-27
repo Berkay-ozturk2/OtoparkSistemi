@@ -3,6 +3,7 @@ import {
   getActiveSessions,
   getBackendAgents,
   getGateEvents,
+  getReservations,
   getReviewQueue,
   getSlotDetail,
   getViolations,
@@ -40,6 +41,15 @@ export function useActiveSessions(lot, options = {}) {
   });
 }
 
+/** Görevli rezervasyon listesi. Araç girişinde (GateEvent) durum değiştiği için tazelenir. */
+export function useStaffReservations({ lot, when, plate } = {}, options = {}) {
+  return useQuery({
+    queryKey: queryKeys.operator.reservations({ lot, when, plate }),
+    queryFn: async () => asArray(await getReservations({ lot, when, plate })),
+    ...options,
+  });
+}
+
 /** Görüntü ajanları; yanıt dizi ya da { agents } olabilir → her zaman dizi döner. AgentsUpdated ile güncellenir. */
 export function useBackendAgents(options = {}) {
   return useQuery({
@@ -68,13 +78,16 @@ export function useSlotDetail(slotId, options = {}) {
   });
 }
 
-/** El ile cep durumu düzeltme; başarıda kroki önbelleği SlotsUpdated gelmiş gibi güncellenir */
+/**
+ * El ile cep durumu düzeltme; başarıda kroki önbelleği SlotsUpdated gelmiş gibi güncellenir.
+ * Yanıttaki durum istenenden farklı olabilir: rezervasyon saati gelen cep boş işaretlense de dolu kalır.
+ */
 export function useOverrideSlot() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ code, occupied, lot }) => overrideSlot(code, occupied, lot),
-    onSuccess: (_res, { code, occupied, lot }) => {
-      applySlotsUpdated(queryClient, [{ code, lotCode: lot, isOccupied: occupied }]);
+    onSuccess: (slot, { code, occupied, lot }) => {
+      applySlotsUpdated(queryClient, [{ code, lotCode: lot, isOccupied: occupied, ...slot }]);
     },
   });
 }

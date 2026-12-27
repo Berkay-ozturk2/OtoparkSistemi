@@ -376,7 +376,10 @@ public record SlotDetailDto(
     string? Plate,
     DateTime? EntryTime,
     bool? IsDisabledPermit,
-    bool HasCharger = false);
+    bool HasCharger = false,
+    string? ReservedPlate = null,
+    DateTime? ReservedFrom = null,
+    DateTime? ReservedUntil = null);
 
 /// <summary>Aktif oturumdaki aracı cebe atama.</summary>
 public record AssignSlotRequest(string? Plate);

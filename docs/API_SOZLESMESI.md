@@ -79,7 +79,7 @@ Yanıt:
 ```
 İş kuralları:
 - `confidence < settings.confidenceThreshold` **veya** `formatValid=false` → `PendingReview` (operatör onay kuyruğuna düşer, UC-07).
-- Giriş: plakanın açık oturumu varsa `Denied` ("Araç zaten içeride"). Otopark doluysa ve plakaya ait aktif rezervasyon yoksa `Denied`. Rezervasyon varsa `Allowed`, rezervasyon `CheckedIn` olur. Aksi hâlde yeni `ParkingSession` açılır, en çok boş yeri olan bölge önerilir ve oturuma yazılır.
+- Giriş: plakanın açık oturumu varsa `Denied` ("Araç zaten içeride"). Otopark doluysa ve plakaya ait aktif rezervasyon yoksa `Denied`. Rezervasyon varsa `Allowed`, rezervasyon `CheckedIn` olur. Aksi hâlde yeni `ParkingSession` açılır ve araca **sıradaki uygun cep** verilir: oturuma yazılır, krokide dolu olur, çıkışta boşalır (`suggestedZone`, `suggestedSlot` bu cebi söyler). Sıra: zemine yakın kat, blok kodu (A, B, C …), cep kodu. Engelli cepler yalnızca izinli araca (önce onlar) verilir; ayrılmış cepler atlanır, 24 saat içinde rezervasyonu olan cepler sona, şarjlı cepler en sona kalır.
 - Çıkış: açık oturum yoksa `PendingReview`. Ücret 0 ise veya ödenmişse (ödeme sonrası `gracePeriodMinutes` içinde çıkış) `Allowed`, oturum kapanır. Aksi hâlde `Denied` + "Ödeme gerekli: 45,00 TL".
 - Her olay `GateEvent` olarak kaydedilir ve SignalR `GateEvent` yayınlanır.
 
@@ -143,6 +143,8 @@ Rezervasyon ön ödemesi `/api/payments/pay` ile `reservationId` verilerek yapı
 Rezervasyon sırasında bölgede çakışan rezervasyon sayısı bölge kapasitesini aşamaz.
 Ön ödenen tutar çıkışta oturum ücretinden düşülür.
 Rezervasyonla giren aracın cebi oturuma yazılır; araç çıkana kadar krokide boş görünmez.
+Onaylı rezervasyonun cebi başlangıçtan 30 dk önce `isReserved` olur, başlangıç saatinde `isOccupied`'a geçer (araç henüz gelmese de) ve
+bitiş saatine kadar dolu sayılır. Değişiklik en geç bir dakika içinde `SlotsUpdated` ve `SummaryUpdated` ile yayınlanır.
 Araç yalnızca girdiği otoparktan çıkabilir: başka otoparkta manuel çıkış `Denied`, kamera okuması `PendingReview` olur.
 
 **Abonelik:** başvuru (`Pending`) → yönetici onayı (`Active`, `awaitingPayment: true`) → sürücünün ödemesi (`paidAt`).
@@ -158,6 +160,7 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | POST | /api/operator/review-queue/{id}/resolve | `{correctedPlate, approve:bool}` → gate-event yanıtı ile aynı yapı (`decision`, `message`, …) |
 | GET | /api/operator/sessions/active | `[Session]` |
 | GET | /api/operator/gate-events?limit=50 | `[GateEvent]` (yeniden eskiye) |
+| GET | /api/operator/reservations?lot=&when=&plate= | `[Reservation]` (en çok 500, salt okunur); süzgeçler isteğe bağlı |
 | POST | /api/operator/manual-entry | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/manual-exit | `{plate}` → gate-event yanıtı |
 | POST | /api/operator/sessions/{id}/cash-payment | gişe nakit ödemesi → `{paymentId, status, amount, message}` |
@@ -165,6 +168,10 @@ Abonelik ödemeleri gelir raporuna girer. Ödenmemiş aboneliği sürücü geri 
 | POST / DELETE | /api/operator/vehicles/{id}/verify | araç sahipliğini doğrula (ruhsat görüldü) / doğrulamayı kaldır |
 | POST | /api/operator/slots/{code}/override | `{occupied:bool}` el ile cep durumu düzeltme |
 | GET | /api/operator/agents | görüntü ajanlarının son heartbeat durumu |
+
+`reservations`: `when` Türkiye takvim gününe göredir: `Today` bugüne değen, `Upcoming` yarın ve sonrasında başlayan, `Past` bugünden önce biten;
+verilmezse tüm tarihler. `plate` plakanın bir bölümü olabilir (anonimleştirilmiş kayıtlar aramada çıkmaz). `Today` ve `Upcoming` yakından uzağa,
+diğerleri yeniden eskiye sıralanır. Görevli rezervasyonu onaylayamaz ve iptal edemez: onay ödemeyle otomatik gelir, iptali sürücü yapar.
 
 `Session`: `{id, plate, zoneCode, entryTime, exitTime, durationMinutes, fee, paidAmount, isPaid, status:"Active"|"Completed"}`
 `GateEvent`: `{id, cameraId, gate, plate, confidence, decision, message, isManual, createdAt}`
@@ -268,7 +275,7 @@ Bu bölüm önceki bölümleri **genişletir**. Çelişki olursa bu bölüm geç
 ### 11.2 Engelli yeri kuralları ("normal araçlar park edemez")
 1. **Kapasite ayrımı:** Bir otoparkta normal araçlar için boş yer = boş **Standard** cepler. Engelli izinli araçlar için boş yer = boş Standard + boş Disabled cepler.
 2. **Giriş:** İzinsiz araç, yalnızca Disabled cepler boşsa `Denied` alır: "Otopark dolu. Kalan yerler engelli araçlara ayrılmıştır."
-   İzinli araçta öneri, boş Disabled cebi olan bölgedir (`suggestedSlot` engelli cep kodu). Yanıta `isDisabledPermit: true` eklenir.
+   İzinli araca sıradaki boş Disabled cep verilir, kalmadıysa Standard (`suggestedSlot` cep kodu). Yanıta `isDisabledPermit: true` eklenir.
 3. **Yönlendirme / öneri:** `/recommendation` normal sürücüye asla engelli cep önermez. `?disabled=true` ile izinli sürücüye engelli cep önerilir.
 4. **Rezervasyon:** Varsayılan rezervasyon Standard kapasiteden düşer. `slotType:"Disabled"` istenirse plakanın geçerli engelli izni olmalı; yoksa `403` "Engelli park yeri rezervasyonu için onaylı engelli izni gerekir".
 5. **İhlal tespiti (kamera):** Doluluk güncellemesinde bir Disabled cep **boştan doluya** geçtiğinde backend kontrol eder:
@@ -407,7 +414,7 @@ Arayüz krokiyi varsayılan olarak 3D (three.js) gösterir; WebGL yoksa, cihaz d
 
 | Yöntem | Yol | Rol | Açıklama |
 |---|---|---|---|
-| GET | `/api/operator/slots/{id}/detail` | Operator, Admin | `SlotDetailDto`: durum + atanmış aracın `plate`, `entryTime`, `isDisabledPermit` (yoksa null) |
+| GET | `/api/operator/slots/{id}/detail` | Operator, Admin | `SlotDetailDto`: durum + atanmış aracın `plate`, `entryTime`, `isDisabledPermit` (yoksa null); araç giriş yapmadıysa süren/yaklaşan rezervasyonun `reservedPlate`, `reservedFrom`, `reservedUntil` alanları |
 | POST | `/api/operator/slots/{id}/assign` | Operator, Admin | `{ plate }` — otoparktaki aktif oturumu cebe atar; önceki cebi boşaltır |
 | DELETE | `/api/operator/slots/{id}/assign` | Operator, Admin | Cepteki atamayı kaldırır, cebi boş işaretler |
 

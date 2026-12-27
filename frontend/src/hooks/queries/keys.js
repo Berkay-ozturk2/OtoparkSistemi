@@ -25,6 +25,8 @@ export const queryKeys = {
     gateEvents: ({ limit = 50, lot } = {}) => ['operator', 'gateEvents', { limit, lot }],
     activeSessionsAll: ['operator', 'activeSessions'],
     activeSessions: (lot) => ['operator', 'activeSessions', lot],
+    reservationsAll: ['operator', 'reservations'],
+    reservations: ({ lot, when, plate } = {}) => ['operator', 'reservations', { lot, when, plate }],
     agents: () => ['operator', 'agents'],
     violationsAll: ['operator', 'violations'],
     violations: ({ lot, status } = {}) => ['operator', 'violations', { lot, status }],

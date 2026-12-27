@@ -18,6 +18,14 @@ export function getActiveSessions(lot) {
   return api.get(`/api/operator/sessions/active${qs({ lot })}`);
 }
 
+/**
+ * [Reservation] (en çok 500, salt okunur) — when: Today | Upcoming | Past (boş = tüm tarihler),
+ * plate: plakanın bir bölümü, lot verilmezse tüm otoparklar
+ */
+export function getReservations({ lot, when, plate } = {}) {
+  return api.get(`/api/operator/reservations${qs({ lot, when, plate })}`);
+}
+
 /** [GateEvent] (yeniden eskiye) */
 export function getGateEvents(limit = 50, lot) {
   return api.get(`/api/operator/gate-events${qs({ lot, limit })}`);

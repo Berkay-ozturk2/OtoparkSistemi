@@ -39,6 +39,19 @@ public enum ReservationStatus
     Expired
 }
 
+/// <summary>
+/// Görevli rezervasyon listesinin dönemi; Türkiye takvim gününe göre. Her rezervasyon tek döneme girer.
+/// </summary>
+public enum ReservationPeriod
+{
+    /// <summary>Bugüne değen (dün başlayıp bugün biten dâhil)</summary>
+    Today,
+    /// <summary>Yarın ve sonrasında başlayan</summary>
+    Upcoming,
+    /// <summary>Bugünden önce biten</summary>
+    Past
+}
+
 public enum PaymentMethod
 {
     Card,

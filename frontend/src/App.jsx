@@ -43,6 +43,7 @@ const CanliIzleme = lazy(() => import('./pages/operator/CanliIzleme'));
 const CanliOperasyon = lazy(() => import('./pages/operator/CanliOperasyon'));
 const OnayKuyrugu = lazy(() => import('./pages/operator/OnayKuyrugu'));
 const AktifAraclar = lazy(() => import('./pages/operator/AktifAraclar'));
+const Rezervasyonlar = lazy(() => import('./pages/operator/Rezervasyonlar'));
 const ManuelGecis = lazy(() => import('./pages/operator/ManuelGecis'));
 const KameraTesti = lazy(() => import('./pages/operator/KameraTesti'));
 const CanliKamera = lazy(() => import('./pages/operator/CanliKamera'));
@@ -142,6 +143,7 @@ export default function App() {
           <Route path="canli-operasyon" element={page(CanliOperasyon)} />
           <Route path="onay-kuyrugu" element={<StaffPage component={OnayKuyrugu} />} />
           <Route path="aktif-araclar" element={<StaffPage component={AktifAraclar} />} />
+          <Route path="rezervasyonlar" element={<StaffPage component={Rezervasyonlar} />} />
           <Route path="ihlaller" element={<StaffPage component={Ihlaller} />} />
           <Route path="manuel-gecis" element={<StaffPage component={ManuelGecis} />} />
           <Route path="kamera" element={<StaffPage component={CanliKamera} />} />

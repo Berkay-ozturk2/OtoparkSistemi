@@ -180,8 +180,9 @@ export default function CanliIzleme({ classic = false }) {
     overrideM.mutate(
       { code, occupied, lot: lotCode },
       {
-        onSuccess: () => {
-          toast.success(`${code} cebi ${occupied ? 'DOLU' : 'BOŞ'} olarak işaretlendi.`);
+        onSuccess: (slot) => {
+          if (!occupied && slot?.isOccupied) toast.info(`${code} cebinin rezervasyon saati geldi; rezervasyon bitene kadar dolu görünür.`);
+          else toast.success(`${code} cebi ${occupied ? 'DOLU' : 'BOŞ'} olarak işaretlendi.`);
           setSlotToEdit(null);
         },
         onError: (err) => toast.error(err),

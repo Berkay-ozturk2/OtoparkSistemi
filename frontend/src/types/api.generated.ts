@@ -1594,6 +1594,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operator/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    lot?: string;
+                    when?: string;
+                    plate?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReservationDto"][];
+                        "application/json": components["schemas"]["ReservationDto"][];
+                        "text/json": components["schemas"]["ReservationDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operator/gate-events": {
         parameters: {
             query?: never;
@@ -4419,6 +4460,11 @@ export interface components {
             entryTime?: string | null;
             isDisabledPermit?: boolean | null;
             hasCharger?: boolean;
+            reservedPlate?: string | null;
+            /** Format: date-time */
+            reservedFrom?: string | null;
+            /** Format: date-time */
+            reservedUntil?: string | null;
         };
         SlotDto: {
             /** Format: int32 */

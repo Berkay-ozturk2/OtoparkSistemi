@@ -25,6 +25,7 @@ export const OPERATOR_LINKS = [
   { to: '/operator/ajan-ofisi', label: 'Ajan Ofisi', icon: 'bi-people' },
   { to: '/operator/kamera', label: 'Canlı Kamera', icon: 'bi-camera-reels' },
   { to: '/operator/canli-operasyon', label: 'Canlı Operasyon', icon: 'bi-activity' },
+  { to: '/operator/rezervasyonlar', label: 'Rezervasyonlar', icon: 'bi-calendar-check' },
 ];
 
 /** Yönetim işleri (yönetici "Yönetim" grubu): önce tanımlar, sonra onay bekleyen işler */
@@ -70,10 +71,10 @@ const HOW_LINK = PUBLIC_LINKS[4];
 const MOBILITY_LINK = PUBLIC_LINKS[5];
 const SERVICES_GROUP = { dropdown: true, label: 'Hizmetler', icon: 'bi-grid', items: [...PUBLIC_LINKS.slice(1, 4), MOBILITY_LINK] };
 const PUBLIC_GROUP = { dropdown: true, label: 'Genel', icon: 'bi-globe2', items: PUBLIC_LINKS };
-const [, , OP_ACTIVE, OP_VIOLATIONS, , OP_CAMERA_TEST, OP_AGENT_OFFICE, OP_LIVE_CAMERA, OP_LIVE_OPS] = OPERATOR_LINKS;
+const [, , OP_ACTIVE, OP_VIOLATIONS, , OP_CAMERA_TEST, OP_AGENT_OFFICE, OP_LIVE_CAMERA, OP_LIVE_OPS, OP_RESERVATIONS] = OPERATOR_LINKS;
 
-/** Görevli ekranları (görevli menüsü ve yöneticinin "Görevli" grubu aynı sırayı kullanır) */
-const OPERATOR_MENU = [OP_LIVE_OPS, OP_ACTIVE, OP_VIOLATIONS, OP_LIVE_CAMERA];
+/** Görevlinin araç listeleri: üst menü beş öğeyi aşmasın diye tek grupta */
+const VEHICLES_GROUP = { dropdown: true, label: 'Araçlar', icon: 'bi-car-front', items: [OP_ACTIVE, OP_RESERVATIONS] };
 
 /** Sürücünün hizmetleri: konum, ödeme, yol tarifi; en altta tanıtım */
 const DRIVER_SERVICES_GROUP = {
@@ -99,7 +100,7 @@ export function buildMenu(role) {
           dropdown: true,
           label: 'Görevli',
           icon: 'bi-broadcast',
-          items: [...OPERATOR_MENU, { divider: true }, OP_CAMERA_TEST, OP_AGENT_OFFICE],
+          items: [OP_LIVE_OPS, OP_ACTIVE, OP_RESERVATIONS, OP_VIOLATIONS, OP_LIVE_CAMERA, { divider: true }, OP_CAMERA_TEST, OP_AGENT_OFFICE],
         },
         PUBLIC_GROUP,
       ];
@@ -107,7 +108,7 @@ export function buildMenu(role) {
       // Görevlinin açılış ve çalışma ekranı Canlı Operasyon'dur (kroki, kamera, onay kuyruğu ve manuel geçiş
       // tek ekranda). Canlı İzleme, Onay Kuyruğu ve Manuel Geçiş oradan açılır; Kamera Testi ve Ajan Ofisi
       // teknik araçlardır, yalnızca yönetici menüsündedir.
-      return [...OPERATOR_MENU, PUBLIC_GROUP];
+      return [OP_LIVE_OPS, VEHICLES_GROUP, OP_VIOLATIONS, OP_LIVE_CAMERA, PUBLIC_GROUP];
     case 'Driver':
       // Sürücünün kendi sayfaları doğrudan üst menüde (tek tıkla); genel hizmetler tek açılır grupta
       return [...DRIVER_LINKS, DRIVER_SERVICES_GROUP];

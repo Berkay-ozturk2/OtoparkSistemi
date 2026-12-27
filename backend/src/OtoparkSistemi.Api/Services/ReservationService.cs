@@ -15,6 +15,7 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
 {
     public const int MaxDurationHours = 24;
     public const int MaxDaysAhead = 30;
+    public const int MaxStaffList = 500;
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
@@ -185,6 +186,44 @@ public class ReservationService(AppDbContext db, ParkingService parking, IPaymen
             .Where(r => r.UserId == userId)
             .OrderByDescending(r => r.StartTime)
             .ToListAsync(ct);
+        return list.Select(ToDto).ToList();
+    }
+
+    /// <summary>
+    /// Görevli listesi (salt okunur): lotId, period ve plate (içinde geçen) isteğe bağlı süzgeçlerdir.
+    /// Bugün ve yaklaşan yakından uzağa, geçmiş ve dönemsiz liste yeniden eskiye sıralanır.
+    /// </summary>
+    public async Task<List<ReservationDto>> GetForStaffAsync(int? lotId, ReservationPeriod? period, string? plate, CancellationToken ct = default)
+    {
+        var query = db.Reservations.AsNoTracking()
+            .Include(r => r.Zone).ThenInclude(z => z!.Lot)
+            .Include(r => r.Slot)
+            .AsQueryable();
+        if (lotId != null) query = query.Where(r => r.Zone!.LotId == lotId);
+
+        var today = TurkeyTime.ToLocal(Now).Date;
+        var dayStart = TurkeyTime.ToUtc(today);
+        var dayEnd = TurkeyTime.ToUtc(today.AddDays(1));
+        query = period switch
+        {
+            ReservationPeriod.Today => query.Where(r => r.StartTime < dayEnd && r.EndTime > dayStart),
+            ReservationPeriod.Upcoming => query.Where(r => r.StartTime >= dayEnd),
+            ReservationPeriod.Past => query.Where(r => r.EndTime <= dayStart),
+            _ => query
+        };
+
+        if (!string.IsNullOrWhiteSpace(plate))
+        {
+            var search = PlateHelper.Normalize(plate);
+            if (search.Length == 0) return [];
+            // Anonimleştirilmiş takma adlar rastgele harf içerir; aramada eşleşmemeli
+            query = query.Where(r => r.Plate.Contains(search) && !r.Plate.Contains(PlateHelper.AnonymizedMarker));
+        }
+
+        query = period is ReservationPeriod.Today or ReservationPeriod.Upcoming
+            ? query.OrderBy(r => r.StartTime).ThenBy(r => r.Id)
+            : query.OrderByDescending(r => r.StartTime).ThenByDescending(r => r.Id);
+        var list = await query.Take(MaxStaffList).ToListAsync(ct);
         return list.Select(ToDto).ToList();
     }
 

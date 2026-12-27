@@ -431,8 +431,8 @@ class FullDemoScenario:
                 return p
 
     def free_slot(self, slots: Dict[str, dict], prefer: Optional[str], slot_type: str = "Standard") -> Optional[str]:
-        if prefer and prefer in slots and not slots[prefer]["isOccupied"]:
-            return prefer
+        if prefer and prefer in slots:
+            return prefer  # girişte araca verilen cep; backend onu zaten dolu işaretler
         for code, sl in slots.items():
             if sl.get("type", "Standard") == slot_type and not sl["isOccupied"] and sl.get("isActive", True) \
                     and not sl.get("isReserved"):
