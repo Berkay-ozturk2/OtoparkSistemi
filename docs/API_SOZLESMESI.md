@@ -329,7 +329,9 @@ Yönetici (Admin):
 
 ### 11.4 Görüntü servisi → backend
 `plate-events`, `occupancy` gövdelerine **`lotCode`** alanı eklenir (yoksa `GAZI`). Heartbeat ajan öğelerine `lotCode` eklenir.
-Bir kamera tek otoparka bağlıdır (`cameras.yaml` içinde `lotCode`).
+Bir kamera aynı anda tek otoparka bağlıdır (servis açılırken `cameras.yaml` içindeki `lotCode`). Bir yönde (giriş ya da çıkış)
+tek plaka kamerası varsa arayüz, görevli otopark değiştirince onu `POST /agents/{id}/assign?lot=` ile seçili otoparka bağlar.
+Plaka, okumanın onaylandığı anda kameranın bağlı olduğu otoparka gönderilir. Aynı yönde birden çok kamera varsa taşınmazlar.
 
 ### 11.5 SignalR
 - `SlotsUpdated`: Slot listesi (her öğede `lotCode`). İstemci seçili otoparka göre süzer.

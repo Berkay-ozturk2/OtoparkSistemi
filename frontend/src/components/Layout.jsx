@@ -9,6 +9,7 @@ import { isDesktop } from '../platform/bridge';
 import { useAuth } from '../auth/AuthContext';
 import { ROLES } from '../auth/roles';
 import { pageTransition } from '../utils/motion';
+import useCameraLotSync from '../hooks/useCameraLotSync';
 import styles from './Layout.module.css';
 
 /** Genel sayfa düzeni: üst menü + sunucu uyarısı + içerik + alt bilgi (+ sürücüde mobil alt menü) */
@@ -22,6 +23,7 @@ export default function Layout() {
   const wide = location.pathname.startsWith('/operator') || location.pathname.startsWith('/yonetim');
   const staff = desktop && user?.role === ROLES.Operator && location.pathname.startsWith('/operator');
   const bottomNav = !desktop && showsBottomNav(user?.role);
+  useCameraLotSync(user?.role === ROLES.Operator || user?.role === ROLES.Admin);
 
   function signOut() {
     logout();

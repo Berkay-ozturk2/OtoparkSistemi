@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLot } from '../lot/LotContext';
 import { formatPercent } from '../utils/format';
 import { dropdownPop } from '../utils/motion';
+import { menuOffset } from '../utils/menuPosition';
 import styles from './LotSelector.module.css';
 
 /** Boş yer rozeti rengi: 0 → kırmızı, az → sarı, aksi → yeşil */
@@ -38,7 +39,9 @@ export default function LotSelector({
   const controlled = typeof onChange === 'function';
   const selected = controlled ? value ?? '' : ctx.lotCode;
   const [open, setOpen] = useState(false);
+  const [left, setLeft] = useState(0);
   const ref = useRef(null);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -55,6 +58,19 @@ export default function LotSelector({
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  // Menü düğmeye hizalanır ama ekranın dışına taşmaz (çizimden önce ölçülür, pencere değişince yenilenir)
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      if (!ref.current || !menuRef.current) return;
+      const button = ref.current.getBoundingClientRect();
+      setLeft(menuOffset(button, menuRef.current.offsetWidth, document.documentElement.clientWidth, align));
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [open, align, lots]);
 
   const pick = (code) => {
     if (controlled) onChange(code);
@@ -99,7 +115,9 @@ export default function LotSelector({
       <AnimatePresence>
         {open && (
           <motion.ul
-            className={`dropdown-menu d-block ${align === 'end' ? 'dropdown-menu-end' : ''} lot-selector-menu ${styles.menu} ${align === 'end' ? styles.alignEnd : ''}`}
+            ref={menuRef}
+            style={{ left }}
+            className={`dropdown-menu d-block lot-selector-menu ${styles.menu} ${align === 'end' ? styles.alignEnd : ''}`}
             role="listbox"
             {...dropdownPop}
           >

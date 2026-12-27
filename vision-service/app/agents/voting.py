@@ -51,7 +51,9 @@ class PlateTracker:
         return max((len(iz.okumalar) for iz in self.tracks if not iz.kaydedildi), default=0)
 
     def reset(self) -> None:
+        """Yarım kalan oyları ve tekrar önleme geçmişini siler (kamera başka otoparka geçti)."""
         self._tracker.izler = []
+        self._tracker.son_kayit = {}
 
     # ------------------------------------------------------------------
     def update(self, results: Sequence[Any], now: float) -> List[VoteResult]:

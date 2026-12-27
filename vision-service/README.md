@@ -300,8 +300,11 @@ Ortam değişkenleri `.env` değerlerini ezer.
 
 ## Çoklu otopark (v2)
 
-Her kamera tek bir otoparka bağlıdır: `config/cameras.yaml` içinde `lotCode: GAZI | MERKEZ | AVM | HASTANE`.
-Görüntü servisi bu kodu plaka ve doluluk olaylarına `lotCode` olarak ekler. `/recognize` ve `/occupancy/analyze`
+Her kamera aynı anda tek bir otoparka bağlıdır; servis açılırken `config/cameras.yaml` içindeki
+`lotCode: GAZI | MERKEZ | AVM | HASTANE` geçerlidir. Tek giriş ve tek çıkış kamerası varsa bunlar arayüzde seçilen
+otoparka geçer (görüntü kesilmez) ve okunan plaka o otoparka yazılır. Aynı yönde birden çok kamera tanımlanırsa
+her biri kendi otoparkında kalır.
+Görüntü servisi otopark kodunu plaka ve doluluk olaylarına `lotCode` olarak ekler. `/recognize` ve `/occupancy/analyze`
 uç noktaları `?lot=AVM` gibi bir otopark parametresi alır (varsayılan `GAZI`).
 
 Simülatör artık backend'deki tüm otoparkları ve engelli cepleri kullanır; ara sıra izinsiz bir aracı engelli cebe
