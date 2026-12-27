@@ -49,6 +49,11 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
             ? (input.IsManual ? "manuel" : "bilinmiyor")
             : Truncate(input.CameraId.Trim(), 50);
 
+        // Aynı plakanın (girişte otoparkın da) eşzamanlı istekleri sıraya girer: karar ve kayıt tek işlemdir
+        await using var tx = input.Gate == GateType.Entry
+            ? await WriteLock.ForLotAndPlateAsync(db, lot.Id, plate, ct)
+            : await WriteLock.ForPlateAsync(db, plate, ct);
+
         Outcome outcome;
         if (plate.Length == 0)
         {
@@ -114,6 +119,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         }
 
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
 
         await notifier.GateEventAsync(ToBroadcast(ev));
         if (isReview)

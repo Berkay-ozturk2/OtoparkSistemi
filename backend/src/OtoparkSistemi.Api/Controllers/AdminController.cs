@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OtoparkSistemi.Api.Data;
 using OtoparkSistemi.Api.Domain;
 using OtoparkSistemi.Api.Dtos;
+using OtoparkSistemi.Api.Hubs;
 using OtoparkSistemi.Api.Services;
 
 namespace OtoparkSistemi.Api.Controllers;
@@ -19,6 +20,7 @@ public class AdminController(
     AuditService audit,
     IRealtimeNotifier notifier,
     PlateAnonymizer anonymizer,
+    HubConnectionRegistry hubConnections,
     TimeProvider clock) : ControllerBase
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -167,9 +169,11 @@ public class AdminController(
 
         if (!string.IsNullOrWhiteSpace(r.FullName)) account.FullName = r.FullName.Trim();
         if (r.Phone != null) account.Phone = r.Phone.Trim();
+        var accessChanged = (r.Role.HasValue && r.Role.Value != account.Role) || r.IsActive == false;
         if (r.Role.HasValue) account.Role = r.Role.Value;
         if (r.IsActive.HasValue) account.IsActive = r.IsActive.Value;
         await db.SaveChangesAsync(ct);
+        if (accessChanged) hubConnections.Disconnect(account.Id);
         await audit.LogAsync("Kullanıcı güncellendi", $"#{account.Id} {account.Email} rol: {account.Role}, aktif: {account.IsActive}", ct: ct);
         return Ok(AdminUserDto.From(account));
     }
@@ -181,6 +185,7 @@ public class AdminController(
         var account = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct) ?? throw AppException.NotFound("Kullanıcı bulunamadı.");
         db.Users.Remove(account);
         await db.SaveChangesAsync(ct);
+        hubConnections.Disconnect(id);
         await audit.LogAsync("Kullanıcı silindi", $"#{id} {account.Email}", ct: ct);
         return NoContent();
     }

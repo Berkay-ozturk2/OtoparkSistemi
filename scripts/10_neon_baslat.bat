@@ -58,7 +58,7 @@ goto :digerleri
 echo Backend hazir (Neon).
 
 :digerleri
-start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8000"
 REM Doluluk tahmin servisi: ortami yoksa kendisi kurar; kapali kalirsa backend anlik degerle calisir
 call :port_acik 8100
 if errorlevel 1 start "SharkPark - Tahmin (8100)" cmd /k ""%ROOT%\scripts\tahmin_servisi.bat""

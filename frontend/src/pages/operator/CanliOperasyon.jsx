@@ -6,13 +6,25 @@ import useParkingLive from '../../realtime/useParkingLive';
 import { useBackendAgents, useGateEvents, useOperatorQueue } from '../../hooks/queries/operator';
 import { queryKeys } from '../../hooks/queries/keys';
 import { useLot } from '../../lot/LotContext';
+import { useAuth } from '../../auth/AuthContext';
+import { ROLES } from '../../auth/roles';
+import { isDesktop } from '../../platform/bridge';
 import PageHeader from '../../components/PageHeader';
+import LotSelector from '../../components/LotSelector';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import LiveBadge from '../../components/LiveBadge';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
+import ParkingMap from '../../components/ParkingMap';
+import PlateSearch from '../../components/operator/PlateSearch';
+import styles from './CanliOperasyon.module.css';
 import ParkingView from '../../components/ParkingView';
 import { SkeletonMap } from '../../components/Skeleton';
 import ReviewQueueList from '../../components/operator/ReviewQueueList';
+import ReviewCard from '../../components/operator/ReviewCard';
+import DesktopReviewTable from '../../components/operator/DesktopReviewTable';
+import DesktopOccupancySummary from '../../components/operator/DesktopOccupancySummary';
 import ManualGatePanel from '../../components/operator/ManualGatePanel';
 import useNow from '../../hooks/useNow';
 import SnapshotPreview from '../../features/operator/camera-test/components/SnapshotPreview';
@@ -20,11 +32,30 @@ import { createLatest } from '../../utils/latest';
 import { findActiveSession } from '../../utils/manualPrefill';
 import { normalizePlate, plateError } from '../../utils/plate';
 import { splitStaleReviews } from '../../utils/reviewQueue';
-import { cameraKind } from '../../utils/agentStatus';
+import { agentStatusInfo, cameraKind } from '../../utils/agentStatus';
+import { isCameraRunning } from '../../utils/plateCamera';
 import { decisionInfo, formatDateTime, formatPercent, formatTime, gateLabel } from '../../utils/format';
 
 const EMPTY = [];
 const QUEUE_PREVIEW = 6;
+const DATA_CONNECTION_LABELS = {
+  connected: 'Veri bağlantısı açık',
+  connecting: 'Veri bağlantısı kuruluyor…',
+  reconnecting: 'Veri bağlantısı yeniden kuruluyor…',
+  disconnected: 'Veri bağlantısı kapalı',
+};
+
+function cameraStatus(camera, query) {
+  if (query.isPending) return 'Kameralar yükleniyor…';
+  if (query.error) return 'Kamera durumu alınamadı';
+  if (!camera) return 'Kamera bulunamadı';
+  if (!camera.isOnline) return 'Kamera çevrim dışı';
+  return `Kamera durumu · ${agentStatusInfo(camera.status).label}`;
+}
+
+function cameraPriority(camera) {
+  return Number(!camera.isOnline || !isCameraRunning(camera)) * 2 + Number(cameraKind(camera) !== 'Giriş');
+}
 
 /**
  * Canlı Operasyon: görevlinin açılış ekranı ve tek ekranda çalıştığı yer — seçili otoparkın kamerası ve
@@ -32,12 +63,13 @@ const QUEUE_PREVIEW = 6;
  * aynı ekranda yan panelde açılır; aktarılan plaka yalnızca formu doldurur, göndermez.
  */
 export default function CanliOperasyon() {
+  const { role } = useAuth();
   const queryClient = useQueryClient();
   const now = useNow();
   const { lotCode, lotName } = useLot();
 
   const live = useParkingLive({}, { withAuth: true });
-  const { lot, slots, zones, loading: mapLoading, error: mapError, lastUpdate, hubStatus, reload } = live;
+  const { lot, slots, zones, summary, loading: mapLoading, error: mapError, lastUpdate, hubStatus, reload } = live;
   const queueQ = useOperatorQueue(lotCode);
   const eventsQ = useGateEvents({ limit: 50, lot: lotCode });
   const agentsQ = useBackendAgents();
@@ -53,16 +85,18 @@ export default function CanliOperasyon() {
     () =>
       (agentsQ.data || EMPTY)
         .filter((a) => !lotCode || !a.lotCode || String(a.lotCode).toUpperCase() === String(lotCode).toUpperCase())
-        .sort((a, b) => Number(cameraKind(b) === 'Giriş') - Number(cameraKind(a) === 'Giriş') || String(a.id).localeCompare(String(b.id))),
+        .sort((a, b) => cameraPriority(a) - cameraPriority(b) || String(a.id).localeCompare(String(b.id))),
     [agentsQ.data, lotCode],
   );
 
-  // Kamera seçimi: otopark değişince ya da seçili kamera kaybolunca ilk (tercihen giriş) kamerası
-  const [cameraId, setCameraId] = useState('');
-  useEffect(() => {
-    if (!cameras.some((c) => c.id === cameraId)) setCameraId(cameras[0]?.id || '');
-  }, [cameras, cameraId]);
-  const camera = cameras.find((c) => c.id === cameraId) || null;
+  // Elle seçilen kamera aynı otoparkta korunur; varsayılan seçim ajan durumu değiştikçe güncellenir.
+  const [cameraSelection, setCameraSelection] = useState(null);
+  const preferredCamera = cameraSelection?.lotCode === lotCode
+    ? cameras.find((c) => c.id === cameraSelection?.id)
+    : null;
+  const camera = preferredCamera || cameras[0];
+  const cameraId = camera?.id || '';
+  const cameraRunning = Boolean(camera?.isOnline && isCameraRunning(camera));
   const lastReading = useMemo(() => events.find((e) => camera && e.cameraId === camera.id) || null, [events, camera]);
 
   // Hızlı plaka arama (otopark değişince ya da yazınca sonuç temizlenir; eski yanıt yenisini ezmez)
@@ -107,19 +141,74 @@ export default function CanliOperasyon() {
       Array.isArray(list) ? list.filter((i) => i.id !== id) : list,
     );
 
+  // Masaüstü: kendi araç çubuğu ve yerleşimi (webde üst bar + sayfa başlığı kullanılır)
+  const desktop = isDesktop();
+  const classic = desktop && role === ROLES.Operator;
+  const panel = desktop ? styles.panel : 'card';
+  const panelHeader = desktop ? styles.panelHeader : 'card-header';
+  const parkingMap = (
+    <div className={panel}>
+      <div className={`${panelHeader} d-flex flex-wrap align-items-center gap-2`}>
+        <i aria-hidden="true" className="bi bi-map text-accent" />
+        Doluluk krokisi
+        <span className="small text-secondary fw-normal ms-auto">
+          {lastUpdate ? `Son güncelleme ${formatTime(lastUpdate, true)}` : 'Kroki verisi bekleniyor…'}
+        </span>
+        <Link to="/operator" className={classic ? desktopStyles.toolButton : 'btn btn-sm btn-light'}>
+          {desktop ? 'Krokiyi aç' : "Canlı İzleme'de aç"}
+        </Link>
+      </div>
+      <div className={desktop ? styles.mapBody : 'card-body'}>
+        <ErrorAlert error={mapError} onRetry={reload} className="mb-3" />
+        {desktop && <DesktopOccupancySummary summary={summary} />}
+        {mapLoading ? <SkeletonMap label="Kroki yükleniyor…" /> : desktop ? (
+          <ParkingMap lot={lot} slots={slots} zones={zones} minWidth={0} showControls={false} showLegend={false} />
+        ) : <ParkingView lot={lot} lotCode={lotCode} slots={slots} zones={zones} />}
+      </div>
+    </div>
+  );
+
   return (
-    <div>
-      <PageHeader
+    <div className={desktop ? `${styles.desktop} ${classic ? styles.classic : ''}` : undefined}>
+      {desktop ? (
+        <header className={styles.toolbar}>
+          <h1>Canlı Operasyon</h1>
+          {classic ? <StaffLotPicker /> : <LotSelector label="Otopark" />}
+          <LiveBadge status={hubStatus} labels={DATA_CONNECTION_LABELS} />
+          {classic && (
+            <button type="button" className={desktopStyles.toolButton} onClick={() => openManual('', 'Entry')}>
+              <i aria-hidden="true" className="bi bi-sign-turn-right" /> Manuel Geçiş
+            </button>
+          )}
+          <div className={styles.search}>
+            <PlateSearch
+              query={query}
+              onQueryChange={(value) => {
+                setQuery(value.toUpperCase());
+                latest.invalidate();
+                setSearch(null);
+                setSearching(false);
+              }}
+              onSubmit={runSearch}
+              searching={searching}
+              result={search}
+              onManual={openManual}
+              compact
+              classic={classic}
+            />
+          </div>
+        </header>
+      ) : <PageHeader
         icon="bi-activity"
         title="Canlı Operasyon"
         subtitle={`${lot?.name || lotName(lotCode)} · kamera, onay kuyruğu, hızlı plaka arama ve kroki tek ekranda.`}
         badge={freshCount > 0 ? <span className="badge rounded-pill text-bg-warning fs-6">{freshCount} onay bekliyor</span> : null}
         actions={<LiveBadge status={hubStatus} />}
-      />
+      />}
 
-      <div className="row g-4 mb-4">
-        <div className="col-xl-5 d-flex flex-column gap-4">
-          <div className="card">
+      <div className={desktop ? styles.workspace : 'row g-4 mb-4'}>
+        <div className={desktop ? styles.monitor : 'col-xl-5 d-flex flex-column gap-4'}>
+          {!desktop && <div className="card">
             <div className="card-header">
               <i aria-hidden="true" className="bi bi-search me-2 text-accent" />
               Hızlı plaka arama
@@ -160,19 +249,19 @@ export default function CanliOperasyon() {
                 </div>
               )}
             </div>
-          </div>
+          </div>}
 
-          <div className="card">
-            <div className="card-header d-flex flex-wrap align-items-center gap-2">
+          <div className={panel}>
+            <div className={`${panelHeader} d-flex flex-wrap align-items-center gap-2`}>
               <i aria-hidden="true" className="bi bi-camera-video text-accent" />
               <label className="fw-semibold mb-0" htmlFor="co-camera">
                 Kamera
               </label>
               <select
                 id="co-camera"
-                className="form-select form-select-sm w-auto"
+                className={classic ? desktopStyles.field : 'form-select form-select-sm w-auto'}
                 value={cameraId}
-                onChange={(e) => setCameraId(e.target.value)}
+                onChange={(e) => setCameraSelection({ lotCode, id: e.target.value })}
                 disabled={!cameras.length}
                 aria-label="Seçili otoparkın kamerası"
               >
@@ -180,7 +269,7 @@ export default function CanliOperasyon() {
                 {cameras.map((c) => (
                   <option key={c.id} value={c.id}>
                     {cameraKind(c)} · {c.id}
-                    {c.isOnline ? '' : ' (çevrim dışı)'}
+                    {c.isOnline ? ` · ${agentStatusInfo(c.status).label}` : ' · Çevrim dışı'}
                   </option>
                 ))}
               </select>
@@ -188,9 +277,16 @@ export default function CanliOperasyon() {
                 Canlı Kamera
               </Link>
             </div>
-            <div className="card-body">
-              <SnapshotPreview agentId={cameraId || null} running={!!camera?.isOnline} />
-              <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <div className={desktop ? styles.cameraBody : 'card-body'}>
+              {desktop && <p role="status" className="small fw-semibold mb-2">{cameraStatus(camera, agentsQ)}</p>}
+              {(!desktop || camera) && (
+                <SnapshotPreview
+                  agentId={cameraId || null}
+                  running={cameraRunning}
+                  frameClassName={desktop ? styles.cameraFrame : undefined}
+                />
+              )}
+              <div className={`d-flex flex-wrap align-items-center gap-2 ${desktop ? 'mt-2' : 'mt-3'}`}>
                 <span className="small text-secondary">Son okuma:</span>
                 {lastReading ? (
                   <>
@@ -206,55 +302,60 @@ export default function CanliOperasyon() {
               </div>
             </div>
           </div>
+          {desktop && parkingMap}
         </div>
 
-        <div className="col-xl-7">
-          <div className="card h-100">
-            <div className="card-header d-flex flex-wrap align-items-center gap-2">
+        <div className={desktop ? styles.queue : 'col-xl-7'}>
+          <div className={`${panel} h-100`}>
+            <div className={`${panelHeader} d-flex flex-wrap align-items-center gap-2`}>
               <i aria-hidden="true" className="bi bi-ui-checks text-accent" />
               Onay Kuyruğu
-              <span className="badge rounded-pill text-bg-warning">{freshCount}</span>
+              <span className="badge rounded-pill text-bg-warning">{desktop ? queue.length : freshCount}</span>
               <div className="ms-auto d-flex gap-2">
-                <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => openManual('', 'Entry')}>
+                {!classic && <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => openManual('', 'Entry')}>
                   <i aria-hidden="true" className="bi bi-sign-turn-right me-1" />
                   Manuel Geçiş
-                </button>
-                <Link to="/operator/onay-kuyrugu" className="btn btn-sm btn-light">
+                </button>}
+                {!desktop && <Link to="/operator/onay-kuyrugu" className="btn btn-sm btn-light">
                   Tümü
-                </Link>
+                </Link>}
               </div>
             </div>
-            <div className="card-body p-0">
-              <ErrorAlert error={queueQ.error} onRetry={() => queueQ.refetch()} className="m-3" />
-              <ReviewQueueList
-                items={queue}
-                now={now}
-                onResolved={onResolved}
-                onManual={(plate, it) => openManual(plate, it.gate)}
-                limit={QUEUE_PREVIEW}
-                moreTo="/operator/onay-kuyrugu"
-              />
+            <div className={desktop ? styles.queueBody : 'card-body p-0'} tabIndex={desktop ? 0 : undefined} aria-label={desktop ? 'Bekleyen okumalar' : undefined}>
+              <ErrorAlert error={queueQ.error} onRetry={() => queueQ.refetch()} className={desktop ? 'm-2' : 'm-3'} />
+              {classic ? (
+                <DesktopReviewTable
+                  key={lotCode}
+                  queue={queue}
+                  pending={queueQ.isPending}
+                  error={queueQ.error}
+                  onResolved={onResolved}
+                  onManual={(plate, item) => openManual(plate, item.gate)}
+                />
+              ) : desktop ? (
+                queue.length ? (
+                  <ul className={styles.queueList}>
+                    {queue.map((item) => (
+                      <ReviewCard key={item.id} item={item} compact onResolved={onResolved} onManual={(plate, it) => openManual(plate, it.gate)} />
+                    ))}
+                  </ul>
+                ) : !queueQ.error && <p className={styles.queueStatus} role="status">{queueQ.isPending ? 'Kuyruk yükleniyor…' : 'Bekleyen okuma yok.'}</p>
+              ) : (
+                <ReviewQueueList
+                  items={queue}
+                  now={now}
+                  onResolved={onResolved}
+                  onManual={(plate, it) => openManual(plate, it.gate)}
+                  limit={QUEUE_PREVIEW}
+                  moreTo="/operator/onay-kuyrugu"
+                />
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header d-flex flex-wrap align-items-center gap-2">
-          <i aria-hidden="true" className="bi bi-map text-accent" />
-          Doluluk krokisi
-          <span className="small text-secondary fw-normal ms-auto">
-            {lastUpdate ? `Son güncelleme ${formatTime(lastUpdate, true)}` : 'Kroki verisi bekleniyor…'}
-          </span>
-          <Link to="/operator" className="btn btn-sm btn-light">
-            Canlı İzleme&apos;de aç
-          </Link>
-        </div>
-        <div className="card-body">
-          <ErrorAlert error={mapError} onRetry={reload} className="mb-3" />
-          {mapLoading ? <SkeletonMap label="Kroki yükleniyor…" /> : <ParkingView lot={lot} lotCode={lotCode} slots={slots} zones={zones} />}
-        </div>
-      </div>
+      {!desktop && parkingMap}
 
       <ManualGatePanel
         open={!!manual}

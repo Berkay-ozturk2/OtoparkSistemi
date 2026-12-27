@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import BarrierIndicator from '../BarrierIndicator';
 import { useToast } from '../Toast';
 import { canControlGate, gateId, getGateStatus, openGate } from '../../platform/bridge';
+import desktopStyles from '../desktop/StaffWorkspace.module.css';
+import { gateLabel } from '../../utils/format';
 
 const OPEN_MS = 5000; // bariyerin açık kalacağı süre (Rust sınırı 1–10000 ms)
 const EVENT_OPEN_MS = 8000; // web'de: onaylı geçişten sonra bariyeri açık göster
@@ -15,7 +17,7 @@ const isOpenStatus = (s) => s === 'mockOpen';
  *  lotCode : otopark kodu (bariyer kimliği bundan üretilir)
  *  events  : { Entry?: GateEvent, Exit?: GateEvent } — kameranın son okumaları
  */
-export default function BarrierPanel({ lotCode, events = {} }) {
+export default function BarrierPanel({ lotCode, events = {}, classic = false }) {
   const toast = useToast();
   const desktop = canControlGate();
   const [status, setStatus] = useState({ Entry: null, Exit: null });
@@ -63,24 +65,31 @@ export default function BarrierPanel({ lotCode, events = {} }) {
     !!ev && ev.decision === 'Allowed' && Date.now() - new Date(ev.createdAt).getTime() < EVENT_OPEN_MS;
 
   return (
-    <div className="card h-100">
-      <div className="card-header d-flex align-items-center gap-2">
+    <div className={classic ? desktopStyles.panel : 'card h-100'}>
+      <div className={classic ? desktopStyles.panelHeader : 'card-header d-flex align-items-center gap-2'}>
         <i aria-hidden="true" className="bi bi-sign-stop text-accent" />
         Bariyerler
         <span className="ms-auto small text-secondary fw-normal">{lotCode || '—'}</span>
       </div>
-      <div className="card-body">
+      <div className={classic ? desktopStyles.panelBody : 'card-body'}>
         <div className="row g-3">
           {['Entry', 'Exit'].map((gate) => {
             const isOpen = desktop ? isOpenStatus(status[gate]) : recentlyAllowed(events[gate]);
             return (
               <div className="col-md-6" key={gate}>
-                <BarrierIndicator gate={gate} open={isOpen} event={events[gate] || null} size="sm" />
+                {classic ? (
+                  <div className={desktopStyles.resultLine}>
+                    <strong>{gateLabel(gate)}</strong>
+                    <span className="ms-2">
+                      {status[gate] === 'mockOpen' ? 'Simülasyon · Açık' : status[gate] === 'mockClosed' ? 'Simülasyon · Kapalı' : 'Durum bilgisi yok'}
+                    </span>
+                  </div>
+                ) : <BarrierIndicator gate={gate} open={isOpen} event={events[gate] || null} size="sm" />}
                 {desktop && (
                   <div className="d-flex align-items-center gap-2 mt-2">
-                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => open(gate)} disabled={!!busy || !lotCode}>
+                    <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-sm btn-outline-primary'} onClick={() => open(gate)} disabled={!!busy || !lotCode}>
                       {busy === gate ? <span className="spinner-border spinner-border-sm me-1" /> : <i aria-hidden="true" className="bi bi-door-open me-1" />}
-                      Bariyeri aç
+                      {classic ? 'Simülasyonda aç' : 'Bariyeri aç'}
                     </button>
                     {status[gate] === 'unknown' && <span className="small text-warning">Durum okunamadı</span>}
                   </div>
@@ -89,12 +98,12 @@ export default function BarrierPanel({ lotCode, events = {} }) {
             );
           })}
         </div>
-        <div className="small text-secondary mt-3">
+        {!classic && <div className="small text-secondary mt-3">
           <i aria-hidden="true" className="bi bi-info-circle me-1" />
           {desktop
             ? 'El ile açma yalnızca yerel bariyeri açar, geçiş kaydı oluşturmaz. Araç kaydı için Manuel Geçiş ekranını kullanın.'
             : 'Bariyer kontrolü masaüstü uygulamasındadır; burada son onaylı geçişe göre durum gösterilir.'}
-        </div>
+        </div>}
       </div>
     </div>
   );

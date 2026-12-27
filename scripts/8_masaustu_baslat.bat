@@ -55,7 +55,7 @@ call :port_acik 8000
 if not errorlevel 1 goto :goruntu_zaten
 if not exist "%ROOT%\vision-service\.venv\Scripts\activate.bat" goto :goruntu_kurulu_degil
 echo Goruntu servisi aciliyor: http://localhost:8000
-start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+start "SharkPark - Goruntu Isleme (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && uvicorn app.main:app --host 127.0.0.1 --port 8000"
 goto :ayar
 
 :goruntu_zaten

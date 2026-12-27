@@ -29,7 +29,8 @@ const ACCOUNTS = [
 ];
 
 /** onPick(email, password) — formu doldurur, göndermez */
-export default function DevQuickLogin({ onPick }) {
+export default function DevQuickLogin({ onPick, staffOnly = false }) {
+  const accounts = staffOnly ? ACCOUNTS.filter(({ role }) => role !== 'Sürücü') : ACCOUNTS;
   return (
     <div>
       <hr className="my-4" />
@@ -38,7 +39,7 @@ export default function DevQuickLogin({ onPick }) {
         Hızlı test girişi <span className="badge text-bg-warning ms-1">yalnızca geliştirme</span>
       </div>
       <div className="d-flex flex-column gap-1">
-        {ACCOUNTS.map((a) => (
+        {accounts.map((a) => (
           <button
             type="button"
             key={a.email}

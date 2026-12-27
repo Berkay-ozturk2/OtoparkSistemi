@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.access_guard import AccessGuard
 from app.agents.manager import AgentManager
 from app.agents.shared_camera import probe_webcams
 from app.backend_client import BackendClient, utc_now_iso
@@ -76,6 +77,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# En son eklenen en dışta çalışır: izinsiz istek hiçbir uç noktaya (belgeler dâhil) ulaşmaz
+app.add_middleware(AccessGuard, local_only=settings.LOCAL_ONLY, origins=settings.cors_origins)
 
 
 # ----------------------------------------------------------------------

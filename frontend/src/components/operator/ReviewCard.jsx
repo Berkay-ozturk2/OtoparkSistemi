@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { resolveReview } from '../../api/operator';
 import PlateBadge from '../PlateBadge';
+import DesktopReviewRow from './DesktopReviewRow';
 import { useToast } from '../Toast';
 import { isValidPlate, normalizePlate } from '../../utils/plate';
 import { decisionInfo, formatDateTime, formatPercent, gateLabel, timeAgo, toImageSrc } from '../../utils/format';
@@ -12,7 +13,7 @@ import { decisionInfo, formatDateTime, formatPercent, gateLabel, timeAgo, toImag
  *  lotLabel   : otopark adı (tüm otoparklar gösteriliyorsa)
  *  onManual   : (plate, item) => void — verilirse "Manuel Geçiş" düğmesi görünür (formu doldurur, göndermez)
  */
-export default function ReviewCard({ item, onResolved, lotLabel, onManual }) {
+export default function ReviewCard({ item, onResolved, lotLabel, onManual, compact = false, expanded = false }) {
   const toast = useToast();
   const [plate, setPlate] = useState(normalizePlate(item.plateRead));
   const [busy, setBusy] = useState(null); // 'approve' | 'reject'
@@ -40,6 +41,22 @@ export default function ReviewCard({ item, onResolved, lotLabel, onManual }) {
       setBusy(null);
     }
   };
+
+  if (compact || expanded) {
+    return (
+      <DesktopReviewRow
+        item={item}
+        image={img}
+        plate={plate}
+        valid={valid}
+        busy={busy}
+        expanded={expanded}
+        onPlateChange={(value) => setPlate(normalizePlate(value))}
+        onResolve={resolve}
+        onManual={onManual ? () => onManual(normalizePlate(plate), item) : undefined}
+      />
+    );
+  }
 
   return (
     <div className="card h-100">

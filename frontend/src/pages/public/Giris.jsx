@@ -18,6 +18,7 @@ export default function Giris() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
+  const desktop = isDesktop();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,7 +30,7 @@ export default function Giris() {
   const [rememberQuick, setRememberQuick] = useState(false);
 
   if (isAuthenticated && !busy) {
-    return <Navigate to={homePathForRole(user?.role)} replace />;
+    return <Navigate to={homePathForRole(user?.role, desktop)} replace />;
   }
 
   const submit = async (e) => {
@@ -68,7 +69,7 @@ export default function Giris() {
 
   function finish(u) {
     clearSessionExpired();
-    const target = from && from !== '/giris' && canAccessPath(u.role, from) ? from : homePathForRole(u.role);
+    const target = from && from !== '/giris' && canAccessPath(u.role, from) ? from : homePathForRole(u.role, desktop);
     navigate(target, { replace: true });
   }
 
@@ -90,13 +91,13 @@ export default function Giris() {
           <div className="col-md-5 auth-side p-4 p-lg-5 d-flex flex-column justify-content-between">
             <div>
               <div className="mb-4">
-                <BrandLogo size="lg" />
+                {desktop ? <div className="h4">Otopark Sistemi</div> : <BrandLogo size="lg" />}
               </div>
               <h1 className="h3 fw-bold">Hoş geldiniz</h1>
-              <p className="text-white-50">
+              {desktop ? <p className="text-white-50">Görevli veya yönetici hesabınızla giriş yapın.</p> : <p className="text-white-50">
                 Sürücü panelinden araçlarınızı ve rezervasyonlarınızı yönetin; görevliler canlı izleme ekranına,
                 yöneticiler raporlara buradan ulaşır.
-              </p>
+              </p>}
             </div>
             <ul className="list-unstyled small text-white-50 mb-0 mt-4">
               <li className="mb-2">
@@ -185,9 +186,9 @@ export default function Giris() {
                 Giriş Yap
               </button>
             </form>
-            <p className="text-center mt-3 mb-0">
+            {!desktop && <p className="text-center mt-3 mb-0">
               Hesabınız yok mu? <Link to="/kayit">Sürücü olarak kayıt olun</Link>
-            </p>
+            </p>}
             {isDesktop() && (
               <p className="text-center small mt-2 mb-0">
                 <Link to="/sunucu-ayarlari">
@@ -200,6 +201,7 @@ export default function Giris() {
             {DevQuickLogin && (
               <Suspense fallback={null}>
                 <DevQuickLogin
+                  staffOnly={desktop}
                   onPick={(pickedEmail, pickedPassword) => {
                     setEmail(pickedEmail);
                     setPassword(pickedPassword);

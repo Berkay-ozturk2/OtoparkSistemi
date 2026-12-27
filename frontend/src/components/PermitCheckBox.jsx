@@ -3,9 +3,10 @@ import { checkPermit } from '../api/operator';
 import { normalizePlate, plateError } from '../utils/plate';
 import { formatDate, permitStatus } from '../utils/format';
 import PlateBadge from './PlateBadge';
+import desktopStyles from './desktop/StaffWorkspace.module.css';
 
 /** Gişede hızlı engelli izni kontrolü: GET /api/permits/check/{plate} → { plate, valid, permit } */
-export default function PermitCheckBox({ className = '', compact = false }) {
+export default function PermitCheckBox({ className = '', compact = false, classic = false }) {
   const [plate, setPlate] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -34,15 +35,15 @@ export default function PermitCheckBox({ className = '', compact = false }) {
   const st = permit ? permitStatus(permit.status) : null;
 
   return (
-    <div className={`card ${className}`}>
-      <div className="card-header">
+    <div className={`${classic ? desktopStyles.panel : 'card'} ${className}`}>
+      <div className={classic ? desktopStyles.panelHeader : 'card-header'}>
         <i aria-hidden="true" className="bi bi-person-wheelchair me-2 text-accent" />
         Engelli izni kontrolü
       </div>
-      <div className="card-body">
+      <div className={classic ? desktopStyles.panelBody : 'card-body'}>
         <form onSubmit={onSubmit} className="d-flex gap-2" noValidate>
           <input
-            className={`form-control ${compact ? 'form-control-sm' : ''} text-uppercase ${err ? 'is-invalid' : ''}`}
+            className={classic ? `${desktopStyles.field} w-100 text-uppercase` : `form-control ${compact ? 'form-control-sm' : ''} text-uppercase ${err ? 'is-invalid' : ''}`}
             placeholder="Plaka (06 ABC 123)"
             value={plate}
             maxLength={12}
@@ -52,7 +53,7 @@ export default function PermitCheckBox({ className = '', compact = false }) {
             }}
             aria-label="İzin kontrolü için plaka"
           />
-          <button type="submit" className={`btn btn-primary ${compact ? 'btn-sm' : ''} text-nowrap`} disabled={busy}>
+          <button type="submit" className={classic ? `${desktopStyles.toolButton} text-nowrap` : `btn btn-primary ${compact ? 'btn-sm' : ''} text-nowrap`} disabled={busy}>
             {busy ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className="bi bi-search me-1" />}
             Kontrol
           </button>

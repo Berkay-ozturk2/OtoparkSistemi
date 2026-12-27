@@ -186,7 +186,7 @@ class ApiTests(unittest.TestCase):
     def setUpClass(cls):
         import app.main as main
         cls.main = main
-        cls.client = TestClient(main.app)  # lifespan çalışmaz: modeller yüklenmez (renk dedektörü yeterli)
+        cls.client = TestClient(main.app, base_url="http://localhost:8000", client=("127.0.0.1", 50000))  # lifespan çalışmaz: modeller yüklenmez (renk dedektörü yeterli)
 
     def test_layouts_endpoint(self):
         r = self.client.get("/config/layouts")

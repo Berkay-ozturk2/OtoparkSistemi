@@ -43,7 +43,7 @@ netstat -ano | findstr /R /C:":8000 .*LISTENING" >nul && (
 )
 REM Backend ve arayuz aciksa yeniden baslatilmaz
 netstat -ano | findstr /R /C:":5080 .*LISTENING" >nul || start "SharkPark - Backend (5080)" cmd /k "cd /d "%ROOT%\backend" && dotnet run --project src\OtoparkSistemi.Api"
-start "SharkPark - Goruntu Isleme DEMO (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && set CAMERAS_FILE=config/cameras.demo.yaml&& uvicorn app.main:app --host 0.0.0.0 --port 8000"
+start "SharkPark - Goruntu Isleme DEMO (8000)" cmd /k "cd /d "%ROOT%\vision-service" && call .venv\Scripts\activate.bat && set CAMERAS_FILE=config/cameras.demo.yaml&& uvicorn app.main:app --host 127.0.0.1 --port 8000"
 netstat -ano | findstr /R /C:":5173 .*LISTENING" >nul || start "SharkPark - Arayuz (5173)" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
 
 echo Demo modu aciliyor... 15 saniye sonra tarayici acilacak.

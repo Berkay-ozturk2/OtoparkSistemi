@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cashPayment, getActiveSessions, manualExit } from '../../api/operator';
 import useParkingHub from '../../realtime/useParkingHub';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import PlateBadge from '../../components/PlateBadge';
 import LiveBadge from '../../components/LiveBadge';
 import Loading from '../../components/Loading';
@@ -18,12 +21,17 @@ import { canPrintReceipt } from '../../platform/bridge';
 import { decisionInfo, formatCurrency, formatDateTime, formatDuration, minutesSince } from '../../utils/format';
 
 /** Aktif oturumlar: arama, nakit ödeme (UC-03 gişe), manuel çıkış */
-export default function AktifAraclar() {
+export default function AktifAraclar({ classic = false }) {
   const toast = useToast();
   // Otopark üst bardan seçilir; "Tüm otoparklar" anahtarı hepsini listeler
-  const { lotCode: ctxLot, lotName } = useLot();
+  const { lotCode: ctxLot, lotName, setLotCode } = useLot();
   const [allLots, setAllLots] = useState(false);
   const lot = allLots ? '' : ctxLot; // '' = tüm otoparklar
+  // Masaüstünde üst bar yok: otopark bu sayfadaki seçiciden değişir ('' = tüm otoparklar)
+  const pickLot = (code) => {
+    setAllLots(!code);
+    if (code) setLotCode(code);
+  };
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -148,25 +156,26 @@ export default function AktifAraclar() {
   };
 
   const due = (s) => Math.max(0, (Number(s.fee) || 0) - (Number(s.paidAmount) || 0));
+  const actions = (
+    <>
+      {classic ? <StaffLotPicker value={lot} onChange={pickLot} allowAll /> : <AllLotsSwitch id="aa-all-lots" checked={allLots} onChange={setAllLots} />}
+      <LiveBadge status={status} />
+      <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-primary'} onClick={load}>
+        <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
+        Yenile
+      </button>
+    </>
+  );
 
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? <StaffToolbar title="Aktif Araçlar">{actions}</StaffToolbar> : <PageHeader
         icon="bi-car-front"
         title="Aktif Araçlar"
         badge={<span className="badge rounded-pill text-bg-primary fs-6">{sessions.length}</span>}
         subtitle="Otoparkta bulunan araçlar. Gişede nakit ödeme alabilir veya manuel çıkış yapabilirsiniz."
-        actions={
-          <>
-            <AllLotsSwitch id="aa-all-lots" checked={allLots} onChange={setAllLots} />
-            <LiveBadge status={status} />
-            <button type="button" className="btn btn-outline-primary" onClick={load}>
-              <i aria-hidden="true" className="bi bi-arrow-clockwise me-1" />
-              Yenile
-            </button>
-          </>
-        }
-      />
+        actions={actions}
+      />}
 
       {lastReceipt && canPrintReceipt() && (
         <div className="alert alert-success d-flex align-items-center gap-2 py-2" role="status">
@@ -177,16 +186,16 @@ export default function AktifAraclar() {
         </div>
       )}
 
-      <div className="card mb-3">
-        <div className="card-body">
-          <div className="row g-2 align-items-center">
-            <div className="col-md-5">
-              <div className="input-group">
-                <span className="input-group-text">
+      <div className={classic ? desktopStyles.panel : 'card mb-3'}>
+        <div className={classic ? undefined : 'card-body'}>
+          <div className={classic ? desktopStyles.filters : 'row g-2 align-items-center'}>
+            <div className={classic ? undefined : 'col-md-5'}>
+              <div className={classic ? 'd-flex gap-1' : 'input-group'}>
+                {!classic && <span className="input-group-text">
                   <i aria-hidden="true" className="bi bi-search" />
-                </span>
+                </span>}
                 <input
-                  className="form-control text-uppercase"
+                  className={classic ? 'text-uppercase' : 'form-control text-uppercase'}
                   placeholder="Plaka ara…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -194,48 +203,52 @@ export default function AktifAraclar() {
                   data-shortcut="plate-search"
                 />
                 {query && (
-                  <button type="button" className="btn btn-outline-secondary" onClick={() => setQuery('')} aria-label="Temizle">
+                  <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-outline-secondary'} onClick={() => setQuery('')} aria-label="Temizle">
                     <i aria-hidden="true" className="bi bi-x" />
                   </button>
                 )}
               </div>
             </div>
-            <div className="col-6 col-md-3">
-              <select className="form-select" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Ödeme filtresi">
+            <div className={classic ? undefined : 'col-6 col-md-3'}>
+              <select className={classic ? undefined : 'form-select'} value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Ödeme filtresi">
                 <option value="all">Tümü</option>
                 <option value="unpaid">Ödenmemiş</option>
                 <option value="paid">Ödenmiş</option>
                 <option value="disabled">♿ Engelli izinli</option>
               </select>
             </div>
-            <div className="col-6 col-md-2">
-              <select className="form-select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sıralama">
+            <div className={classic ? undefined : 'col-6 col-md-2'}>
+              <select className={classic ? undefined : 'form-select'} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sıralama">
                 <option value="entryDesc">En yeni giriş</option>
                 <option value="entryAsc">En eski giriş</option>
                 <option value="feeDesc">En yüksek ücret</option>
               </select>
             </div>
-            <div className="col-md-2 text-md-end small">
-              <div className="text-secondary">Tahsil edilecek</div>
-              <div className="fw-bold">{formatCurrency(unpaidTotal)}</div>
-            </div>
+            {classic ? <span className="ms-auto small">{rows.length} araç · Tahsil edilecek <strong>{formatCurrency(unpaidTotal)}</strong></span> : (
+              <div className="col-md-2 text-md-end small">
+                <div className="text-secondary">Tahsil edilecek</div>
+                <div className="fw-bold">{formatCurrency(unpaidTotal)}</div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       <ErrorAlert error={error} onRetry={load} className="mb-3" />
 
-      <div className="card">
-        <div className="card-body p-0">
+      <div className={classic ? desktopStyles.panel : 'card'}>
+        <div className={classic ? undefined : 'card-body p-0'}>
           {loading ? (
             <Loading />
-          ) : rows.length === 0 ? (
+          ) : rows.length === 0 ? classic ? (
+            <p className={desktopStyles.status} role="status">{sessions.length ? 'Aramaya uyan araç yok.' : 'Otoparkta araç yok.'}</p>
+          ) : (
             <EmptyState icon="bi-car-front" title={sessions.length === 0 ? 'Otoparkta araç yok' : 'Aramaya uyan araç yok'}>
               {sessions.length === 0 ? 'Yeni giriş olduğunda liste otomatik güncellenir.' : 'Arama veya filtre ölçütlerini değiştirin.'}
             </EmptyState>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover">
+            <div className={classic ? desktopStyles.tableArea : 'table-responsive'}>
+              <table className={classic ? desktopStyles.table : 'table table-hover'} aria-label={classic ? 'Aktif araç listesi' : undefined}>
                 <thead>
                   <tr>
                     <th>Plaka</th>
@@ -253,7 +266,7 @@ export default function AktifAraclar() {
                   {rows.map((s) => (
                     <tr key={s.id}>
                       <td className="text-nowrap">
-                        <PlateBadge plate={s.plate} />
+                        <PlateBadge plate={s.plate} size={classic ? 'sm' : undefined} />
                         {s.isDisabledPermit && (
                           <span className="badge badge-disabled ms-1" title="Engelli izinli araç">
                             <span aria-hidden="true">♿</span>
@@ -279,12 +292,12 @@ export default function AktifAraclar() {
                       </td>
                       <td className="text-end text-nowrap">
                         {!s.isPaid && due(s) > 0 && (
-                          <button type="button" className="btn btn-sm btn-success me-1" onClick={() => setCashFor(s)}>
+                          <button type="button" className={classic ? `${desktopStyles.toolButton} me-1` : 'btn btn-sm btn-success me-1'} onClick={() => setCashFor(s)}>
                             <i aria-hidden="true" className="bi bi-cash-coin me-1" />
                             Nakit Al
                           </button>
                         )}
-                        <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setExitFor(s)}>
+                        <button type="button" className={classic ? desktopStyles.toolButton : 'btn btn-sm btn-outline-primary'} onClick={() => setExitFor(s)}>
                           <i aria-hidden="true" className="bi bi-box-arrow-right me-1" />
                           Çıkış
                         </button>

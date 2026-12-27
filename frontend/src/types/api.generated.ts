@@ -1759,6 +1759,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/operator/vehicles/{plate}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    plate: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleOwnerDto"][];
+                        "application/json": components["schemas"]["VehicleOwnerDto"][];
+                        "text/json": components["schemas"]["VehicleOwnerDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/operator/vehicles/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleOwnerDto"];
+                        "application/json": components["schemas"]["VehicleOwnerDto"];
+                        "text/json": components["schemas"]["VehicleOwnerDto"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["VehicleOwnerDto"];
+                        "application/json": components["schemas"]["VehicleOwnerDto"];
+                        "text/json": components["schemas"]["VehicleOwnerDto"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/operator/slots/{code}/override": {
         parameters: {
             query?: never;
@@ -4549,6 +4650,17 @@ export interface components {
             plate?: string | null;
             nickname?: string | null;
             disabledPermitStatus?: components["schemas"]["PermitStatus"];
+            isVerified?: boolean;
+        };
+        VehicleOwnerDto: {
+            /** Format: int32 */
+            id?: number;
+            plate?: string | null;
+            ownerName?: string | null;
+            ownerEmail?: string | null;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            verifiedBy?: string | null;
         };
         ViolationDto: {
             /** Format: int32 */

@@ -19,6 +19,7 @@ public class OperatorController(
     AuditService audit,
     IRealtimeNotifier notifier,
     AgentStatusStore agents,
+    VehicleOwnership ownership,
     TimeProvider clock) : ControllerBase
 {
     public const int MaxViolationList = 500;
@@ -105,6 +106,28 @@ public class OperatorController(
     [HttpPost("sessions/{id:int}/cash-payment")]
     public async Task<ActionResult<PaymentResultDto>> CashPayment(int id, CancellationToken ct) =>
         Ok(await payments.CashPaymentAsync(id, User.GetEmail(), ct));
+
+    /// <summary>Gişe: plakayı hesabına eklemiş kullanıcılar ve sahiplik doğrulama durumu.</summary>
+    [HttpGet("vehicles/{plate}")]
+    public async Task<ActionResult<List<VehicleOwnerDto>>> VehicleOwners(string plate, CancellationToken ct) =>
+        Ok(await ownership.FindAsync(plate, ct));
+
+    /// <summary>Ruhsat görüldü: araç bu kullanıcıya doğrulanır (park geçmişini ve izin bilgisini görebilir).</summary>
+    [HttpPost("vehicles/{id:int}/verify")]
+    public Task<ActionResult<VehicleOwnerDto>> VerifyVehicle(int id, CancellationToken ct) => SetVerified(id, true, ct);
+
+    /// <summary>Doğrulamayı kaldırır (ör. araç satıldı).</summary>
+    [HttpDelete("vehicles/{id:int}/verify")]
+    public Task<ActionResult<VehicleOwnerDto>> UnverifyVehicle(int id, CancellationToken ct) => SetVerified(id, false, ct);
+
+    private async Task<ActionResult<VehicleOwnerDto>> SetVerified(int id, bool verified, CancellationToken ct)
+    {
+        var email = User.GetEmail();
+        var dto = await ownership.SetVerifiedAsync(id, verified, email, ct);
+        await audit.LogAsync(verified ? "Araç sahipliği doğrulandı" : "Araç doğrulaması kaldırıldı",
+            $"Araç #{id} ({PlateHelper.Mask(dto.Plate)})", email, ct);
+        return Ok(dto);
+    }
 
     /// <summary>El ile cep durumu düzeltme (kamera hatası vb.). lot verilmezse GAZI.</summary>
     [HttpPost("slots/{code}/override")]
