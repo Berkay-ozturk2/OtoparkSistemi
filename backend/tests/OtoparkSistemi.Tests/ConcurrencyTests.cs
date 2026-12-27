@@ -48,11 +48,14 @@ public sealed class ConcurrencyTests : IDisposable
 
     private GateService Gate(AppDbContext db) => new(db, new ParkingService(db, _clock), new NullRealtimeNotifier(), _clock);
 
+    private static EmailNotifier Emails(AppDbContext db) =>
+        new(db, new EmailQueue(new EmailOptions(), NullLogger<EmailQueue>.Instance), NullLogger<EmailNotifier>.Instance);
+
     private ReservationService Reservations(AppDbContext db) =>
-        new(db, new ParkingService(db, _clock), new MockPaymentProvider(_clock), _clock);
+        new(db, new ParkingService(db, _clock), new MockPaymentProvider(_clock), Emails(db), _clock);
 
     private PaymentService Payments(AppDbContext db) =>
-        new(db, new ParkingService(db, _clock), new MockPaymentProvider(_clock), new AuditService(db, new HttpContextAccessor(), _clock), _clock);
+        new(db, new ParkingService(db, _clock), new MockPaymentProvider(_clock), new AuditService(db, new HttpContextAccessor(), _clock), Emails(db), _clock);
 
     private static GateInput Manual(GateType gate, string plate) => new(null, gate, plate, 1d, true, IsManual: true);
 

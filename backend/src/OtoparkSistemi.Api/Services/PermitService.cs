@@ -42,7 +42,7 @@ public static class PermitRules
 }
 
 /// <summary>Engelli izni başvuruları: sürücü başvurusu, yönetici onay/ret/iptal, gişe kontrolü.</summary>
-public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProvider clock)
+public class PermitService(AppDbContext db, IRealtimeNotifier notifier, EmailNotifier emails, TimeProvider clock)
 {
     public const int MaxValidYears = 10;
 
@@ -135,6 +135,7 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
             throw AppException.Conflict("Bu plaka için geçerli bir engelli izni zaten var.");
 
         var permit = existing.FirstOrDefault(p => p.Status == PermitStatus.Pending);
+        var hadApplication = permit != null;
         if (permit == null)
         {
             // Plaka bir kullanıcının doğrulanmış aracıysa izni o kullanıcıya bağla (plakayı eklemiş olmak yetmez)
@@ -155,6 +156,7 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
         permit.ReviewedBy = adminEmail;
         await db.SaveChangesAsync(ct);
         await PublishPendingCountAsync(ct);
+        if (hadApplication) await emails.PermitReviewedAsync(permit.Id);
 
         await db.Entry(permit).Reference(p => p.User).LoadAsync(ct);
         return PermitRules.ToDto(permit, now);
@@ -173,9 +175,10 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
         if (req.ValidUntil.HasValue)
             permit.ValidUntil = ValidateValidUntil(req.ValidUntil, now);
 
-        if (req.Status.HasValue && req.Status.Value != permit.Status)
+        var statusChanged = req.Status.HasValue && req.Status.Value != permit.Status;
+        if (statusChanged)
         {
-            if (req.Status.Value == PermitStatus.Approved)
+            if (req.Status!.Value == PermitStatus.Approved)
             {
                 // Aynı plakada başka geçerli izin varsa çift onay engellenir
                 var otherValid = (await db.DisabledPermits.AsNoTracking()
@@ -197,6 +200,7 @@ public class PermitService(AppDbContext db, IRealtimeNotifier notifier, TimeProv
 
         await db.SaveChangesAsync(ct);
         await PublishPendingCountAsync(ct);
+        if (statusChanged) await emails.PermitReviewedAsync(permit.Id);
         return PermitRules.ToDto(permit, now);
     }
 

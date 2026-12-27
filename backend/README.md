@@ -171,6 +171,9 @@ yönlendirme kuralı ve doğrulama, CO₂ hesabı ve özet, demo verisinin örne
 | `Jwt:ExpiresMinutes` | Token süresi | 480 |
 | `Vision:ApiKey` | Görüntü servisinin `X-Api-Key` değeri | `dev-vision-key` |
 | `Payment:Provider` | `Mock` (iyzico için `IPaymentProvider` uygulanmalı) | `Mock` |
+| `Email:ApiKey` | Brevo API anahtarı. **Depoya yazmayın**: `Email__ApiKey` ortam değişkeni veya `dotnet user-secrets`. Boşsa e-posta bildirimi kapalıdır | — |
+| `Email:FromAddress` | Brevo'da doğrulanmış gönderen adresi. Boşsa e-posta bildirimi kapalıdır | — |
+| `Email:FromName` | Gönderen adı | `Otopark Sistemi` |
 | `Cors:Origins` | İzinli web adresleri | `http://localhost:5173` |
 | `Privacy:PlateHmacKey` | Plaka HMAC anahtarı (≥ 32 bayt). **Depoya yazmayın**: `Privacy__PlateHmacKey` ortam değişkeni veya `dotnet user-secrets`. Boşsa açılışta geçici anahtar | — |
 | `Privacy:Mode` | `Hmac` (takma ad) veya `Delete` (plaka tamamen silinir) | `Hmac` |
@@ -222,6 +225,9 @@ tests/OtoparkSistemi.Tests/
 - **Doluluk tahmini:** `/api/parking/lots/{code}/forecast` tahmin servisine (port 8100) son 8 günü gönderir; servis
   kapalıysa ya da hata verirse 30 sn devre kesici açılır ve anlık boş yer (`method: "anlik"`) döner — istek hiçbir zaman
   bu yüzden başarısız olmaz. CO₂ etkisi **tahminidir** ve varsayımlarıyla birlikte döner. Ayrıntı: `docs/AKILLI_ULASIM.md`.
+- **E-posta bildirimi:** rezervasyon onayı ve iptali, abonelik başvurusu sonucu ve engelli izni başvurusu sonucu Brevo HTTP
+  API ile gönderilir (`Services/Email/`, `EmailWorker`). Gönderim arka plandadır; hata işlemi bozmaz. Plaka maskelidir, izin
+  e-postasında sağlık bilgisi yazmaz. `.local` adreslerine (seed hesapları) e-posta gitmez.
 - **Saat:** tüm tarihler UTC saklanır ve ISO-8601 (`Z`) döner; raporlarda saat/gün gruplaması Türkiye saatine göredir.
 
 ## .NET 8'e düşürme
