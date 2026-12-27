@@ -87,7 +87,7 @@ export function useCameraTest() {
       toast.success(
         agent.type === 'Occupancy'
           ? `${agent.id} izlediği kroki: ${layoutName(info.layout)}${restarted}.`
-          : `${agent.id} bağlandığı otopark: ${lotName(info.lotCode)}${restarted}.`,
+          : `${agent.id} bağlandığı otopark: ${lotName(info.lotCode)}.`,
       );
       await refreshAgents();
     } catch (err) {

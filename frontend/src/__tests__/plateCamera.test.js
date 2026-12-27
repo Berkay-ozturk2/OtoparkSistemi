@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  camerasForLot,
+  camerasToBind,
   isCameraActive,
   isCameraRunning,
   isIriunSource,
@@ -38,6 +40,20 @@ describe('plaka kamerası yardımcıları', () => {
     expect(isIriunSource({ source: 'iriun:2' })).toBe(true);
     expect(sourceLabel({ source: 'iriun' })).toBe('Iriun Webcam (adıyla)');
     expect(webcamIndexOf({ source: 'iriun' })).toBeNull();
+  });
+
+  it('tek giriş ve tek çıkış kamerası seçili otoparkı izler', () => {
+    const list = [exit, occ, entry];
+    expect(camerasForLot(list, 'AVM').map((c) => c.id)).toEqual(['giris-1', 'cikis-1']);
+    expect(camerasToBind(list, 'AVM').map((c) => c.id)).toEqual(['giris-1', 'cikis-1']);
+    expect(camerasToBind(list, 'GAZI')).toEqual([]);
+  });
+
+  it('aynı yönde birden çok kamera varsa her biri kendi otoparkında kalır', () => {
+    const list = [entry, { ...entry, id: 'giris-avm', lotCode: 'AVM' }, exit];
+    expect(camerasForLot(list, 'AVM').map((c) => c.id)).toEqual(['giris-avm', 'cikis-1']);
+    expect(camerasForLot(list, 'MERKEZ').map((c) => c.id)).toEqual(['cikis-1']);
+    expect(camerasToBind(list, 'AVM').map((c) => c.id)).toEqual(['cikis-1']);
   });
 
   it('tarama sonucu metni', () => {

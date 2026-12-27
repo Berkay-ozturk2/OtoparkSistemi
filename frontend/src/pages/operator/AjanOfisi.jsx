@@ -342,7 +342,7 @@ export default function AjanOfisi() {
             const info = await assignAgent(agentId, a.type === 'Occupancy' ? { layout: cmd.layout } : { lot: cmd.lot });
             reply(agentId, a.type === 'Occupancy'
               ? `Artık ${layoutName(info.layout)} krokisini izliyorum (${info.slotCount ?? '?'} cep).${isRunning(a) ? ' Kamerayı yeniden başlattım.' : ''}`
-              : `Artık ${lotName(info.lotCode)} için çalışıyorum.${isRunning(a) ? ' Kamerayı yeniden başlattım.' : ''}`);
+              : `Artık ${lotName(info.lotCode)} için çalışıyorum.`);
             break;
           }
           case 'sample': {

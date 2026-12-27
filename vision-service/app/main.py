@@ -174,7 +174,7 @@ def assign_agent(
     layout: Optional[str] = Query(None, description="Cep yerleşimi kimliği (doluluk kamerası için, ör. MERKEZ-K1)"),
 ):
     """Kamerayı başka bir otoparka / krokiye bağlar (servis yeniden başlayana kadar).
-    Çalışan kamera yeni ayarla yeniden başlatılır."""
+    Giriş/çıkış kamerası görüntü kesilmeden geçer; doluluk kamerası yeni krokiyle yeniden başlatılır."""
     agent = _agent_or_404(agent_id)
     if agent.agent_type == "Occupancy":
         entry = _layout_or_error(layout, lot)

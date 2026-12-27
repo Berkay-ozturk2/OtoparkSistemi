@@ -5,6 +5,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import cv2
 import numpy as np
@@ -76,6 +77,55 @@ class GateAgentTests(unittest.TestCase):
             self.assertTrue(body["imageBase64"])            # plaka kırpıntısı
             self.assertEqual(agent.info()["lastPlate"], "34ABC123")
             backend.close()
+
+    def test_plate_goes_to_lot_active_at_decision(self):
+        jobs, sent = [], []
+        backend = SimpleNamespace(
+            submit=lambda fn, *args: jobs.append(lambda: fn(*args)),
+            send_plate_event=lambda *args, lot_code=None: (sent.append((args[2], lot_code)), (True, {}))[1])
+        registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=True),
+                                   recognizer=FakeRecognizer(["34ABC123"] * 3 + ["06XYZ789"] * 2 + ["34ABC123"] * 3),
+                                   unavailable_reason=lambda need: None)
+        mgr = AgentManager(Settings.load(environ={}), registry=registry, backend=None)
+        agent = GateAgent("giris-1", "0", gate="Entry", registry=registry, backend=backend,
+                          voter=PlateTracker(min_reads=3, cooldown_seconds=30))
+        mgr.agents[agent.id] = agent
+        frame = np.zeros((120, 160, 3), np.uint8)
+
+        def frames(n, start):
+            for i in range(n):
+                agent.process_frame(frame, start + i * 0.2)
+
+        frames(3, 100.0)
+        mgr.assign("giris-1", "AVM")            # gönderim daha beklerken otopark değişti
+        jobs.pop()()
+        self.assertEqual(sent, [("34ABC123", "GAZI")])
+        frames(2, 101.0)                        # AVM'de onaya bir okuma kala
+        mgr.assign("giris-1", "HASTANE")        # yarım oylar yeni otoparka taşınmaz
+        frames(3, 102.0)                        # aynı araç yeni otoparkta hemen yeniden okunabilir
+        self.assertEqual(len(jobs), 1)
+        jobs.pop()()
+        self.assertEqual(sent[-1], ("34ABC123", "HASTANE"))
+
+    def test_running_gate_camera_switches_without_restart(self):
+        beats = []
+        backend = SimpleNamespace(send_heartbeat=lambda agents: beats.append(agents[0]["lotCode"]))
+        settings = Settings.load(environ={"HEARTBEAT_INTERVAL": "60"})
+        mgr = AgentManager(settings, registry=SimpleNamespace(), backend=backend)
+        agent = mgr.build_agent({"id": "giris-1", "type": "Gate", "gate": "Entry", "source": "0"})
+        mgr.agents[agent.id] = agent
+        with mock.patch.object(type(agent), "running", True), mock.patch.object(agent, "stop") as stop, \
+                mock.patch.object(agent, "start") as start:
+            mgr.start_heartbeat()
+            try:
+                self.assertTrue(wait_for(lambda: beats == ["GAZI"]))
+                mgr.assign("giris-1", "AVM")
+                self.assertTrue(wait_for(lambda: beats == ["GAZI", "AVM"]))  # 60 sn beklenmez
+                stop.assert_not_called()
+                start.assert_not_called()
+            finally:
+                mgr._hb_stop.set()
+                mgr._hb_wake.set()
 
     def test_model_not_ready(self):
         registry = SimpleNamespace(plate_detector=SimpleNamespace(ready=False),
