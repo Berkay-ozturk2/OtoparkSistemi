@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getGateEvents } from '../../api/operator';
 import PageHeader from '../../components/PageHeader';
+import StaffToolbar from '../../components/desktop/StaffToolbar';
+import StaffLotPicker from '../../components/desktop/StaffLotPicker';
+import desktopStyles from '../../components/desktop/StaffWorkspace.module.css';
 import PlateBadge from '../../components/PlateBadge';
 import ErrorAlert from '../../components/ErrorAlert';
 import EmptyState from '../../components/EmptyState';
@@ -13,7 +16,7 @@ import { parseManualPrefill } from '../../utils/manualPrefill';
 import { decisionInfo, formatDateTime, gateLabel } from '../../utils/format';
 
 /** Manuel giriş / çıkış (UC-01, UC-02 alternatif akış) */
-export default function ManuelGecis() {
+export default function ManuelGecis({ classic = false }) {
   // Otopark üst bardaki seçicidendir
   const { lotCode, setLotCode, lotName } = useLot();
   // ?lot=…&plate=…&gate=Entry|Exit (Canlı Operasyon / Onay Kuyruğu'ndan) — yalnızca doldurur
@@ -25,6 +28,9 @@ export default function ManuelGecis() {
   }, [prefill.lot, setLotCode]);
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
+  // Masaüstünde tek form gösterilir: giriş ya da çıkış (aktarılan yön önceden seçili)
+  const [gateSelection, setGateSelection] = useState(null);
+  const gate = gateSelection?.prefill === prefill ? gateSelection.gate : prefill.gate || 'Entry';
 
   const loadEvents = useCallback(async () => {
     try {
@@ -41,49 +47,55 @@ export default function ManuelGecis() {
   }, [loadEvents]);
 
   return (
-    <div>
-      <PageHeader
+    <div className={classic ? desktopStyles.workspace : undefined}>
+      {classic ? (
+        <StaffToolbar title="Manuel Geçiş">
+          {/* Webde otopark üst bardan seçilir; masaüstünde üst bar olmadığından burada */}
+          <StaffLotPicker value={lotCode} onChange={setLotCode} />
+          <div role="group" aria-label="Geçiş yönü" className="d-flex gap-1">
+            {['Entry', 'Exit'].map((direction) => (
+              <button key={direction} type="button" className={desktopStyles.toolButton} aria-pressed={gate === direction}
+                onClick={() => setGateSelection({ prefill, gate: direction })}>
+                {gateLabel(direction)}
+              </button>
+            ))}
+          </div>
+        </StaffToolbar>
+      ) : <PageHeader
         icon="bi-sign-turn-right"
         title="Manuel Geçiş"
         subtitle="Plaka okunamadığında veya kamera devre dışıyken giriş-çıkışı el ile yapın."
-      />
+      />}
 
-      <div className="row g-4 mb-4">
-        <div className="col-lg-6 col-xxl-4">
-          <GateForm
-            key={`Entry-${prefill.gate === 'Entry' ? prefill.plate : ''}`}
-            gate="Entry"
-            lotCode={lotCode}
-            lotName={lotName(lotCode)}
-            onDone={loadEvents}
-            initialPlate={prefill.gate === 'Entry' ? prefill.plate : ''}
-          />
-        </div>
-        <div className="col-lg-6 col-xxl-4">
-          <GateForm
-            key={`Exit-${prefill.gate === 'Exit' ? prefill.plate : ''}`}
-            gate="Exit"
-            lotCode={lotCode}
-            lotName={lotName(lotCode)}
-            onDone={loadEvents}
-            initialPlate={prefill.gate === 'Exit' ? prefill.plate : ''}
-          />
-        </div>
-        <div className="col-lg-6 col-xxl-4">
-          <PermitCheckBox />
-          <div className="small text-secondary mt-2 px-1">
+      <div className={classic ? desktopStyles.columns : 'row g-4 mb-4'}>
+        {['Entry', 'Exit'].map((direction) => (
+          <div key={direction} className={classic ? undefined : 'col-lg-6 col-xxl-4'} hidden={classic && gate !== direction}>
+            <GateForm
+              key={`${direction}-${prefill.gate === direction ? prefill.plate : ''}`}
+              gate={direction}
+              lotCode={lotCode}
+              lotName={lotName(lotCode)}
+              onDone={loadEvents}
+              initialPlate={prefill.gate === direction ? prefill.plate : ''}
+              classic={classic}
+            />
+          </div>
+        ))}
+        <div className={classic ? undefined : 'col-lg-6 col-xxl-4'}>
+          <PermitCheckBox compact={classic} classic={classic} />
+          {!classic && <div className="small text-secondary mt-2 px-1">
             <i aria-hidden="true" className="bi bi-info-circle me-1" />
             İzinsiz araçlar, otoparkta yalnızca engelli cepleri boşsa giriş alamaz. İzinli araçlara engelli cebi önerilir.
             Belge gişede görüldüyse yönetici &quot;Engelli İzinleri&quot; ekranından doğrudan onaylı izin ekleyebilir.
-          </div>
+          </div>}
         </div>
         <div className="col-lg-6 col-xxl-4">
           <VehicleVerifyBox />
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header d-flex justify-content-between align-items-center">
+      <div className={classic ? desktopStyles.panel : 'card'}>
+        <div className={classic ? `${desktopStyles.panelHeader} justify-content-between` : 'card-header d-flex justify-content-between align-items-center'}>
           <span>
             <i aria-hidden="true" className="bi bi-clock-history me-2 text-accent" />
             Son manuel geçişler
@@ -95,10 +107,11 @@ export default function ManuelGecis() {
         <div className="card-body p-0">
           <ErrorAlert error={error} onRetry={loadEvents} className="m-3" />
           {events.length === 0 && !error ? (
-            <EmptyState icon="bi-sign-turn-right" title="Henüz manuel geçiş yok">Yukarıdaki formla yaptığınız girişler ve çıkışlar burada listelenir.</EmptyState>
+            classic ? <p className={desktopStyles.status} role="status">Henüz manuel geçiş yok.</p>
+              : <EmptyState icon="bi-sign-turn-right" title="Henüz manuel geçiş yok">Yukarıdaki formla yaptığınız girişler ve çıkışlar burada listelenir.</EmptyState>
           ) : (
-            <div className="table-responsive">
-              <table className="table table-hover">
+            <div className={classic ? desktopStyles.tableArea : 'table-responsive'}>
+              <table className={classic ? desktopStyles.table : 'table table-hover'} aria-label={classic ? 'Son manuel geçişler' : undefined}>
                 <thead>
                   <tr>
                     <th>Zaman</th>
