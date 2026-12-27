@@ -440,6 +440,43 @@ public class ParkingService(AppDbContext db, TimeProvider clock)
             state.ReservedSlotIds.Add(slot.Id);
     }
 
+    /// <summary>
+    /// Kapıdan giren araca sıradaki cep: bloklar sırayla (zemine yakın kat, sonra blok kodu: A, B, C …), blok içinde cep sırasıyla.
+    /// Dolu, ayrılmış, kullanım dışı ve içerideki başka araca verilmiş cepler atlanır. Önümüzdeki 24 saatte rezervasyonu olan
+    /// cepler sona, şarj üniteli cepler en sona kalır. Engelli cep yalnızca type=Disabled istenince verilir.
+    /// includeReserved: ayrılmış cepler de aday olur (rezervasyonunun cebi dolu çıkan araç için tutulan yer).
+    /// </summary>
+    public async Task<(ParkingSlot Slot, Zone Zone)?> PickEntrySlotAsync(OccupancySnapshot snap, SlotType type,
+        bool includeReserved = false, CancellationToken ct = default)
+    {
+        var now = UtcNow;
+        var lotId = snap.Lot.Id;
+        var assigned = (await db.ParkingSessions.AsNoTracking()
+            .Where(s => s.Status == SessionStatus.Active && s.LotId == lotId && s.SlotId != null)
+            .Select(s => s.SlotId!.Value)
+            .ToListAsync(ct)).ToHashSet();
+        var horizon = now.AddHours(24);
+        var reservedLater = (await db.Reservations.AsNoTracking()
+            .Where(r => r.SlotId != null && r.Zone!.LotId == lotId
+                        && (r.Status == ReservationStatus.PendingPayment || r.Status == ReservationStatus.Confirmed)
+                        && r.StartTime <= horizon && r.EndTime > now)
+            .Select(r => r.SlotId!.Value)
+            .ToListAsync(ct)).ToHashSet();
+
+        return snap.Zones
+            .SelectMany(z => z.Slots.Select(s => (Slot: s, State: z)))
+            .Where(x => x.Slot.IsActive && x.Slot.Type == type && !assigned.Contains(x.Slot.Id)
+                        && (x.State.IsFree(x.Slot) || (includeReserved && x.State.ReservedSlotIds.Contains(x.Slot.Id))))
+            .OrderBy(x => x.State.ReservedSlotIds.Contains(x.Slot.Id))
+            .ThenBy(x => x.Slot.HasCharger)
+            .ThenBy(x => reservedLater.Contains(x.Slot.Id))
+            .ThenBy(x => Math.Abs(x.State.Zone.Floor))
+            .ThenBy(x => x.State.Zone.Code, StringComparer.Ordinal)
+            .ThenBy(x => x.Slot.Code, StringComparer.Ordinal)
+            .Select(x => ((ParkingSlot, Zone)?)(x.Slot, x.State.Zone))
+            .FirstOrDefault();
+    }
+
     /// <summary>Kod verilmezse varsayılan otopark (GAZI); bilinmeyen kod → 404.</summary>
     public async Task<OccupancySnapshot> GetSnapshotAsync(string? lotCode = null, CancellationToken ct = default) =>
         await GetLotSnapshotAsync(await ResolveLotAsync(lotCode, ct), ct);

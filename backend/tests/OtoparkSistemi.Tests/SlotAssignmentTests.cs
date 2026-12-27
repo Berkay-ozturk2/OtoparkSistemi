@@ -36,8 +36,8 @@ public class SlotAssignmentTests : IDisposable
         Assert.Equal(422, ex.StatusCode);
         Assert.Contains("engelli", ex.Message);
 
-        var session = await _t.Db.ParkingSessions.AsNoTracking().FirstAsync(s => s.Plate == "06ABC123");
-        Assert.Null(session.SlotId);
+        var session = await _t.Db.ParkingSessions.AsNoTracking().Include(s => s.Slot).FirstAsync(s => s.Plate == "06ABC123");
+        Assert.Equal("A03", session.Slot?.Code); // girişte verilen yerinde kalır
     }
 
     [Fact]

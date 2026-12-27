@@ -61,6 +61,7 @@ public class SlotAssignmentService(
         }
 
         session.SlotId = slot.Id;
+        session.ZoneId = slot.ZoneId; // blok sayıları aracın gerçek yerini izlesin
         await db.SaveChangesAsync(ct);
 
         var result = await parking.ApplySlotStatesAsync(lot, states, actor, ct);

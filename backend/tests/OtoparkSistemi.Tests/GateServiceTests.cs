@@ -23,16 +23,16 @@ public class GateServiceTests : IDisposable
     [Fact]
     public async Task Giris_cift_giris_odeme_ve_cikis_akisi()
     {
-        // 1) Giriş → izin, en çok boş NORMAL yeri olan bölge (A: 8 normal + 2 engelli, B: 10 → B)
+        // 1) Giriş → izin, sıradaki uygun cep (A01 ve A02 engelli → A03)
         var entry = await CameraAsync(GateType.Entry, "34 ABC 123");
         Assert.Equal(GateDecision.Allowed, entry.Decision);
-        Assert.Equal("B", entry.SuggestedZone);
+        Assert.Equal("A", entry.SuggestedZone);
         Assert.Equal("GAZI", entry.LotCode);
         Assert.False(entry.IsDisabledPermit);
-        Assert.Equal("B01", entry.SuggestedSlot);
+        Assert.Equal("A03", entry.SuggestedSlot);
         Assert.Equal(SlotType.Standard, entry.SlotType);
         Assert.NotNull(entry.SessionId);
-        Assert.Contains("Önerilen bölge: B", entry.Message);
+        Assert.Contains("Önerilen bölge: A", entry.Message);
 
         // 2) Aynı plaka tekrar → red
         var again = await CameraAsync(GateType.Entry, "34ABC123");
@@ -172,12 +172,12 @@ public class GateServiceTests : IDisposable
         Assert.Equal(24, summary.Free); // 26 normal cep − 2
         Assert.Equal(2, summary.DisabledFree);
 
-        // Normal boş: A(8), B(10), C(8) → iki araç da B'ye önerildi → A(8), B(8), C(8): öneri A, 8 boş, normal cep
+        // Araçlar sırayla A03 ve A04'e yazıldı → normal boş A(6), B(10), C(8): öneri en çok boş yeri olan B
         var rec = await _t.Parking.GetRecommendationAsync();
-        Assert.Equal("A", rec.ZoneCode);
-        Assert.Equal(8, rec.FreeSlots);
+        Assert.Equal("B", rec.ZoneCode);
+        Assert.Equal(10, rec.FreeSlots);
         Assert.Equal(SlotType.Standard, rec.SlotType);
-        Assert.Equal("A03", rec.SlotCode); // A01, A02 engelli: normal sürücüye önerilmez
+        Assert.Equal("B01", rec.SlotCode);
     }
 
     [Fact]

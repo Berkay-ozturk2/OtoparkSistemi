@@ -260,9 +260,22 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                           .FirstOrDefault();
             }
             // Ayrılan cep oturuma yazılır: krokide dolu görünür, "Aracım Nerede?" gerçek yeri söyler
-            if (reservation.Slot != null
-                && !await db.ParkingSessions.AnyAsync(s => s.Status == SessionStatus.Active && s.SlotId == reservation.SlotId, ct))
-                reservedSession.SlotId = reservation.SlotId;
+            var parkedSlot = reservation.Slot;
+            if (parkedSlot != null
+                && await db.ParkingSessions.AnyAsync(s => s.Status == SessionStatus.Active && s.SlotId == parkedSlot.Id, ct))
+            {
+                // Ayrılan cepte hâlâ başka araç kayıtlı → aynı türde sıradaki yer (yoksa cepsiz oturum)
+                var substitute = await parking.PickEntrySlotAsync(await parking.GetLotSnapshotAsync(lot, ct), reservation.SlotType,
+                    includeReserved: true, ct);
+                parkedSlot = substitute?.Slot;
+                if (substitute is { } other)
+                {
+                    reservedSession.ZoneId = other.Zone.Id;
+                    code = other.Zone.Code;
+                    reservedSlot = other.Slot.Code;
+                }
+            }
+            reservedSession.SlotId = parkedSlot?.Id;
             var reservedMessage = reservedSlot == null
                 ? $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}"
                 : reservation.SlotType == SlotType.Disabled
@@ -270,7 +283,7 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                     : $"Hoş geldiniz. Rezervasyonunuz bulundu. Bölge: {code}, park yeriniz: {reservedSlot}";
             return new Outcome(GateDecision.Allowed, reservedMessage, reservedSession, code, 0m, true,
                 reservedSlot, hasPermit, SlotType: reservedSlot != null ? (SlotType?)reservation.SlotType : null,
-                SlotChange: reservedSession.SlotId.HasValue ? (reservation.Slot!.Code, true) : null);
+                SlotChange: parkedSlot != null ? (parkedSlot.Code, true) : null);
         }
 
         var snapshot = await parking.GetLotSnapshotAsync(lot, ct);
@@ -288,13 +301,20 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
                 : new Outcome(GateDecision.Denied, "Otopark dolu. Boş yer bulunmuyor.");
         }
 
-        // İzinli araçta öneri: boş engelli cebi olan bölge (yoksa normal öneri)
-        var rec = snapshot.Recommend(disabled: hasPermit);
+        // Araç sıradaki uygun cebe yazılır: izinli araçta önce engelli cep, yoksa standart
+        (ParkingSlot Slot, Zone Zone)? place = null;
+        if (hasPermit && snapshot.Disabled.Free > 0)
+            place = await parking.PickEntrySlotAsync(snapshot, SlotType.Disabled, ct: ct);
+        if (place == null && snapshot.Standard.Free > 0)
+            place = await parking.PickEntrySlotAsync(snapshot, SlotType.Standard, ct: ct);
+        // Sayıma göre yer var ama krokide boş cep görünmüyorsa (ör. doluluk kamerası farklı bildirdiyse) yalnızca bölge önerilir
+        var rec = place == null ? snapshot.Recommend(disabled: hasPermit) : null;
         var session = new ParkingSession
         {
             Plate = plate,
             LotId = lotId,
-            ZoneId = rec?.Zone.Zone.Id,
+            ZoneId = place?.Zone.Id ?? rec?.Zone.Zone.Id,
+            SlotId = place?.Slot.Id,
             EntryTime = now,
             Status = SessionStatus.Active,
             IsManualEntry = isManual,
@@ -303,22 +323,22 @@ public class GateService(AppDbContext db, ParkingService parking, IRealtimeNotif
         };
         db.ParkingSessions.Add(session);
 
-        var zoneCode = rec?.Zone.Zone.Code;
-        // suggestedSlot: önerilen bölgedeki ilk boş cep (izinli araçta engelli cep), slotType: o cebin türü
-        var suggestedSlot = rec?.SlotCode;
-        SlotType? suggestedType = rec?.SlotType;
+        var zoneCode = place?.Zone.Code ?? rec?.Zone.Zone.Code;
+        // suggestedSlot: araca verilen cep (izinli araçta engelli cep), slotType: o cebin türü
+        var suggestedSlot = place?.Slot.Code ?? rec?.SlotCode;
+        var suggestedType = place?.Slot.Type ?? rec?.SlotType;
         var isSubscriber = (await parking.GetFeeContextAsync(ct)).IsSubscriber(plate, lotId, now);
         var welcome = isSubscriber ? "Hoş geldiniz. Aboneliğiniz geçerli." : "Hoş geldiniz.";
         string message;
-        if (rec == null)
+        if (zoneCode == null)
             message = welcome;
-        else if (rec.SlotType == SlotType.Disabled && suggestedSlot != null)
+        else if (suggestedType == SlotType.Disabled && suggestedSlot != null)
             message = $"{welcome} Önerilen bölge: {zoneCode} (engelli park yeri {suggestedSlot})";
         else
             message = $"{welcome} Önerilen bölge: {zoneCode}";
 
         return new Outcome(GateDecision.Allowed, message, session, zoneCode, 0m, true, suggestedSlot, hasPermit,
-            SlotType: suggestedType);
+            SlotType: suggestedType, SlotChange: place is { } p ? (p.Slot.Code, true) : null);
     }
 
     // ---------------- Çıkış ----------------

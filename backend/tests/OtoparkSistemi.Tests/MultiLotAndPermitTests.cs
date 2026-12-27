@@ -194,8 +194,8 @@ public class MultiLotAndPermitTests : IDisposable
         var entry = await EnterAsync("06ENG061", "hastane");
         Assert.Equal(GateDecision.Allowed, entry.Decision);
         Assert.Equal("HASTANE", entry.LotCode);
-        Assert.Equal("P", entry.SuggestedZone); // P: 6 engelli, A: 4 engelli
-        Assert.Equal("P01", entry.SuggestedSlot);
+        Assert.Equal("A", entry.SuggestedZone); // bloklar sırayla dolar
+        Assert.Equal("A01", entry.SuggestedSlot);
 
         // Diğer otoparkın özeti etkilenmez
         Assert.Equal(0, (await _t.Parking.GetSummaryAsync("GAZI")).Occupied);
