@@ -128,16 +128,21 @@
   --ap-magic-from: #b6dff5;
   --ap-magic-to: #3d7fa8;
 
-  /* Tema anahtarı (Uiverse Galahhad/strong-squid-82): gündüz/gece sahnesi, iki modda aynı */
-  --ap-switch-day: #3d7eae;
-  --ap-switch-night: #1d1f2c;
-  --ap-switch-sun: #ecca2f;
-  --ap-switch-sun-edge: #a1872a;
-  --ap-switch-moon: #c4c9d1;
-  --ap-switch-moon-edge: #969696;
-  --ap-switch-spot: #959db1;
-  --ap-switch-cloud: #f3fdff;
-  --ap-switch-cloud-back: #aacadf;
+  /* Tema anahtarı (Uiverse EddyBel/slimy-penguin-36): kapsül, düğme ve arkadaki ışıma, iki modda aynı */
+  --ap-switch-track: #fdfefedc;
+  --ap-switch-track-on: #17202a;
+  --ap-switch-knob: #ff99fd;
+  --ap-switch-knob-1: hsla(327, 79%, 79%, 1);
+  --ap-switch-knob-2: hsla(264, 64%, 79%, 1);
+  --ap-switch-knob-3: hsla(75, 98%, 71%, 1);
+  --ap-switch-knob-shadow: rgba(0, 0, 0, 0.17) 0px -10px 10px 0px inset, rgba(0, 0, 0, 0.09) 0px -1px 15px -8px;
+  --ap-switch-glow: #d8ff99;
+  --ap-switch-glow-1: hsla(183, 65%, 60%, 1);
+  --ap-switch-glow-2: hsla(359, 74%, 70%, 1);
+  --ap-switch-glow-3: hsla(267, 83%, 75%, 1);
+  --ap-switch-glow-4: hsla(204, 69%, 68%, 1);
+  --ap-switch-glow-5: hsla(171, 72%, 77%, 1);
+  --ap-switch-glow-6: hsla(138, 60%, 62%, 1);
 
   /* Türk plakası: gerçek nesnenin renkleri, iki modda da aynı kalır */
   --ap-plate-bg: #ffffff;
