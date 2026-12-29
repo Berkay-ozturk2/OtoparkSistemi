@@ -11,7 +11,7 @@ import { carIdentity, hashSeed, loadFleet, plateTexture } from '../carFleet';
 
 const BASE = `${import.meta.env.BASE_URL || '/'}models/polycars/`;
 
-export const HERO_PLATE = '06 AKP 315';
+export const HERO_PLATE = '15 AYB 015';
 export const HERO_MODEL = 'stuttgart996'; // ya da 'tristar-racer', 'tois08-gt'
 export const TARGET_SLOT = 'A-14';
 
